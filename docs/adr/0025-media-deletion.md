@@ -1,6 +1,6 @@
 # 0025. Media deletion and reference safety
 
-- **Status**: Accepted; deletion order superseded by 0033
+- **Status**: Accepted; deletion order superseded by 0033; cache handling superseded by 0039
 - **Date**: 2026-11-18
 - **Requirements**: FR-ADMIN-08
 - **Supersedes**: —

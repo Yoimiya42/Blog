@@ -244,6 +244,32 @@ export const validArticleFixtures = {
     ],
   },
 
+  taskList: {
+    type: "doc",
+    content: [
+      {
+        type: "taskList",
+        content: [
+          {
+            type: "taskItem",
+            attrs: { checked: true },
+            content: [
+              { type: "paragraph", content: [{ type: "text", text: "done" }] },
+            ],
+          },
+          {
+            type: "taskItem",
+            attrs: { checked: false },
+            content: [
+              { type: "paragraph", content: [{ type: "text", text: "todo" }] },
+              { type: "paragraph", content: [{ type: "text", text: "note" }] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
   horizontalRule: {
     type: "doc",
     content: [{ type: "paragraph" }, { type: "horizontalRule" }],
@@ -654,5 +680,74 @@ export const invalidArticleFixtures = {
       ],
     },
     reason: "start must be a positive integer",
+  },
+  taskItemWithoutChecked: {
+    document: {
+      type: "doc",
+      content: [
+        {
+          type: "taskList",
+          content: [
+            {
+              type: "taskItem",
+              content: [{ type: "paragraph", content: [] }],
+            },
+          ],
+        },
+      ],
+    },
+    reason: "a task item stores its checked state",
+  },
+  nestedTaskList: {
+    document: {
+      type: "doc",
+      content: [
+        {
+          type: "taskList",
+          content: [
+            {
+              type: "taskItem",
+              attrs: { checked: false },
+              content: [
+                { type: "paragraph", content: [] },
+                {
+                  type: "bulletList",
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [{ type: "paragraph", content: [] }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    reason: "task items hold paragraphs only",
+  },
+  taskListInsideBlockquote: {
+    document: {
+      type: "doc",
+      content: [
+        {
+          type: "blockquote",
+          content: [
+            {
+              type: "taskList",
+              content: [
+                {
+                  type: "taskItem",
+                  attrs: { checked: false },
+                  content: [{ type: "paragraph", content: [] }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    reason: "task lists are top-level blocks",
   },
 } satisfies Record<string, InvalidFixture>;

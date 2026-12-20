@@ -11,6 +11,7 @@ import {
   Link2,
   List,
   ListOrdered,
+  ListTodo,
   TextQuote,
   type LucideIcon,
 } from "lucide-react";
@@ -160,6 +161,11 @@ export function EditorToolbar({
       canBold: current.can().toggleBold(),
       bulletList: current.isActive("bulletList"),
       orderedList: current.isActive("orderedList"),
+      taskList: current.isActive("taskList"),
+      // Task lists are top-level only, so the control is off inside quotes
+      // and other lists.
+      canTaskList:
+        current.isActive("taskList") || current.can().toggleTaskList(),
       blockquote: current.isActive("blockquote"),
       // Schema v1 keeps headings and images out of quotes, so wrapping them
       // is refused rather than producing content the save would reject.
@@ -232,6 +238,14 @@ export function EditorToolbar({
             pressed={state.orderedList}
           >
             <ListOrdered />
+          </ToolbarButton>
+          <ToolbarButton
+            disabled={!state.canTaskList}
+            label="Task list"
+            onPress={() => editor.chain().focus().toggleTaskList().run()}
+            pressed={state.taskList}
+          >
+            <ListTodo />
           </ToolbarButton>
           {/* Blocks set apart from prose: quote, code, image. */}
           <span aria-hidden className="mx-1 h-5 w-px bg-foreground/5" />
