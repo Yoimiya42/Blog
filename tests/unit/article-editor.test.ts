@@ -23,6 +23,8 @@ const SCHEMA_V1_NODES = [
   "listItem",
   "orderedList",
   "paragraph",
+  "taskItem",
+  "taskList",
   "text",
 ];
 
@@ -69,6 +71,8 @@ describe("editor schema matches schema v1", () => {
       listItem: "paragraph (paragraph | bulletList | orderedList | codeBlock)*",
       orderedList: "listItem+",
       paragraph: "inline*",
+      taskItem: "paragraph+",
+      taskList: "taskItem+",
       text: undefined,
     });
   });
@@ -169,6 +173,7 @@ describe("editor attribute drift", () => {
       image: ["alt", "caption", "mediaId"],
       // start is persisted; type is a presentation attribute normalisation drops.
       orderedList: ["start", "type"],
+      taskItem: ["checked"],
     });
   });
 
