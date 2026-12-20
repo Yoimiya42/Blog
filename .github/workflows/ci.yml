@@ -10,7 +10,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Check out repository
@@ -43,3 +43,31 @@ jobs:
       # Production runs the vinext output on Workers, not the Next.js build.
       - name: Build Workers production application
         run: npm run build:vinext
+
+      # Performance budgets (Issue #67, ADR-0041) run against the built Worker
+      # with a local D1 holding one fixture post. No Cloudflare account is
+      # needed: wrangler dev runs workerd locally.
+      - name: Prepare performance fixture
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx wrangler d1 migrations apply DB --local --config dist/server/wrangler.json --persist-to .wrangler/perf
+          npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/perf --file scripts/perf/seed.sql
+
+      - name: Start built Worker
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx wrangler dev --config dist/server/wrangler.json --persist-to .wrangler/perf --port 8788 --ip 127.0.0.1 --show-interactive-dev-session=false > wrangler-perf.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:8788/blog && exit 0
+            sleep 2
+          done
+          cat wrangler-perf.log
+          exit 1
+
+      - name: Check first-load JavaScript budget
+        run: node scripts/perf/first-load-js.mjs http://127.0.0.1:8788
+
+      - name: Report Lighthouse scores
+        run: node scripts/perf/lighthouse.mjs http://127.0.0.1:8788

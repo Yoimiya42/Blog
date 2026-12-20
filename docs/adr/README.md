@@ -54,3 +54,4 @@ Template: `template.md`.
 | [0036](0036-moment-data-model-and-composer.md) | Moment data model and composer | `moment` plus ordered `moment_media`; no interaction columns; plain textarea composer over the existing upload endpoint | Accepted | 2026-11-25 |
 | [0039](0039-purge-deleted-media-from-caches.md) | Purge deleted media from caches | Tag `/media` variants; deletion purges the tag from Workers Cache before marking the row; a miss checks R2 before transforming | Accepted | 2026-12-20 |
 | [0040](0040-png-webp-orientation-stays-dropped.md) | PNG and WebP orientation stays dropped | Keep removing the whole EXIF chunk; log a removed orientation so the TD-004 trigger is visible | Accepted | 2026-12-20 |
+| [0041](0041-ci-performance-budgets.md) | CI performance budgets on the built Worker | `check` serves the vinext build locally, fails above the first-load JS budget, and reports Lighthouse scores | Accepted | 2026-12-20 |
