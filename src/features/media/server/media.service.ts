@@ -2,6 +2,7 @@ import type { StorageAdapter } from "@/lib/storage";
 
 import {
   coveringWidth,
+  mediaCacheTag,
   mediaSrcSet,
   mediaUrl,
   type MediaWidth,
@@ -137,6 +138,8 @@ interface MediaServiceDependencies {
   isOwner: (actor: MediaActor) => boolean;
   /** Posts and moments that show a media id (ADR-0025, ADR-0036). */
   findReferences: (mediaId: string) => Promise<MediaReference[]>;
+  /** Removes cached responses carrying these tags; throws on failure. */
+  purgeCache: (tags: string[]) => Promise<void>;
   now?: () => Date;
   newId?: () => string;
 }
@@ -146,6 +149,7 @@ export function createMediaService({
   storage,
   isOwner,
   findReferences,
+  purgeCache,
   now = () => new Date(),
   newId = newMediaId,
 }: MediaServiceDependencies) {
@@ -330,8 +334,9 @@ export function createMediaService({
      * Deletes an item unless a post shows it and the owner has not confirmed.
      * The object goes first (ADR-0033): `/media` reads R2 without D1, so a
      * marked row over a surviving object would leave the image public. R2
-     * deletes are idempotent, so either failure throws and leaves a live row
-     * that the same request deletes on retry.
+     * deletes and cache purges are idempotent, so any failure throws and
+     * leaves a live row that the same request deletes on retry. The purge
+     * comes before the mark for the same reason (ADR-0039).
      */
     async remove(
       actor: MediaActor,
@@ -349,6 +354,7 @@ export function createMediaService({
       }
 
       await storage.delete(item.storageKey);
+      await purgeCache([mediaCacheTag(item.storageKey)]);
       if ((await media.markDeleted(id, now())) === null) {
         return { kind: "not_found" };
       }
@@ -368,6 +374,27 @@ export function createMediaService({
 
 export type MediaService = ReturnType<typeof createMediaService>;
 
+/**
+ * Purges this Worker's own cache. Server Actions run inside the default
+ * export of `worker/index.ts`, the same entrypoint that cached `/media`, and
+ * purge scope is per entrypoint.
+ */
+async function purgeWorkersCache(tags: string[]): Promise<void> {
+  const { cache } = (await import("cloudflare:workers")) as {
+    cache?: { purge?(options: { tags: string[] }): Promise<CachePurgeResult> };
+  };
+  // Local vinext dev has no Workers Cache, so there is nothing to purge.
+  if (typeof cache?.purge !== "function") {
+    console.warn(JSON.stringify({ event: "media.purge_unavailable", tags }));
+    return;
+  }
+  const result = await cache.purge({ tags });
+  if (!result.success) {
+    const detail = result.errors.map((error) => error.message).join("; ");
+    throw new Error(`cache purge failed: ${detail}`);
+  }
+}
+
 export async function getMediaService(): Promise<MediaService> {
   // Loaded lazily: the repository, storage, and auth module need the Workers
   // runtime.
@@ -382,6 +409,7 @@ export async function getMediaService(): Promise<MediaService> {
     media: await getMediaRepository(),
     storage: await getMediaStorage(),
     isOwner: isOwnerSession,
+    purgeCache: purgeWorkersCache,
     // Loaded only on delete: the post and moment modules own their content,
     // and the upload path in the Worker entry must not pull in their
     // components.

@@ -312,7 +312,7 @@ describe("create", () => {
       summary: null,
       status: "DRAFT",
       publishedAt: null,
-      contentSchemaVersion: 1,
+      contentSchemaVersion: 2,
       content: { type: "doc", content: [{ type: "paragraph" }] },
     });
     expect(post.createdAt).toEqual(CREATED);

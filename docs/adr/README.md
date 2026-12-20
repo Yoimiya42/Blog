@@ -52,4 +52,5 @@ Template: `template.md`.
 | [0034](0034-public-controls-use-component-kit.md) | Public controls use the component kit | Public interactive controls use `src/components/ui` and lucide icons; content layout stays custom CSS | Accepted | 2026-11-24 |
 | [0035](0035-publish-settings-step.md) | Publish settings step | Settings move from the editor sidebar to a publish dialog; drafts autosave the title; no Save button; Unpublish in the post list | Accepted | 2026-11-24 |
 | [0036](0036-moment-data-model-and-composer.md) | Moment data model and composer | `moment` plus ordered `moment_media`; no interaction columns; plain textarea composer over the existing upload endpoint | Accepted | 2026-11-25 |
+| [0039](0039-purge-deleted-media-from-caches.md) | Purge deleted media from caches | Tag `/media` variants; deletion purges the tag from Workers Cache before marking the row; a miss checks R2 before transforming | Accepted | 2026-12-20 |
 | [0040](0040-png-webp-orientation-stays-dropped.md) | PNG and WebP orientation stays dropped | Keep removing the whole EXIF chunk; log a removed orientation so the TD-004 trigger is visible | Accepted | 2026-12-20 |
