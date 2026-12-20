@@ -3,8 +3,7 @@ import type { Tag, TagRepository } from "@/features/tag";
 
 import { deriveArticleContent } from "../content/derive";
 import type { ArticleDocument } from "../content/types";
-import { CONTENT_SCHEMA_VERSION } from "../content/types";
-import { validateArticleDocument } from "../content/validate";
+import { upgradeArticleDocument } from "../content/migrate";
 import { sortPostLanguages, type Post, type PostLanguage } from "../schema";
 import type { PostRepository } from "./post.repository";
 
@@ -109,16 +108,16 @@ interface PublicPostServiceDependencies {
 }
 
 /**
- * Validates the stored body against the current schema. Publishing already
+ * Upgrades the stored body to the current schema and validates it. Publishing already
  * validates, so a failure here is a defect: it is logged, not thrown, so one
  * bad post cannot take down a list page.
  */
 function readDocument(post: Post): ArticleDocument | null {
-  const result =
-    post.contentSchemaVersion === CONTENT_SCHEMA_VERSION
-      ? validateArticleDocument(post.content)
-      : null;
-  if (result?.ok) return result.document;
+  const result = upgradeArticleDocument(
+    post.content,
+    post.contentSchemaVersion,
+  );
+  if (result.ok) return result.document;
 
   console.error(
     JSON.stringify({ event: "post.invalid_content", postId: post.id }),

@@ -11,8 +11,8 @@ import {
   CONTENT_SCHEMA_VERSION,
   EMPTY_ARTICLE_DOCUMENT,
 } from "../content/types";
+import { upgradeArticleDocument } from "../content/migrate";
 import {
-  validateArticleDocument,
   validateMediaReferences,
   type MediaReferenceResolver,
   type MediaReferenceRule,
@@ -44,23 +44,21 @@ import type { PostRepository } from "./post.repository";
 /** The session of the caller, or nothing when the request is anonymous. */
 export type PostActor = { user: { role?: unknown } } | null | undefined;
 
-const SLUG_TAKEN = "This slug is already used by another post.";
-const SLUG_FROZEN = "The slug cannot change after the post is published.";
-const SLUG_PLACEHOLDER = "Choose a slug before publishing.";
-const COVER_UNKNOWN = "Choose a cover from the library.";
-const PIN_LIMIT = `Up to ${MAX_PINNED_POSTS} posts can be pinned. Unpin one first.`;
-const PIN_UNREADABLE = "Pinned could not be read.";
-const CATEGORY_UNKNOWN = "Choose a category from the list.";
-const CATEGORY_REQUIRED = "Choose a category before publishing.";
-const LANGUAGE_UNKNOWN = "Choose a language from the list.";
-const LANGUAGE_REQUIRED = "Choose a language before publishing.";
-const LANGUAGE_TAKEN =
-  "Another version of this post already uses this language.";
-const TRANSLATION_UNKNOWN = "Choose an original post from the list.";
+const SLUG_TAKEN = "Slug already in use";
+const SLUG_FROZEN = "Locked after publishing";
+const SLUG_PLACEHOLDER = "Set a slug to publish";
+const COVER_UNKNOWN = "Pick a cover from the library";
+const PIN_LIMIT = `Pin limit is ${MAX_PINNED_POSTS}. Unpin one first.`;
+const PIN_UNREADABLE = "Pin state unreadable";
+const CATEGORY_UNKNOWN = "Pick a category from the list";
+const CATEGORY_REQUIRED = "Set a category to publish";
+const LANGUAGE_UNKNOWN = "Pick a language from the list";
+const LANGUAGE_REQUIRED = "Set a language to publish";
+const LANGUAGE_TAKEN = "Another version uses this language";
+const TRANSLATION_UNKNOWN = "Pick an original from the list";
 const TRANSLATION_OF_TRANSLATION =
-  "That post is itself a translation. Choose its original.";
-const TRANSLATION_HAS_VERSIONS =
-  "Other posts are translations of this one, so it stays an original.";
+  "That post is a translation. Pick its original.";
+const TRANSLATION_HAS_VERSIONS = "Has translations, so it stays an original";
 
 function randomHex(bytes: number): string {
   const values = new Uint8Array(bytes);
@@ -115,8 +113,9 @@ async function contentError(
   content: unknown,
   media: MediaReferenceResolver | undefined,
   rule: MediaReferenceRule,
+  version: number = CONTENT_SCHEMA_VERSION,
 ): Promise<string | undefined> {
-  const shape = validateArticleDocument(content);
+  const shape = upgradeArticleDocument(content, version);
   const result =
     shape.ok && media
       ? await validateMediaReferences(shape.document, media, rule)
@@ -202,8 +201,8 @@ export function createPostService({
   // Saves accept deleted media; publishing needs live media (ADR-0025).
   const checkContent = (content: unknown) =>
     contentError(content, media, "known");
-  const checkPublishable = (content: unknown) =>
-    contentError(content, media, "live");
+  const checkPublishable = (content: unknown, version: number) =>
+    contentError(content, media, "live", version);
 
   /**
    * Checked in every method, not only at the route: a service call from a new
@@ -721,11 +720,11 @@ export function createPostService({
         };
       }
 
-      // The public renderer accepts only the current schema version.
-      const invalidContent =
-        current.contentSchemaVersion === CONTENT_SCHEMA_VERSION
-          ? await checkPublishable(current.content)
-          : "The stored content is not valid schema v1.";
+      // The public renderer upgrades older versions on read (migrate.ts).
+      const invalidContent = await checkPublishable(
+        current.content,
+        current.contentSchemaVersion,
+      );
       if (invalidContent) {
         return {
           ok: false,

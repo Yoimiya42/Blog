@@ -98,6 +98,8 @@ export type {
   ImageNode,
   PlainTextNode,
   CodeBlockNode,
+  TaskItemNode,
+  TaskListNode,
 } from "./content/types";
 
 export {
@@ -106,6 +108,8 @@ export {
   collectMediaReferences,
   validateMediaReferences,
 } from "./content/validate";
+
+export { upgradeArticleDocument } from "./content/migrate";
 
 export type {
   ValidationIssue,

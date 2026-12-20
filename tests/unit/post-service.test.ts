@@ -215,7 +215,7 @@ describe("cover", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      fieldErrors: { coverId: "Choose a cover from the library." },
+      fieldErrors: { coverId: "Pick a cover from the library" },
     });
     expect(await countRows()).toBe(0);
   });
@@ -298,7 +298,7 @@ describe("pin (FR-ADMIN-29)", () => {
     expect(result).toMatchObject({
       ok: false,
       reason: "invalid",
-      fieldErrors: { pinned: "Up to 3 posts can be pinned. Unpin one first." },
+      fieldErrors: { pinned: "Pin limit is 3. Unpin one first." },
     });
     expect((await service.getById(OWNER, fourth.id))?.pinnedAt).toBeNull();
 
@@ -324,7 +324,7 @@ describe("create", () => {
       summary: null,
       status: "DRAFT",
       publishedAt: null,
-      contentSchemaVersion: 1,
+      contentSchemaVersion: 2,
       content: { type: "doc", content: [{ type: "paragraph" }] },
     });
     expect(post.createdAt).toEqual(CREATED);
@@ -994,7 +994,7 @@ describe("tags", () => {
     expect(result).toEqual({
       ok: false,
       reason: "invalid",
-      fieldErrors: { tags: "Use at most 10 tags." },
+      fieldErrors: { tags: "Max 10 tags" },
     });
     expect(await countRows()).toBe(0);
   });
@@ -1081,7 +1081,7 @@ describe("category (FR-BLOG-18)", () => {
     ).toMatchObject({
       ok: false,
       reason: "invalid",
-      fieldErrors: { categoryId: "Choose a category from the list." },
+      fieldErrors: { categoryId: "Pick a category from the list" },
     });
   });
 
@@ -1092,8 +1092,8 @@ describe("category (FR-BLOG-18)", () => {
       ok: false,
       reason: "invalid",
       fieldErrors: {
-        categoryId: "Choose a category before publishing.",
-        language: "Choose a language before publishing.",
+        categoryId: "Set a category to publish",
+        language: "Set a language to publish",
       },
     });
   });
@@ -1111,8 +1111,8 @@ describe("category (FR-BLOG-18)", () => {
     ).toMatchObject({
       ok: false,
       fieldErrors: {
-        categoryId: "Choose a category before publishing.",
-        language: "Choose a language before publishing.",
+        categoryId: "Set a category to publish",
+        language: "Set a language to publish",
       },
     });
     expect(
@@ -1137,7 +1137,7 @@ describe("language versions (FR-BLOG-22)", () => {
       await service.create(OWNER, input({ language: "fr" })),
     ).toMatchObject({
       ok: false,
-      fieldErrors: { language: "Choose a language from the list." },
+      fieldErrors: { language: "Pick a language from the list" },
     });
   });
 
@@ -1186,7 +1186,7 @@ describe("language versions (FR-BLOG-22)", () => {
     ).toMatchObject({
       ok: false,
       fieldErrors: {
-        language: "Another version of this post already uses this language.",
+        language: "Another version uses this language",
       },
     });
   });
@@ -1212,8 +1212,7 @@ describe("language versions (FR-BLOG-22)", () => {
     ).toMatchObject({
       ok: false,
       fieldErrors: {
-        translationOf:
-          "That post is itself a translation. Choose its original.",
+        translationOf: "That post is a translation. Pick its original.",
       },
     });
     expect(
@@ -1225,8 +1224,7 @@ describe("language versions (FR-BLOG-22)", () => {
     ).toMatchObject({
       ok: false,
       fieldErrors: {
-        translationOf:
-          "Other posts are translations of this one, so it stays an original.",
+        translationOf: "Has translations, so it stays an original",
       },
     });
     expect(
@@ -1237,7 +1235,7 @@ describe("language versions (FR-BLOG-22)", () => {
       ),
     ).toMatchObject({
       ok: false,
-      fieldErrors: { translationOf: "Choose an original post from the list." },
+      fieldErrors: { translationOf: "Pick an original from the list" },
     });
   });
 });

@@ -14,7 +14,7 @@ Decisions: ADR-0009, ADR-0015. Procedures: `../runbooks/`.
 
 ## Pipeline
 
-1. A push to any branch runs GitHub Actions job `check`: format, lint, typecheck, unit tests, `next build`, and `build:vinext`.
+1. A push to any branch runs GitHub Actions job `check`: format, lint, typecheck, unit tests, `next build`, `build:vinext`, then performance budgets on the built Worker (ADR-0041). Budgets live in `scripts/perf/budgets.json`; results appear in the job summary.
 2. A push to a non-`main` branch also builds a Worker Preview through Workers Builds.
 3. A merge to `main` deploys production through Workers Builds with `wrangler deploy`.
 

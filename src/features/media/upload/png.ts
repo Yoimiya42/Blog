@@ -79,19 +79,25 @@ export interface ParsedPng {
   width: number;
   height: number;
   gps: GpsCoordinates | null;
+  /** EXIF orientation 2 to 8 removed with the chunk, or null (ADR-0040). */
+  droppedOrientation: number | null;
 }
 
 /**
  * Removes EXIF and text chunks in place and drops bytes after IEND. EXIF
- * orientation goes with the chunk, so stored dimensions are the pixel ones.
+ * orientation goes with the chunk, so stored dimensions are the pixel ones;
+ * a removed non-default orientation is reported, not applied (ADR-0040).
  */
 export function stripPng(bytes: Uint8Array): ParsedPng {
   const layout = readLayout(bytes);
 
   let gps: GpsCoordinates | null = null;
+  let orientation = 1;
   for (const range of layout.exif) {
     try {
-      gps ??= readExif(bytes, range.start, range.end).gps;
+      const summary = readExif(bytes, range.start, range.end);
+      gps ??= summary.gps;
+      if (orientation === 1) orientation = summary.orientation;
     } catch {
       // The chunk is removed either way; unreadable EXIF only loses the
       // private coordinates.
@@ -101,7 +107,13 @@ export function stripPng(bytes: Uint8Array): ParsedPng {
   const stripped = compactInPlace(bytes, layout.drop, layout.end);
   verifyPng(stripped);
 
-  return { bytes: stripped, width: layout.width, height: layout.height, gps };
+  return {
+    bytes: stripped,
+    width: layout.width,
+    height: layout.height,
+    gps,
+    droppedOrientation: orientation === 1 ? null : orientation,
+  };
 }
 
 export function verifyPng(bytes: Uint8Array) {

@@ -70,7 +70,7 @@ describe("schema v1 matrix completeness", () => {
 
   it("covers every persisted node, mark, and language with accepted fixtures", () => {
     expect(sorted(nodes)).toEqual(
-      sorted(["doc", "listItem", ...blockNames, ...inlineNames]),
+      sorted(["doc", "listItem", "taskItem", ...blockNames, ...inlineNames]),
     );
     expect(sorted(marks)).toEqual(sorted(markNames));
     expect(sorted(languages)).toEqual(sorted(publicApi.CODE_LANGUAGES));
@@ -81,7 +81,7 @@ describe("schema v1 matrix completeness", () => {
 
   it("registers every block and mark, with inline paths checked separately", () => {
     expect(sorted(Object.keys(nodeRenderers))).toEqual(
-      sorted([...blockNames, "listItem"]),
+      sorted([...blockNames, "listItem", "taskItem"]),
     );
     expect(sorted(Object.keys(markRenderers))).toEqual(sorted(markNames));
     expect(sorted(inlineNames)).toEqual(["hardBreak", "text"]);
@@ -125,6 +125,7 @@ describe("schema v1 matrix completeness", () => {
         "postOpenPath",
         "toCalendarDate",
         "toPostVersion",
+        "upgradeArticleDocument",
         "validateArticleDocument",
         "validateMediaReferences",
       ].sort(),

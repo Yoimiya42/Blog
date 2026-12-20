@@ -98,11 +98,11 @@ describe("category service (FR-ADMIN-30)", () => {
 
     expect(await service.create(OWNER, "alpha")).toEqual({
       ok: false,
-      message: "Another category already has this name.",
+      message: "Name already in use",
     });
     expect(await service.rename(OWNER, b, "ALPHA")).toEqual({
       ok: false,
-      message: "Another category already has this name.",
+      message: "Name already in use",
     });
     // Renaming to its own name in another case is allowed.
     expect(await service.rename(OWNER, a, "ALPHA")).toMatchObject({ ok: true });
@@ -116,17 +116,17 @@ describe("category service (FR-ADMIN-30)", () => {
 
     expect(await service.remove(OWNER, used)).toEqual({
       ok: false,
-      message: "1 post uses this category. Move it to another category first.",
+      message: "Used by 1 post. Move it first.",
     });
     // A soft-deleted post lets go of its category.
     expect(await service.remove(OWNER, old)).toEqual({ ok: true });
     expect(await service.remove(OWNER, old)).toEqual({
       ok: false,
-      message: "This category no longer exists.",
+      message: "Category not found",
     });
     expect(await service.rename(OWNER, old, "Back")).toEqual({
       ok: false,
-      message: "This category no longer exists.",
+      message: "Category not found",
     });
   });
 });

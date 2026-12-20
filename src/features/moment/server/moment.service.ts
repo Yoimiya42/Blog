@@ -49,10 +49,10 @@ export interface MomentMediaReference {
 }
 
 const BODY_TOO_LONG = `Keep it under ${MOMENT_BODY_MAX_LENGTH.toLocaleString("en")} characters.`;
-const EMPTY = "Write something or add an image.";
+const EMPTY = "Write something or add an image";
 const TOO_MANY_IMAGES = `Up to ${MOMENT_MAX_IMAGES} images.`;
-const IMAGES_UNREADABLE = "The images could not be read.";
-const IMAGE_GONE = "An image was deleted. Remove it and try again.";
+const IMAGES_UNREADABLE = "Images unreadable";
+const IMAGE_GONE = "An image was deleted. Remove it.";
 const REFERENCE_TITLE_LENGTH = 40;
 
 interface MomentServiceDependencies {

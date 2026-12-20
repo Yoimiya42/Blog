@@ -16,9 +16,8 @@ import { getMomentService } from "./moment.service";
 
 const ADMIN_PATH = "/admin/moments";
 
-const MOMENT_GONE = "This moment no longer exists.";
-const MOMENT_CHANGED =
-  "This moment changed in another tab or window. Reload the page before saving again.";
+const MOMENT_GONE = "Moment not found";
+const MOMENT_CHANGED = "Changed in another tab. Reload.";
 
 export interface MomentFormState {
   fieldErrors: MomentFieldErrors;

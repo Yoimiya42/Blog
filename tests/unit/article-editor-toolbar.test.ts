@@ -166,6 +166,7 @@ describe("editor toolbar", () => {
       "Link",
       "Bulleted list",
       "Numbered list",
+      "Task list",
       "Quote",
       "Code block",
     ]);
@@ -344,7 +345,7 @@ describe("editor toolbar", () => {
     await pressInPair("Apply link");
 
     expect(document.body.querySelector('[role="alert"]')?.textContent).toMatch(
-      /relative, https, http, or mailto/,
+      /https, http, mailto, or a path/,
     );
     expect(submittedDocument()).toEqual(STORED);
   });

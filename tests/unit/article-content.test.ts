@@ -302,8 +302,8 @@ describe("media references", () => {
 });
 
 describe("schema version", () => {
-  it("is version 1", () => {
-    expect(CONTENT_SCHEMA_VERSION).toBe(1);
+  it("is version 2", () => {
+    expect(CONTENT_SCHEMA_VERSION).toBe(2);
   });
 });
 

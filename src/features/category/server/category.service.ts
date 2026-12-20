@@ -11,13 +11,13 @@ import type { CategoryRepository } from "./category.repository";
 /** The session of the caller, or nothing when the request is anonymous. */
 export type CategoryActor = { user: { role?: unknown } } | null | undefined;
 
-const NAME_TAKEN = "Another category already has this name.";
-const NOT_FOUND = "This category no longer exists.";
+const NAME_TAKEN = "Name already in use";
+const NOT_FOUND = "Category not found";
 
 function inUse(posts: number): string {
   return posts === 1
-    ? "1 post uses this category. Move it to another category first."
-    : `${posts} posts use this category. Move them to another category first.`;
+    ? "Used by 1 post. Move it first."
+    : `Used by ${posts} posts. Move them first.`;
 }
 
 interface CategoryServiceDependencies {
