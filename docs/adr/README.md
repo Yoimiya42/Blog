@@ -52,3 +52,4 @@ Template: `template.md`.
 | [0034](0034-public-controls-use-component-kit.md) | Public controls use the component kit | Public interactive controls use `src/components/ui` and lucide icons; content layout stays custom CSS | Accepted | 2026-11-24 |
 | [0035](0035-publish-settings-step.md) | Publish settings step | Settings move from the editor sidebar to a publish dialog; drafts autosave the title; no Save button; Unpublish in the post list | Accepted | 2026-11-24 |
 | [0036](0036-moment-data-model-and-composer.md) | Moment data model and composer | `moment` plus ordered `moment_media`; no interaction columns; plain textarea composer over the existing upload endpoint | Accepted | 2026-11-25 |
+| [0041](0041-ci-performance-budgets.md) | CI performance budgets on the built Worker | `check` serves the vinext build locally, fails above the first-load JS budget, and reports Lighthouse scores | Accepted | 2026-12-20 |
