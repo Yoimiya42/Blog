@@ -2,6 +2,7 @@ import type { StorageAdapter } from "@/lib/storage";
 
 import {
   coveringWidth,
+  mediaCacheTag,
   mediaSrcSet,
   mediaUrl,
   type MediaWidth,
@@ -58,9 +59,12 @@ export interface MediaLibraryItem {
   createdAt: Date;
 }
 
+/** A post or moment that shows a media item (ADR-0025, ADR-0036). */
 export interface MediaReference {
   id: string;
   title: string;
+  /** Admin page that edits the referencing item. */
+  href: string;
 }
 
 export type MediaRemoval =
@@ -84,6 +88,39 @@ function toLibraryItem(item: Media): MediaLibraryItem {
   };
 }
 
+/**
+ * Fallback `src` for list covers (FR-BLOG-14). The widest card is the lead
+ * cover at about 26rem, so 960 is sharp on a two-times display.
+ */
+export const COVER_IMAGE_WIDTH: MediaWidth = 960;
+
+/** What a list card or admin row needs for one post cover. */
+export interface ResolvedCover {
+  url: string;
+  srcSet: string;
+  thumbnailUrl: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+/**
+ * Fallback `src` for moment grid images (FR-MOMENT-02). A single image fills
+ * the feed column at about 36rem, so 960 is sharp on a two-times display.
+ */
+export const MOMENT_IMAGE_WIDTH: MediaWidth = 960;
+
+/** What the moment feed needs for one image. */
+export interface ResolvedMomentImage {
+  url: string;
+  srcSet: string;
+  /** Largest useful variant, for the enlarged view. */
+  zoomUrl: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
 /** What an article renderer needs for one image. */
 export interface ResolvedMedia {
   url: string;
@@ -99,8 +136,10 @@ interface MediaServiceDependencies {
   media: MediaRepository;
   storage: StorageAdapter;
   isOwner: (actor: MediaActor) => boolean;
-  /** Posts whose content shows a media id (ADR-0025). */
+  /** Posts and moments that show a media id (ADR-0025, ADR-0036). */
   findReferences: (mediaId: string) => Promise<MediaReference[]>;
+  /** Removes cached responses carrying these tags; throws on failure. */
+  purgeCache: (tags: string[]) => Promise<void>;
   now?: () => Date;
   newId?: () => string;
 }
@@ -110,6 +149,7 @@ export function createMediaService({
   storage,
   isOwner,
   findReferences,
+  purgeCache,
   now = () => new Date(),
   newId = newMediaId,
 }: MediaServiceDependencies) {
@@ -180,6 +220,10 @@ export function createMediaService({
           mimeType,
           sizeBytes: created.sizeBytes,
           hadGps: image.gps !== null,
+          // TD-004 trigger: a rotated PNG or WebP is stored unrotated.
+          ...(image.droppedOrientation !== null && {
+            droppedOrientation: image.droppedOrientation,
+          }),
         }),
       );
 
@@ -213,6 +257,62 @@ export function createMediaService({
       );
     },
 
+    /** Public read for list covers. Unknown or deleted ids are absent. */
+    async resolveCovers(
+      ids: readonly string[],
+    ): Promise<Record<string, ResolvedCover>> {
+      if (ids.length === 0) return {};
+
+      const found = await media.findDisplayByIds(ids);
+      return Object.fromEntries(
+        found.map((item) => [
+          item.id,
+          {
+            url: mediaUrl(
+              item.storageKey,
+              Math.min(
+                COVER_IMAGE_WIDTH,
+                coveringWidth(item.width),
+              ) as MediaWidth,
+            ),
+            srcSet: mediaSrcSet(item.storageKey, item.width),
+            thumbnailUrl: mediaUrl(item.storageKey, THUMBNAIL_WIDTH),
+            width: item.width,
+            height: item.height,
+            alt: item.alt,
+          },
+        ]),
+      );
+    },
+
+    /** Public read for the moment feed. Unknown or deleted ids are absent. */
+    async resolveForMoments(
+      ids: readonly string[],
+    ): Promise<Record<string, ResolvedMomentImage>> {
+      if (ids.length === 0) return {};
+
+      const found = await media.findDisplayByIds(ids);
+      return Object.fromEntries(
+        found.map((item) => [
+          item.id,
+          {
+            url: mediaUrl(
+              item.storageKey,
+              Math.min(
+                MOMENT_IMAGE_WIDTH,
+                coveringWidth(item.width),
+              ) as MediaWidth,
+            ),
+            srcSet: mediaSrcSet(item.storageKey, item.width),
+            zoomUrl: mediaUrl(item.storageKey, coveringWidth(item.width)),
+            width: item.width,
+            height: item.height,
+            alt: item.alt,
+          },
+        ]),
+      );
+    },
+
     /** For publishing: which ids name live media. */
     findExisting(ids: string[]): Promise<Set<string>> {
       return media.findExisting(ids);
@@ -234,8 +334,9 @@ export function createMediaService({
      * Deletes an item unless a post shows it and the owner has not confirmed.
      * The object goes first (ADR-0033): `/media` reads R2 without D1, so a
      * marked row over a surviving object would leave the image public. R2
-     * deletes are idempotent, so either failure throws and leaves a live row
-     * that the same request deletes on retry.
+     * deletes and cache purges are idempotent, so any failure throws and
+     * leaves a live row that the same request deletes on retry. The purge
+     * comes before the mark for the same reason (ADR-0039).
      */
     async remove(
       actor: MediaActor,
@@ -253,6 +354,7 @@ export function createMediaService({
       }
 
       await storage.delete(item.storageKey);
+      await purgeCache([mediaCacheTag(item.storageKey)]);
       if ((await media.markDeleted(id, now())) === null) {
         return { kind: "not_found" };
       }
@@ -272,6 +374,27 @@ export function createMediaService({
 
 export type MediaService = ReturnType<typeof createMediaService>;
 
+/**
+ * Purges this Worker's own cache. Server Actions run inside the default
+ * export of `worker/index.ts`, the same entrypoint that cached `/media`, and
+ * purge scope is per entrypoint.
+ */
+async function purgeWorkersCache(tags: string[]): Promise<void> {
+  const { cache } = (await import("cloudflare:workers")) as {
+    cache?: { purge?(options: { tags: string[] }): Promise<CachePurgeResult> };
+  };
+  // Local vinext dev has no Workers Cache, so there is nothing to purge.
+  if (typeof cache?.purge !== "function") {
+    console.warn(JSON.stringify({ event: "media.purge_unavailable", tags }));
+    return;
+  }
+  const result = await cache.purge({ tags });
+  if (!result.success) {
+    const detail = result.errors.map((error) => error.message).join("; ");
+    throw new Error(`cache purge failed: ${detail}`);
+  }
+}
+
 export async function getMediaService(): Promise<MediaService> {
   // Loaded lazily: the repository, storage, and auth module need the Workers
   // runtime.
@@ -286,11 +409,27 @@ export async function getMediaService(): Promise<MediaService> {
     media: await getMediaRepository(),
     storage: await getMediaStorage(),
     isOwner: isOwnerSession,
-    // Loaded only on delete: the post module owns article content, and the
-    // upload path in the Worker entry must not pull in its components.
+    purgeCache: purgeWorkersCache,
+    // Loaded only on delete: the post and moment modules own their content,
+    // and the upload path in the Worker entry must not pull in their
+    // components.
     findReferences: async (mediaId) => {
-      const { getMediaReferenceFinder } = await import("@/features/post");
-      return (await getMediaReferenceFinder())(mediaId);
+      const [{ getMediaReferenceFinder }, { getMomentService }] =
+        await Promise.all([
+          import("@/features/post"),
+          import("@/features/moment"),
+        ]);
+      const [posts, moments] = await Promise.all([
+        getMediaReferenceFinder().then((find) => find(mediaId)),
+        getMomentService().then((service) =>
+          service.findReferencingMedia(mediaId),
+        ),
+      ]);
+
+      return [
+        ...posts.map((post) => ({ ...post, href: `/admin/posts/${post.id}` })),
+        ...moments,
+      ];
     },
   });
 }

@@ -12,14 +12,13 @@ import {
 } from "@/features/media";
 import {
   collectMediaReferences,
-  CONTENT_SCHEMA_VERSION,
   DeletePostButton,
   formatTagNames,
   getPostService,
   isBlankDraftIdentity,
   PostForm,
   toPostVersion,
-  validateArticleDocument,
+  upgradeArticleDocument,
 } from "@/features/post";
 
 export default async function EditPostPage({
@@ -40,20 +39,22 @@ export default async function EditPostPage({
     ),
   ]);
 
-  // The editor opens only a document that is valid for the current schema
-  // version. Anything else stays stored as it is until it is migrated.
-  const stored =
-    post.contentSchemaVersion === CONTENT_SCHEMA_VERSION
-      ? validateArticleDocument(post.content)
-      : null;
-  const initialDocument = stored?.ok ? stored.document : null;
+  // An older version is upgraded on open and stored as current on the next
+  // save. An unreadable body stays stored as it is.
+  const stored = upgradeArticleDocument(
+    post.content,
+    post.contentSchemaVersion,
+  );
+  const initialDocument = stored.ok ? stored.document : null;
   const mediaIds = initialDocument
     ? collectMediaReferences(initialDocument)
     : [];
-  const mediaService = mediaIds.length > 0 ? await getMediaService() : null;
-  const resolved = mediaService
-    ? await mediaService.resolveForArticle(mediaIds)
-    : {};
+  const mediaService =
+    mediaIds.length > 0 || post.coverId ? await getMediaService() : null;
+  const resolved =
+    mediaService && mediaIds.length > 0
+      ? await mediaService.resolveForArticle(mediaIds)
+      : {};
   const initialMediaUrls = Object.fromEntries(
     Object.entries(resolved).map(([id, media]) => [id, media.url]),
   );
@@ -63,6 +64,18 @@ export default async function EditPostPage({
     mediaService && unresolved.length > 0
       ? [...(await mediaService.findKnown(unresolved))]
       : [];
+
+  // A cover that no longer resolves was deleted; the field says so.
+  const covers =
+    mediaService && post.coverId
+      ? await mediaService.resolveCovers([post.coverId])
+      : {};
+  const initialCover = post.coverId
+    ? {
+        mediaId: post.coverId,
+        thumbnailUrl: covers[post.coverId]?.thumbnailUrl ?? null,
+      }
+    : null;
 
   return (
     <PostForm
@@ -79,6 +92,8 @@ export default async function EditPostPage({
         ...MEDIA_UPLOAD_CONFIG,
         loadLibrary: listMediaForPickerAction,
       }}
+      initialCover={initialCover}
+      initialPinned={post.pinnedAt !== null}
       initialDocument={initialDocument}
       deletedMediaIds={deletedMediaIds}
       initialMediaUrls={initialMediaUrls}

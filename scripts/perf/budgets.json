@@ -1,0 +1,13 @@
+{
+  "$comment": "Performance budgets (PRD 6.2, Issue #67). firstLoadJsKb is gzipped JavaScript a route loads before any interaction. Lighthouse minimums are reported, not enforced (ADR-0041).",
+  "routes": [
+    { "name": "home", "path": "/" },
+    { "name": "blog", "path": "/blog" },
+    { "name": "post", "path": "/blog/perf-budget-post" }
+  ],
+  "firstLoadJsKb": 200,
+  "lighthouse": {
+    "performance": { "desktop": 90, "mobile": 80 },
+    "accessibility": 90
+  }
+}

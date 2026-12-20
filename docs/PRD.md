@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.50 · 2026-11-24 · Draft
+> v0.56 · 2026-12-20 · Draft
 > Single source of requirements. No feature ships without an entry here.
 
 ---
@@ -41,13 +41,13 @@ Releases ship in the order below and carry no calendar dates. Milestones and exi
 
 ### 2.1 v1
 
-Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · one approved visual direction applied to the public pages.
+Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · one approved visual direction applied to the public pages · Moments feed and composer (FR-MOMENT-01, 02, 08; FR-ADMIN-11), added at the owner's request.
 
-Excluded: life list, gallery, moments, visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n.
+Excluded: life list, gallery, the rest of Moments (light Markdown, place and mood, infinite scroll), visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n.
 
 ### 2.2 v1.5
 
-Owner publishing only. Phone-optimised admin · Moments · RSS · math · offline tolerance · installable PWA · homepage content editable in admin.
+Owner publishing only. Phone-optimised admin · Moments: light Markdown, place and mood, infinite scroll · RSS · math · offline tolerance · installable PWA · homepage content editable in admin.
 
 ### 2.3 v2
 
@@ -81,7 +81,8 @@ Gallery · travel map · dark mode · visitor registration and login (email code
 | `/admin/posts` | Post management | v1 | List, create, edit, delete |
 | `/admin/posts/[id]/edit` | Editor | v1 | |
 | `/admin/media` | Media library | v1 | |
-| `/moments` | Moments | v1.5 | Reverse-chronological feed |
+| `/admin/moments` | Moment management | v1 | Composer, list, edit, delete |
+| `/moments` | Moments | v1 | Reverse-chronological feed |
 | `/life` | Life list overview | v2 | Categories and stats |
 | `/life/movies` `/life/books` `/life/games` `/life/places` | Category lists | v2 | Cover-led card grid |
 | `/life/[type]/[id]` | Item detail | v2 | Owner review and rating. Visitor ratings and comments arrive in v2.5 |
@@ -165,7 +166,7 @@ Formal-host typography uses the device system font stack and loads no webfont. T
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-BLOG-01 | Post list, reverse-chronological, paginated | v1 | 10 per page; title, summary, date, tags, reading time |
+| FR-BLOG-01 | Post list, reverse-chronological, paginated | v1 | 10 per page; title, summary, date, tags, reading time. Visitors switch between the full view (FR-BLOG-15) and the compact view (FR-BLOG-16) with two icon buttons beside the page title, each with a tooltip and an accessible name; the choice persists per browser and defaults to full. The page never renders one view and then swaps to the other. Tag archives use the same views |
 | FR-BLOG-02 | Post detail | v1 | CJK typography at line-height 1.75+, 17–18px |
 | FR-BLOG-03 | Code highlighting | v1 | Python, TS, Java, C, C++, Go; language label, copy button. C++ uses the C grammar (ADR-0028) |
 | FR-BLOG-04 | Tags and tag archive | v1 | Many tags per post, at most 10. The owner enters comma-separated tag names in the post form; an unknown name creates the tag. Archives list published posts only |
@@ -178,18 +179,23 @@ Formal-host typography uses the device system font stack and loads no webfont. T
 | FR-BLOG-11 | Comments | v2.5 | See 4.6 |
 | FR-BLOG-12 | RSS | v1.5 | |
 | FR-BLOG-13 | Structured article content | v1 | Store only versioned TipTap JSON; validate it against `article-content-schema.md`; treat HTML and Markdown as derived exports |
+| FR-BLOG-14 | Post cover | v1 | One optional library image per post, set in FR-ADMIN-28. Rendered with explicit dimensions and the `Media` alt text. Used by the list views only; the post page is unchanged. A deleted image leaves the post without a cover |
+| FR-BLOG-15 | Full list view | v1 | Posts in date order in a uniform card grid: two columns from the 40rem breakpoint, one below. Every card has the same structure inside a bordered container: a 16:9 cover, date and reading time, title, a summary clipped to two lines, and tags. A post without a cover shows a placeholder of the same size with its title in the serif face. The card is one link; tags remain separate links. On the blog index, pinned posts (FR-BLOG-17) appear above the grid on page 1 and are left out of the grid |
+| FR-BLOG-16 | Compact list view | v1 | Grouped by publication year, newest first, with the year shown once. Each row shows the `MM-DD` date close beside the title. One vertical line joins every row's dot within a year. Tags and reading time are hidden. Hover or keyboard focus highlights the row and reveals the summary under the title. On touch, the first tap reveals the summary and the second opens the post |
+| FR-BLOG-17 | Pinned posts | v1 | The owner pins up to 3 posts (FR-ADMIN-29); the most recently pinned comes first. Page 1 of the blog index full view shows published pinned posts above the grid as wide cards: cover beside the text, larger title, full summary, tags, and a pin mark. The grid and its pagination leave them out. The compact view and tag archives list them in date order. A pinned draft keeps its pin and is hidden from visitors |
 
 ### 4.3 Moments (FR-MOMENT)
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-MOMENT-01 | Reverse-chronological feed | v1.5 | Body, images, timestamp; no titles |
-| FR-MOMENT-02 | 0–9 images per entry | v1.5 | Grid, tap for fullscreen carousel |
+| FR-MOMENT-01 | Reverse-chronological feed | v1 | `/moments` lists moments newest first, 20 per page with an Older link until FR-MOMENT-06. Each entry shows its body, images, and creation date; no titles. The body is plain text up to 2,000 characters with line breaks kept. A moment has a body, images, or both |
+| FR-MOMENT-02 | 0–9 images per entry | v1 | One image shows at its own aspect ratio; four show as a 2×2 grid; any other count shows as a three-column grid of square crops. Tapping an image opens an enlarged view with previous and next. A deleted image is left out |
 | FR-MOMENT-03 | Light Markdown | v1.5 | Bold, link, line break only |
 | FR-MOMENT-04 | Optional place and mood | v1.5 | Plain-text place label. When an attached image has GPS coordinates, suggest a place name; the owner edits it, for example to "Mount Vesuvius", before publishing. Only the label is public, never coordinates. The reverse-geocoding service needs an ADR |
 | FR-MOMENT-05 | Fast publishing from a phone | v1.5 | 5 interactions or fewer |
 | FR-MOMENT-06 | Infinite scroll | v1.5 | |
 | FR-MOMENT-07 | Comments | v2.5 | |
+| FR-MOMENT-08 | Reserved like and comment slots | v1 | Each entry shows disabled like and comment controls in a fixed footer slot. FR-SOCIAL-01 and a future reaction table fill them; the moment itself stores no counts. See ADR-0036 |
 
 ### 4.4 Life list (FR-LIFE)
 
@@ -253,30 +259,33 @@ Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid dow
 |---|---|---|---|
 | FR-ADMIN-01 | Login and authorisation | v1 | Non-owner requests to `/admin/*` return 404 |
 | FR-ADMIN-02 | Post list grouped by state | v1 | Create, find, edit, and delete on a desktop browser. One-handed phone use in v1.5 |
-| FR-ADMIN-03 | TipTap article editor with preview | v1 | Edit and preview on a desktop browser. Editing area and block controls remain usable above the on-screen keyboard in v1.5. Preview shows the saved version in the public article layout, with the table of contents and without the site header and footer, inside the admin. An Edit and Preview toggle sits at the same place on both views, centred in the editor header; focus mode is the rightmost header control. The toolbar offers headings, bold, link, lists, quote, code block, and image; a quote renders as an accent-barred panel in both the editor and the public page |
-| FR-ADMIN-04 | Draft autosave | v1 | Every 10s and on blur. Saves the article content of an existing draft only. A new post autosaves once it is created; a published post changes only through an explicit save. A save never overwrites a newer version |
+| FR-ADMIN-03 | TipTap article editor with preview | v1 | Edit and preview on a desktop browser. Editing area and block controls remain usable above the on-screen keyboard in v1.5. Preview shows the saved version in the public article layout, with the table of contents and without the site header and footer, inside the admin. An Edit and Preview toggle sits at the same place on both views, centred in the editor header; focus mode is the rightmost header control. A published post opens in Preview; a draft or a new post opens in Edit. The edit view holds the title and body only; post settings live in the publish dialog (FR-ADMIN-07). The toolbar offers headings, bold, link, lists, quote, code block, and image; a quote renders as an accent-barred panel in both the editor and the public page |
+| FR-ADMIN-04 | Draft autosave | v1 | Every 10s and on blur. Saves the title and article content of an existing draft; a blank title is not autosaved. Settings save through the publish dialog, Ctrl or Cmd+S, or save on leave. A new post autosaves once it is created; a published post changes only through Update in the publish dialog. A save never overwrites a newer version. There is no Save button |
 | FR-ADMIN-05 | Image upload: library, camera, paste | v1 | Insert an `image` node that references the stored `Media` record. Library and paste in v1; camera input in v1.5 |
 | FR-ADMIN-06 | Upload limits, GPS removal, delivery conversion | v1 | JPEG, PNG, WebP up to 50 MB. GPS removed from the stored file; coordinates kept owner-only. AVIF or WebP at fixed widths on delivery. HEIC and HEIF are not accepted: the owner uploads Lightroom JPEG exports, and the iOS photo picker already converts HEIF to JPEG. Reopen when HEIC files reach the desktop upload. See ADR-0021 |
-| FR-ADMIN-07 | Publish, unpublish, schedule | v1 | Publish and unpublish ship in v1. Scheduling is deferred to v1.5 |
+| FR-ADMIN-07 | Publish, unpublish, schedule | v1 | Publish and unpublish ship in v1. Scheduling is deferred to v1.5. A header button, Publish on a draft and Update on a published post, opens a publish dialog with cover, pin, tags, slug, summary, and word count. Its primary action publishes the draft or updates the live post; a draft can also save its settings without publishing. Closing the dialog keeps unsaved choices; a save error reopens it. Later fields, such as privacy and location, join this dialog. Unpublish lives in the post list row menu (FR-ADMIN-20). See ADR-0035 |
 | FR-ADMIN-08 | Media library management | v1 | Browse, copy link, delete |
 | FR-ADMIN-09 | Mobile rich-text toolbar | v1.5 | One-tap heading, bold, link, list, image, and code-block controls |
 | FR-ADMIN-10 | Offline tolerance | v1.5 | Content persists locally, resumes after reconnect |
-| FR-ADMIN-11 | Quick moment composer | v1.5 | Lighter than the post editor |
+| FR-ADMIN-11 | Quick moment composer | v1 | `/admin/moments` holds a plain textarea and an image button; no title, no rich text, no draft. Post publishes at once. Images upload through `POST /api/media` while the owner types and can be removed before posting. The list below shows every moment with edit and delete; edit opens the same composer at `/admin/moments/[id]`. Delete asks once. Deleting an image used by a moment warns as for posts (ADR-0025). See ADR-0036 |
 | FR-ADMIN-12 | Item entry with cover fetch | v2 | |
 | FR-ADMIN-13 | Batch photo upload with EXIF extraction | v2.5 | |
 | FR-ADMIN-14 | Comment and whisper moderation | v2.5 | |
 | FR-ADMIN-15 | Installable as a PWA | v1.5 | Add to home screen |
 | FR-ADMIN-16 | Admin overview desk | v1 | `/admin` shows draft and published counts, the most recently updated drafts to resume, recent posts, and New post and Media actions |
 | FR-ADMIN-17 | Command palette | v1 | Ctrl or Cmd+K opens a search over admin pages, actions, and post titles; Enter navigates |
-| FR-ADMIN-18 | Editor keyboard save and save on leave | v1 | Ctrl or Cmd+S saves the post. An in-app link or command palette entry that leaves a draft with unsaved changes, including Back and Preview, saves first and stays on the page if the save fails. A published post asks in an in-app dialog: keep editing, leave without saving, or save and leave, which updates the live post. Closing or reloading the tab uses the browser's own prompt; browser back and forward are not intercepted |
+| FR-ADMIN-18 | Editor keyboard save and save on leave | v1 | Ctrl or Cmd+S saves a draft and opens the publish dialog on a published post. An in-app link or command palette entry that leaves a draft with unsaved changes, including Back and Preview, saves first and stays on the page if the save fails. A published post asks in an in-app dialog: keep editing, leave without saving, or save and leave, which updates the live post. Closing or reloading the tab uses the browser's own prompt; browser back and forward are not intercepted |
 | FR-ADMIN-19 | Action feedback | v1 | Save, create, publish, unpublish, delete, and copy outcomes show a transient toast, including after a redirect. Messages are short phrases in common words; an icon or a highlighted field carries what text would repeat, and each error shows once |
-| FR-ADMIN-20 | Post list search and live link | v1 | The post list filters by title or slug as the owner types; a published post links to its public page. Rows show title, summary, and last update; the row opens the editor; icon actions preview the post and open its public page |
+| FR-ADMIN-20 | Post list search and live link | v1 | The post list filters by title or slug as the owner types; a published post links to its public page. Rows show title, summary, and last update; the row opens a draft in Edit and a published post in Preview; icon actions preview the post and open its public page. A row menu (⋯) holds Unpublish for a published post |
 | FR-ADMIN-21 | Media grid | v1 | The library shows a thumbnail grid; opening an item shows its details, copy link, and delete |
 | FR-ADMIN-22 | Styled system pages | v1 | Not-found, error, and loading states use the site tokens. A non-owner `/admin` request gets the same not-found page as any unknown URL |
-| FR-ADMIN-23 | Writing comfort | v1 | New post opens a stored blank draft, so autosave starts at once (ADR-0030). The editor body uses the public article typography and shows a placeholder when empty. The title field wraps. The editor header shows save state; word count and reading time show in the settings sidebar. Ctrl or Cmd+. toggles a focus mode that hides the admin navigation and the settings sidebar and widens the writing card to the editor header width |
+| FR-ADMIN-23 | Writing comfort | v1 | New post opens a stored blank draft, so autosave starts at once (ADR-0030). The editor body uses the public article typography and shows a placeholder when empty. The title field wraps. The editor header shows save state; word count and reading time show in the publish dialog. Ctrl or Cmd+. toggles a focus mode that hides the admin navigation |
 | FR-ADMIN-24 | Link text and address | v1 | The Link control, Ctrl or Cmd+K, opens a text and address pair at the cursor, written as `[text](address)`, with or without a selection. Editing a link changes both. Pasting a bare address inserts it as a link and opens the pair with the text empty. Empty text keeps the address as the text. A bare domain gains `https://`. Typing `[text](address)` converts to a link |
-| FR-ADMIN-26 | Immersive editor background | v1 | A background image covers the viewport behind the edit view at one of five visibility tiers: Off, 25%, 50%, 75%, 100%. A post opens with the default from FR-ADMIN-27 unless it has its own choice. The editor control picks a library image or uploads one, sets the tier, or removes the image for this post only; it shows whether the post uses the default and resets the post to it. With a background active, the admin header, editor header row, editor card, toolbar, and settings sidebar render as frosted glass; text keeps WCAG AA contrast at every tier. Without `backdrop-filter` support or with reduced transparency, panels render solid. Choices render on first paint and are shared across devices; they never change a post's `updatedAt`. The preview and other admin pages are unchanged. A deleted image returns the editor to the plain canvas. See ADR-0031 and ADR-0032 |
+| FR-ADMIN-25 | Editor task list | v1 | A toolbar control toggles a task list; typing `[ ] ` or `[x] ` starts one. Items toggle in the editor; the public post shows their state read-only. No nested task lists. Schema v2 (`article-content-schema.md`) |
+| FR-ADMIN-26 | Immersive editor background | v1 | A background image covers the viewport behind the edit view at one of five visibility tiers: Off, 25%, 50%, 75%, 100%. A post opens with the default from FR-ADMIN-27 unless it has its own choice. The editor control picks a library image or uploads one, sets the tier, or removes the image for this post only; it shows whether the post uses the default and resets the post to it. With a background active, the admin header, editor header row, editor card, and toolbar render as frosted glass; text keeps WCAG AA contrast at every tier. Without `backdrop-filter` support or with reduced transparency, panels render solid. Choices render on first paint and are shared across devices; they never change a post's `updatedAt`. The preview and other admin pages are unchanged. A deleted image returns the editor to the plain canvas. See ADR-0031 and ADR-0032 |
 | FR-ADMIN-27 | Admin settings | v1 | `/admin/settings`, linked from the admin navigation and the command palette, holds owner defaults. Its Editor section sets the default editor background image and visibility tier used by every post without its own choice (FR-ADMIN-26). Later appearance options join this section |
+| FR-ADMIN-28 | Post cover selection | v1 | The publish dialog (FR-ADMIN-07) shows the cover (FR-BLOG-14) and sets, replaces, or removes it from the library or a new upload. The cover is a post field and saves with the post. Post list rows (FR-ADMIN-20) show it as a small thumbnail when set |
+| FR-ADMIN-29 | Pin posts | v1 | The publish dialog (FR-ADMIN-07) has a Pinned switch that saves with the post (FR-BLOG-17). Pinning a fourth post is refused with a field error that names the limit. Post list rows (FR-ADMIN-20) show a pin icon on pinned posts |
 
 ---
 
@@ -384,6 +393,7 @@ model Post {
   contentSchemaVersion Int @default(1)
   coverId     String?
   cover       Media?     @relation(fields: [coverId], references: [id])
+  pinnedAt    DateTime?
   status      PubStatus  @default(DRAFT)
   visibility  Visibility @default(PUBLIC)   // reserved; PUBLIC in v1
   publishedAt DateTime?
@@ -401,12 +411,14 @@ enum Visibility { PUBLIC MEMBER FRIEND PRIVATE }
 // ---------- Moments ----------
 model Moment {
   id         String     @id @default(cuid())
-  content    String                       // short text, light Markdown
-  images     Media[]    @relation("MomentImages")
+  body       String                       // short plain text; light Markdown in v1.5
+  images     Media[]    @relation("MomentImages")   // ordered, through MomentMedia
   place      String?                      // plain text, no map API
   mood       String?
   visibility Visibility @default(PUBLIC)
   createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  deletedAt  DateTime?
 }
 
 // ---------- Life list ----------
@@ -529,22 +541,28 @@ Issue #38 implements only these tables. Every other field in the logical model i
 
 | Table | Fields |
 |---|---|
-| `Post` | `id`, `slug`, `title`, `summary`, `content`, `contentSchemaVersion`, `status`, `publishedAt`, `createdAt`, `updatedAt`, `deletedAt` |
+| `Post` | `id`, `slug`, `title`, `summary`, `content`, `contentSchemaVersion`, `coverId`, `pinnedAt`, `status`, `publishedAt`, `createdAt`, `updatedAt`, `deletedAt` |
 | `Tag` | `id`, `slug`, `name` |
 | `PostTag` | `postId`, `tagId` |
 | `Media` | `id`, `storageKey`, `mimeType`, `width`, `height`, `sizeBytes`, `alt`, `gpsLatitude`, `gpsLongitude`, `createdAt`, `updatedAt`, `deletedAt` |
 | `EditorBackground` | `userId`, `mediaId`, `opacity`, `updatedAt` |
 | `PostEditorBackground` | `postId`, `mediaId`, `opacity`, `updatedAt` |
+| `Moment` | `id`, `body`, `createdAt`, `updatedAt`, `deletedAt` |
+| `MomentMedia` | `momentId`, `mediaId`, `position` |
 
 - `status` accepts `DRAFT` and `PUBLISHED` only. `SCHEDULED` and `ARCHIVED` are deferred with FR-ADMIN-07 scheduling.
 - `publishedAt` is set on first publication and survives unpublishing. `slug` is immutable once `publishedAt` is set.
 - `updatedAt` is the optimistic concurrency token. It increases strictly on every write; a write that carries a stale token is rejected.
 - `Post` deletion is soft through `deletedAt`. A deleted post is hidden from every read and releases its slug.
 - `Tag` is a lookup table: no timestamps and no soft delete. Deleting a tag removes it from every post.
-- Deferred `Post` fields: `coverId`, `visibility`, `readingMin`, `seriesId`, `viewCount`. Reading time is derived at render.
+- `coverId` references `Media` and is null for no cover (FR-BLOG-14). Unlike an image in the content, a deleted cover does not block publishing; the post renders without a cover.
+- `pinnedAt` is set when the owner pins the post and null otherwise. It orders pinned posts, most recent first. At most 3 non-deleted posts carry it (FR-BLOG-17).
+- Deferred `Post` fields: `visibility`, `readingMin`, `seriesId`, `viewCount`. Reading time is derived at render.
 - `Media.width` and `height` are the displayed dimensions after EXIF orientation. `alt` is empty for a decorative image. Coordinates are owner-only. Deletion is soft through `deletedAt`; a deleted image no longer resolves and blocks publishing a post that references it.
 - Deferred `Media` fields: `blurhash`, `exif`. `url` is derived from `storageKey`, not stored.
 - `EditorBackground` holds one row per owner (FR-ADMIN-26). `mediaId` is null for no background; `opacity` is `0`, `25`, `50`, `75`, or `100`. A deleted `Media` row stays referenced and no longer resolves.
+- `Moment` has no status: saving publishes. `body` is plain text, empty only when the moment has images. `createdAt` is the displayed date. `updatedAt` is the concurrency token, as for `Post`. Deletion is soft through `deletedAt`. Deferred `Moment` fields: `place`, `mood`, `visibility`.
+- `MomentMedia` orders a moment's images by `position`, `0` to `8`. Each image appears at most once per moment. A deleted `Media` row stays referenced and is left out of the feed.
 - `EditorBackground` is the owner default. `PostEditorBackground` holds a post's own choice and overrides the default; deleting the row returns the post to the default. It lives outside `Post`, so it never changes `Post.updatedAt`.
 
 Open question: repeat experiences collapse into one record with a single `finishedAt`. Multiple occurrences need a separate `ItemLog` table. See OQ-06.
@@ -627,13 +645,13 @@ Gallery growth will exceed the R2 free tier; overage is ~$0.015/GB/month.
 | Framework | Next.js App Router | 16.x | Confirmed | One application for pages, server routes, and admin |
 | Language | TypeScript, strict mode | Current compatible | Confirmed | Required for all application code |
 | Styling | Tailwind CSS plus custom CSS | v4 | Confirmed | Utilities for admin; custom CSS is allowed for the public visual system |
-| Components | shadcn/ui and Radix | Current compatible | Confirmed | Admin primitives only; do not impose the library on public pages |
+| Components | shadcn/ui and Radix | Current compatible | Confirmed | Admin UI and public interactive controls; public content layout stays custom CSS. See ADR-0034 |
 | Database | Cloudflare D1 | Current managed service | Confirmed | Relational source of truth through a Workers binding; see ADR-0009 |
 | Data access | Handwritten SQL through the D1 binding | D1 Workers API | Confirmed | Use versioned SQLite migrations and typed prepared statements; see ADR-0012 |
 | Authentication | Better Auth with email OTP | Current compatible | Confirmed | Six-digit email codes and database sessions; see ADR-0004 |
 | Object storage | Cloudflare R2 on a custom domain | Current managed service | Confirmed | Store all uploaded media behind the project domain |
 | Image pipeline | Cloudflare Images on delivery; GPS removal in the Worker at upload | Images Free | Confirmed | ADR-0021; `cf.image` from an Access-protected source domain per ADR-0022 |
-| Content | Versioned TipTap JSON in D1 TEXT | Schema v1 | Confirmed | JSON is authoritative; HTML and Markdown are derived exports; see ADR-0010 |
+| Content | Versioned TipTap JSON in D1 TEXT | Schema v2 | Confirmed | JSON is authoritative; HTML and Markdown are derived exports; see ADR-0010 |
 | Editor | TipTap | 3.x candidate | Confirmed | Use the schema in `article-content-schema.md`; validate the exact package release during implementation |
 | Email | Resend | Current managed service | Confirmed | v1 requires verified code delivery to the owner mailbox. The release that opens login to visitors requires successful code delivery to QQ Mail and 163 Mail; see ADR-0016 |
 | Hosting | Cloudflare Workers | Current managed service | Confirmed | Use Workers for production and Worker Previews for branches; see ADR-0009 and ADR-0015 |
@@ -717,4 +735,9 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | 2026-11-23 | v0.47 | FR-ADMIN-03 centres the Edit and Preview toggle; FR-ADMIN-23 moves word count and reading time to the settings sidebar and widens the focus-mode card |
 | 2026-11-24 | v0.48 | FR-ADMIN-26 uses a default with a per-post override; added FR-ADMIN-27 admin settings and the `PostEditorBackground` table; see ADR-0032 |
 | 2026-11-24 | v0.49 | Removed Vercel from the hosting row; Worker Previews are the only preview target |
-| 2026-11-24 | v0.50 | FR-ADMIN-19 requires short, common messages and shows each error once |
+| 2026-11-24 | v0.51 | Added FR-BLOG-14 post cover, FR-BLOG-15 full list view, FR-BLOG-16 compact list view, and FR-ADMIN-28 cover selection to v1; FR-BLOG-01 offers both views. Added FR-BLOG-17 pinned posts to v1.5. Moved `coverId` into the v1 `Post` contract |
+| 2026-11-24 | v0.52 | FR-BLOG-15 replaces the card rotation with a uniform card grid. FR-BLOG-17 pinned posts moves to v1 with its treatment; added FR-ADMIN-29 pin posts and `pinnedAt` in the v1 `Post` contract. FR-BLOG-01 switches views with icon buttons. Public controls may use the component kit; see ADR-0034 |
+| 2026-11-24 | v0.53 | Editor separates writing from publishing: settings move from the sidebar to a publish dialog (FR-ADMIN-07, 23, 28, 29); drafts autosave the title and the Save button goes (FR-ADMIN-04, 18); Unpublish moves to a post list row menu and published posts open in Preview (FR-ADMIN-03, 20). See ADR-0035 |
+| 2026-11-25 | v0.54 | Moments feed and composer move into v1 at the owner's request: FR-MOMENT-01, FR-MOMENT-02, FR-ADMIN-11, and new FR-MOMENT-08 reserved like and comment slots. Added `Moment` and `MomentMedia` to the v1 field contract. Light Markdown, place and mood, and infinite scroll stay in v1.5. See ADR-0036 |
+| 2026-12-20 | v0.55 | Added FR-ADMIN-25 editor task list to v1; article content schema v2 |
+| 2026-12-20 | v0.56 | FR-ADMIN-19 requires short, common messages and shows each error once |

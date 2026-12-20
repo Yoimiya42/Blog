@@ -23,7 +23,9 @@ export {
   type MediaLibraryItem,
   type MediaRemoval,
   type MediaService,
+  type ResolvedCover,
   type ResolvedMedia,
+  type ResolvedMomentImage,
 } from "./server/media.service";
 export {
   listMediaForPickerAction,

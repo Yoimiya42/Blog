@@ -184,6 +184,123 @@ describe("media references", () => {
   });
 });
 
+describe("cover", () => {
+  async function insertMedia(id: string) {
+    await db
+      .prepare(
+        `INSERT INTO media (id, storage_key, mime_type, width, height, size_bytes)
+         VALUES (?, ?, 'image/jpeg', 10, 10, 100)`,
+      )
+      .bind(id, `media/${id}.jpg`)
+      .run();
+  }
+
+  it("rejects a cover that names no stored media", async () => {
+    const result = await service.create(
+      OWNER,
+      input({ coverId: "missingmedia00000001" }),
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      fieldErrors: { coverId: "Pick a cover from the library" },
+    });
+    expect(await countRows()).toBe(0);
+  });
+
+  it("sets, keeps, and removes the cover", async () => {
+    await insertMedia("covermedia0000000001");
+    const post = await createPost({ coverId: "covermedia0000000001" });
+    expect(post.coverId).toBe("covermedia0000000001");
+
+    // Omitted keeps the stored cover.
+    const kept = await service.update(OWNER, post.id, input());
+    expect(kept).toMatchObject({
+      ok: true,
+      post: { coverId: "covermedia0000000001" },
+    });
+
+    const removed = await service.update(
+      OWNER,
+      post.id,
+      input({ coverId: null }),
+    );
+    expect(removed).toMatchObject({ ok: true, post: { coverId: null } });
+  });
+
+  it("publishes with a deleted cover", async () => {
+    await insertMedia("covermedia0000000002");
+    const post = await createPost({ coverId: "covermedia0000000002" });
+    await db.prepare("UPDATE media SET deleted_at = 1").run();
+
+    // The list renders without a cover instead (FR-BLOG-14).
+    expect(await service.update(OWNER, post.id, input())).toMatchObject({
+      ok: true,
+    });
+    const published = await service.publish(OWNER, post.id);
+    expect(published).toMatchObject({ ok: true });
+  });
+});
+
+describe("pin (FR-ADMIN-29)", () => {
+  it("pins, keeps, and unpins a post", async () => {
+    const post = await createPost();
+    expect(post.pinnedAt).toBeNull();
+
+    const pinned = await service.update(
+      OWNER,
+      post.id,
+      input({ pinned: true }),
+    );
+    if (!pinned.ok) throw new Error("expected the pin to save");
+    const pinnedAt = pinned.post.pinnedAt;
+    expect(pinnedAt).toBeInstanceOf(Date);
+
+    // Omitted or repeated keeps the original pin time.
+    const kept = await service.update(OWNER, post.id, input({ pinned: true }));
+    expect(kept).toMatchObject({ ok: true, post: { pinnedAt } });
+    expect(await service.update(OWNER, post.id, input())).toMatchObject({
+      ok: true,
+      post: { pinnedAt },
+    });
+
+    const unpinned = await service.update(
+      OWNER,
+      post.id,
+      input({ pinned: false }),
+    );
+    expect(unpinned).toMatchObject({ ok: true, post: { pinnedAt: null } });
+  });
+
+  it("refuses a fourth pin and keeps the post unchanged", async () => {
+    for (const slug of ["one", "two", "three"]) {
+      await createPost({ slug, pinned: true });
+    }
+    const fourth = await createPost({ slug: "four" });
+
+    const result = await service.update(
+      OWNER,
+      fourth.id,
+      input({ slug: "four", pinned: true }),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      reason: "invalid",
+      fieldErrors: { pinned: "Pin limit is 3. Unpin one first." },
+    });
+    expect((await service.getById(OWNER, fourth.id))?.pinnedAt).toBeNull();
+
+    // An already pinned post saves while the limit is full.
+    expect(
+      await service.update(
+        OWNER,
+        "post-1",
+        input({ slug: "one", pinned: true }),
+      ),
+    ).toMatchObject({ ok: true });
+  });
+});
+
 describe("create", () => {
   it("creates a draft with a valid empty document", async () => {
     const post = await createPost({ title: "  Hello  ", summary: "   " });
@@ -195,7 +312,7 @@ describe("create", () => {
       summary: null,
       status: "DRAFT",
       publishedAt: null,
-      contentSchemaVersion: 1,
+      contentSchemaVersion: 2,
       content: { type: "doc", content: [{ type: "paragraph" }] },
     });
     expect(post.createdAt).toEqual(CREATED);
@@ -440,6 +557,42 @@ describe("autosave", () => {
     expect(result).toEqual({ ok: false, reason: "conflict" });
     expect(await service.getById(OWNER, post.id)).toMatchObject({
       content: SAMPLE_DOCUMENT,
+    });
+  });
+
+  it("saves a given title with the document", async () => {
+    const post = await createPost();
+    clock = LATER;
+
+    const result = await service.autosave(
+      OWNER,
+      post.id,
+      SAMPLE_DOCUMENT,
+      post.updatedAt,
+      "  Renamed  ",
+    );
+
+    expect(result).toEqual({ ok: true, updatedAt: LATER });
+    expect(await service.getById(OWNER, post.id)).toMatchObject({
+      title: "Renamed",
+      content: SAMPLE_DOCUMENT,
+    });
+  });
+
+  it("rejects a blank title and keeps the stored one", async () => {
+    const post = await createPost();
+
+    const result = await service.autosave(
+      OWNER,
+      post.id,
+      SAMPLE_DOCUMENT,
+      post.updatedAt,
+      " ",
+    );
+
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await service.getById(OWNER, post.id)).toMatchObject({
+      title: "Hello",
     });
   });
 

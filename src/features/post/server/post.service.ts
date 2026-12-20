@@ -10,8 +10,8 @@ import {
   CONTENT_SCHEMA_VERSION,
   EMPTY_ARTICLE_DOCUMENT,
 } from "../content/types";
+import { upgradeArticleDocument } from "../content/migrate";
 import {
-  validateArticleDocument,
   validateMediaReferences,
   type MediaReferenceResolver,
   type MediaReferenceRule,
@@ -20,6 +20,7 @@ import {
   BLANK_DRAFT_TITLE,
   BLANK_DRAFT_SLUG_PATTERN,
   isBlankDraftIdentity,
+  MAX_PINNED_POSTS,
   POST_STATUSES,
   PostAccessDeniedError,
   PostSlugTakenError,
@@ -42,6 +43,9 @@ export type PostActor = { user: { role?: unknown } } | null | undefined;
 const SLUG_TAKEN = "Slug already in use";
 const SLUG_FROZEN = "Locked after publishing";
 const SLUG_PLACEHOLDER = "Set a slug to publish";
+const COVER_UNKNOWN = "Pick a cover from the library";
+const PIN_LIMIT = `Pin limit is ${MAX_PINNED_POSTS}. Unpin one first.`;
+const PIN_UNREADABLE = "Pin state unreadable";
 
 function randomHex(bytes: number): string {
   const values = new Uint8Array(bytes);
@@ -95,8 +99,9 @@ async function contentError(
   content: unknown,
   media: MediaReferenceResolver | undefined,
   rule: MediaReferenceRule,
+  version: number = CONTENT_SCHEMA_VERSION,
 ): Promise<string | undefined> {
-  const shape = validateArticleDocument(content);
+  const shape = upgradeArticleDocument(content, version);
   const result =
     shape.ok && media
       ? await validateMediaReferences(shape.document, media, rule)
@@ -106,6 +111,24 @@ async function contentError(
   const [first] = result.issues;
 
   return first ? `${first.path}: ${first.message}` : "Invalid content.";
+}
+
+/**
+ * A cover must name stored media. A deleted image is accepted, like a deleted
+ * image in the content, so the post stays saveable (ADR-0025); it simply no
+ * longer renders.
+ */
+async function coverError(
+  coverId: unknown,
+  media: MediaReferenceResolver | undefined,
+): Promise<string | undefined> {
+  if (coverId === undefined || coverId === null) return undefined;
+  if (typeof coverId !== "string" || coverId === "") return COVER_UNKNOWN;
+  if (!media) return undefined;
+
+  return (await media.findKnown([coverId])).has(coverId)
+    ? undefined
+    : COVER_UNKNOWN;
 }
 
 type ParsedTags =
@@ -132,8 +155,8 @@ export function createPostService({
   // Saves accept deleted media; publishing needs live media (ADR-0025).
   const checkContent = (content: unknown) =>
     contentError(content, media, "known");
-  const checkPublishable = (content: unknown) =>
-    contentError(content, media, "live");
+  const checkPublishable = (content: unknown, version: number) =>
+    contentError(content, media, "live", version);
 
   /**
    * Checked in every method, not only at the route: a service call from a new
@@ -193,6 +216,24 @@ export function createPostService({
     names: string[] | undefined,
   ): Promise<Tag[] | undefined> {
     return names === undefined ? undefined : resolveTags(names);
+  }
+
+  /**
+   * FR-BLOG-17 limit. Checked before the write, not inside it: with a single
+   * owner a concurrent pin is not a real case, and public reads cap the list.
+   */
+  async function pinError(
+    pinned: unknown,
+    alreadyPinned: boolean,
+    exceptId?: string,
+  ): Promise<string | undefined> {
+    if (pinned === undefined) return undefined;
+    if (typeof pinned !== "boolean") return PIN_UNREADABLE;
+    if (!pinned || alreadyPinned) return undefined;
+
+    return (await posts.countPinned(exceptId)) >= MAX_PINNED_POSTS
+      ? PIN_LIMIT
+      : undefined;
   }
 
   function withTags(
@@ -294,7 +335,15 @@ export function createPostService({
       const content = input.content ?? EMPTY_ARTICLE_DOCUMENT;
       const invalidContent = await checkContent(content);
       const tagNames = parseTags(input);
-      if (!parsed.ok || invalidContent || !tagNames.ok) {
+      const invalidCover = await coverError(input.coverId, media);
+      const invalidPin = await pinError(input.pinned, false);
+      if (
+        !parsed.ok ||
+        invalidContent ||
+        !tagNames.ok ||
+        invalidCover ||
+        invalidPin
+      ) {
         return {
           ok: false,
           reason: "invalid",
@@ -302,6 +351,8 @@ export function createPostService({
             ...(parsed.ok ? {} : parsed.fieldErrors),
             ...(invalidContent ? { content: invalidContent } : {}),
             ...(tagNames.ok ? {} : { tags: tagNames.message }),
+            ...(invalidCover ? { coverId: invalidCover } : {}),
+            ...(invalidPin ? { pinned: invalidPin } : {}),
           },
         };
       }
@@ -317,6 +368,8 @@ export function createPostService({
             ...parsed.fields,
             content,
             contentSchemaVersion: CONTENT_SCHEMA_VERSION,
+            coverId: input.coverId ?? null,
+            pinnedAt: input.pinned === true ? now() : null,
             status: "DRAFT",
             publishedAt: null,
           },
@@ -361,7 +414,19 @@ export function createPostService({
           ? undefined
           : await checkContent(input.content);
       const tagNames = parseTags(input);
-      if (!parsed.ok || invalidContent || !tagNames.ok) {
+      const invalidCover = await coverError(input.coverId, media);
+      const invalidPin = await pinError(
+        input.pinned,
+        current.pinnedAt !== null,
+        id,
+      );
+      if (
+        !parsed.ok ||
+        invalidContent ||
+        !tagNames.ok ||
+        invalidCover ||
+        invalidPin
+      ) {
         return {
           ok: false,
           reason: "invalid",
@@ -369,11 +434,20 @@ export function createPostService({
             ...(parsed.ok ? {} : parsed.fieldErrors),
             ...(invalidContent ? { content: invalidContent } : {}),
             ...(tagNames.ok ? {} : { tags: tagNames.message }),
+            ...(invalidCover ? { coverId: invalidCover } : {}),
+            ...(invalidPin ? { pinned: invalidPin } : {}),
           },
         };
       }
 
       const patch: PostPatch = { ...parsed.fields };
+      if (input.coverId !== undefined) patch.coverId = input.coverId;
+      // A repeated pin keeps its original time, so the order stays stable.
+      if (input.pinned === true && current.pinnedAt === null) {
+        patch.pinnedAt = now();
+      } else if (input.pinned === false && current.pinnedAt !== null) {
+        patch.pinnedAt = null;
+      }
       if (input.content !== undefined) {
         patch.content = input.content;
         patch.contentSchemaVersion = CONTENT_SCHEMA_VERSION;
@@ -406,12 +480,26 @@ export function createPostService({
       id: string,
       content: unknown,
       ifUpdatedAt: Date,
+      /** Absent keeps the stored title (ADR-0035). */
+      title?: unknown,
     ): Promise<PostAutosaveResult> {
       assertOwner(actor);
 
       const invalidContent = await checkContent(content);
       if (invalidContent) {
         return { ok: false, reason: "invalid", message: invalidContent };
+      }
+
+      const parsedTitle =
+        title === undefined
+          ? undefined
+          : postInputSchema.shape.title.safeParse(title);
+      if (parsedTitle && !parsedTitle.success) {
+        return {
+          ok: false,
+          reason: "invalid",
+          message: parsedTitle.error.issues[0]?.message ?? "Invalid title.",
+        };
       }
 
       const current = await posts.findById(id);
@@ -422,7 +510,11 @@ export function createPostService({
       // was published after the status check above.
       const post = await posts.update(
         id,
-        { content, contentSchemaVersion: CONTENT_SCHEMA_VERSION },
+        {
+          content,
+          contentSchemaVersion: CONTENT_SCHEMA_VERSION,
+          ...(parsedTitle ? { title: parsedTitle.data } : {}),
+        },
         now(),
         { ifUpdatedAt },
       );
@@ -456,11 +548,11 @@ export function createPostService({
         };
       }
 
-      // The public renderer accepts only the current schema version.
-      const invalidContent =
-        current.contentSchemaVersion === CONTENT_SCHEMA_VERSION
-          ? await checkPublishable(current.content)
-          : "The stored content is not valid schema v1.";
+      // The public renderer upgrades older versions on read (migrate.ts).
+      const invalidContent = await checkPublishable(
+        current.content,
+        current.contentSchemaVersion,
+      );
       if (invalidContent) {
         return {
           ok: false,

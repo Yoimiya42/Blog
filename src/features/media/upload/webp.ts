@@ -101,6 +101,8 @@ export interface ParsedWebp {
   width: number;
   height: number;
   gps: GpsCoordinates | null;
+  /** EXIF orientation 2 to 8 removed with the chunk, or null (ADR-0040). */
+  droppedOrientation: number | null;
 }
 
 /**
@@ -111,9 +113,12 @@ export function stripWebp(bytes: Uint8Array): ParsedWebp {
   const layout = readLayout(bytes);
 
   let gps: GpsCoordinates | null = null;
+  let orientation = 1;
   for (const range of layout.exif) {
     try {
-      gps ??= readExif(bytes, range.start, range.end).gps;
+      const summary = readExif(bytes, range.start, range.end);
+      gps ??= summary.gps;
+      if (orientation === 1) orientation = summary.orientation;
     } catch {
       // The chunk is removed either way.
     }
@@ -127,7 +132,13 @@ export function stripWebp(bytes: Uint8Array): ParsedWebp {
   writeU32le(stripped, 4, stripped.length - 8);
   verifyWebp(stripped);
 
-  return { bytes: stripped, width: layout.width, height: layout.height, gps };
+  return {
+    bytes: stripped,
+    width: layout.width,
+    height: layout.height,
+    gps,
+    droppedOrientation: orientation === 1 ? null : orientation,
+  };
 }
 
 export function verifyWebp(bytes: Uint8Array) {

@@ -15,6 +15,7 @@ export const PERSISTED_NODE_ATTRIBUTES: Record<string, readonly string[]> = {
   orderedList: ["start"],
   image: ["mediaId", "alt", "caption"],
   codeBlock: ["language"],
+  taskItem: ["checked"],
 };
 
 /** Attributes schema v1 keeps, by mark name. */

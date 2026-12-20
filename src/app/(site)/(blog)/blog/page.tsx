@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { getPublicPostService, PostIndex } from "@/features/post";
+import { getBlogView, getPublicPostService, PostIndex } from "@/features/post";
 
-import { parsePageNumber } from "../page-number";
+import { parsePageNumber } from "@/lib/page-number";
 
 export const metadata: Metadata = { title: "Writing" };
 
@@ -14,16 +14,28 @@ export default async function BlogIndexPage({
 }) {
   const page = parsePageNumber((await searchParams).page);
   const service = await getPublicPostService();
-  const result = await service.listPage(page);
-  if (!result) notFound();
+  // Both views render, so switching needs no request (FR-BLOG-01). The full
+  // view lifts pinned posts out of its grid onto page 1 (FR-BLOG-17); the
+  // timeline lists every post and paginates on its own.
+  const [full, pinned, timeline, view] = await Promise.all([
+    service.listPage(page, { excludePinned: true }),
+    page === 1 ? service.listPinned() : Promise.resolve([]),
+    service.listTimelinePage(page),
+    getBlogView(),
+  ]);
+  if (!full && !timeline) notFound();
 
   return (
     <div className="blog-page">
-      <h1 className="blog-page__title">Writing</h1>
       <PostIndex
         basePath="/blog"
         emptyMessage="No posts yet."
-        result={result}
+        full={full}
+        heading={<h1 className="blog-page__title">Writing</h1>}
+        page={page}
+        pinned={pinned}
+        timeline={timeline}
+        view={view}
       />
     </div>
   );

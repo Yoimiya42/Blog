@@ -2,8 +2,8 @@ import { hasAscii } from "./bytes";
 import { MediaRejectedError } from "./errors";
 import type { GpsCoordinates } from "./exif";
 import { stripJpeg } from "./jpeg";
-import { stripPng } from "./png";
-import { stripWebp } from "./webp";
+import { stripPng, type ParsedPng } from "./png";
+import { stripWebp, type ParsedWebp } from "./webp";
 
 /** Upload limits from ADR-0021. */
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -54,6 +54,11 @@ export interface ProcessedImage {
   width: number;
   height: number;
   gps: GpsCoordinates | null;
+  /**
+   * PNG and WebP only: a non-default EXIF orientation that stripping removed,
+   * so the image is stored and shown unrotated (ADR-0040). Null otherwise.
+   */
+  droppedOrientation: number | null;
 }
 
 const STRIP = { jpeg: stripJpeg, png: stripPng, webp: stripWebp } as const;
@@ -79,5 +84,11 @@ export function processImage(bytes: Uint8Array): ProcessedImage {
     throw new MediaRejectedError("too_many_pixels");
   }
 
-  return { format, ...parsed };
+  // JPEG keeps its EXIF block and orientation; only PNG and WebP drop it.
+  const droppedOrientation =
+    "droppedOrientation" in parsed
+      ? (parsed as ParsedPng | ParsedWebp).droppedOrientation
+      : null;
+
+  return { format, ...parsed, droppedOrientation };
 }

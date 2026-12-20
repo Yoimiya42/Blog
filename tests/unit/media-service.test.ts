@@ -84,6 +84,7 @@ function service(
       storage,
       isOwner: (actor) => actor?.user.role === "OWNER",
       findReferences: async () => [],
+      purgeCache: vi.fn(async () => {}),
       now: () => NOW,
       newId: () => `testmedia${String((sequence += 1)).padStart(11, "0")}`,
       ...overrides,
@@ -206,6 +207,54 @@ describe("media resolution", () => {
     );
   });
 
+  it("resolves list covers at card width with alt text", async () => {
+    const { media } = service();
+    const created = await media.upload(
+      OWNER,
+      buildJpeg({ width: 1200, height: 800 }),
+      "Harbour at dusk",
+    );
+
+    expect(await media.resolveCovers([created.id, "missing"])).toEqual({
+      [created.id]: {
+        url: `/media/${created.id}.jpg?w=960`,
+        srcSet: [
+          `/media/${created.id}.jpg?w=480 480w`,
+          `/media/${created.id}.jpg?w=960 960w`,
+          `/media/${created.id}.jpg?w=1600 1200w`,
+        ].join(", "),
+        thumbnailUrl: `/media/${created.id}.jpg?w=480`,
+        width: 1200,
+        height: 800,
+        alt: "Harbour at dusk",
+      },
+    });
+  });
+
+  it("resolves moment images with the enlarged variant and alt text", async () => {
+    const { media } = service();
+    const created = await media.upload(
+      OWNER,
+      buildJpeg({ width: 1200, height: 800 }),
+      "Harbour at dusk",
+    );
+
+    expect(await media.resolveForMoments([created.id, "missing"])).toEqual({
+      [created.id]: {
+        url: `/media/${created.id}.jpg?w=960`,
+        srcSet: [
+          `/media/${created.id}.jpg?w=480 480w`,
+          `/media/${created.id}.jpg?w=960 960w`,
+          `/media/${created.id}.jpg?w=1600 1200w`,
+        ].join(", "),
+        zoomUrl: `/media/${created.id}.jpg?w=1600`,
+        width: 1200,
+        height: 800,
+        alt: "Harbour at dusk",
+      },
+    });
+  });
+
   it("skips soft-deleted media", async () => {
     const { media } = service();
     const created = await media.upload(OWNER, buildJpeg());
@@ -289,7 +338,10 @@ describe("media library", () => {
   });
 
   it("asks for confirmation before deleting a referenced item", async () => {
-    const posts = [{ id: "p1", title: "Harbour walk" }];
+    const posts = [
+      { id: "p1", title: "Harbour walk", href: "/admin/posts/p1" },
+      { id: "m1", title: "Moment of 2026-11-25", href: "/admin/moments/m1" },
+    ];
     const { media, objects } = service({ findReferences: async () => posts });
     const created = await media.upload(OWNER, buildJpeg());
 
@@ -304,6 +356,36 @@ describe("media library", () => {
       await media.remove(OWNER, created.id, { confirmReferenced: true }),
     ).toEqual({ kind: "deleted" });
     expect(objects.has(created.storageKey)).toBe(false);
+  });
+
+  it("purges every cached variant before marking the row", async () => {
+    const order: string[] = [];
+    const purgeCache = vi.fn(async (tags: string[]) => {
+      order.push(`purge ${tags.join(",")}`);
+    });
+    const { media } = service({ purgeCache });
+    const created = await media.upload(OWNER, buildJpeg());
+    const file = created.storageKey.replace("media/", "");
+
+    expect(await media.remove(OWNER, created.id)).toEqual({ kind: "deleted" });
+    expect(order).toEqual([`purge media:${file}`]);
+  });
+
+  it("keeps the row live when the cache purge fails, so a retry works", async () => {
+    const purgeCache = vi
+      .fn<(tags: string[]) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("rate limited"))
+      .mockResolvedValue(undefined);
+    const { media } = service({ purgeCache });
+    const created = await media.upload(OWNER, buildJpeg());
+
+    await expect(media.remove(OWNER, created.id)).rejects.toThrow(
+      "rate limited",
+    );
+    expect(await media.list(OWNER)).toHaveLength(1);
+
+    expect(await media.remove(OWNER, created.id)).toEqual({ kind: "deleted" });
+    expect(purgeCache).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the row live when the object delete fails, so a retry works", async () => {

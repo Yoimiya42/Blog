@@ -1,4 +1,7 @@
 import { Fragment, type ReactNode } from "react";
+
+import { Checkbox } from "@/components/ui/checkbox";
+
 import { CodeBlock } from "./code-block";
 
 import type {
@@ -6,12 +9,13 @@ import type {
   InlineNode,
   ListItemNode,
   Mark,
+  TaskItemNode,
   TextNode,
 } from "../types";
 import { ArticleImage } from "./image";
 import type { ArticleMediaMap } from "./media";
 
-export type RenderableNode = BlockNode | ListItemNode;
+export type RenderableNode = BlockNode | ListItemNode | TaskItemNode;
 export type RenderableNodeType = RenderableNode["type"];
 export type RenderableNodeOfType<Type extends RenderableNodeType> = Extract<
   RenderableNode,
@@ -163,6 +167,24 @@ export const nodeRenderers = {
   listItem: async (node, path, context) => (
     <li key={path}>{await renderNodes(node.content, context, path)}</li>
   ),
+  taskList: async (node, path, context) => (
+    <ul data-type="taskList" key={path}>
+      {await renderNodes(node.content, context, path)}
+    </ul>
+  ),
+  // Visitors see the state only (FR-ADMIN-25), so the box is disabled; the
+  // label keeps it announced with its text.
+  taskItem: async (node, path, context) => (
+    <li data-checked={node.attrs.checked} data-type="taskItem" key={path}>
+      <Checkbox
+        aria-label={node.attrs.checked ? "Done" : "Not done"}
+        checked={node.attrs.checked}
+        className="mt-[0.3em] disabled:cursor-default disabled:opacity-100"
+        disabled
+      />
+      <div>{await renderNodes(node.content, context, path)}</div>
+    </li>
+  ),
   horizontalRule: (_node, path) => <hr key={path} />,
   image: (node, path, context) => (
     <ArticleImage
@@ -195,6 +217,10 @@ async function renderNode(
       return nodeRenderers.orderedList(node, path, context);
     case "listItem":
       return nodeRenderers.listItem(node, path, context);
+    case "taskList":
+      return nodeRenderers.taskList(node, path, context);
+    case "taskItem":
+      return nodeRenderers.taskItem(node, path, context);
     case "horizontalRule":
       return nodeRenderers.horizontalRule(node, path);
     case "image":

@@ -2,6 +2,7 @@ import type {
   BlockNode,
   InlineNode,
   ListItemNode,
+  TaskItemNode,
   HeadingLevel,
   CodeBlockNode,
   ImageNode,
@@ -29,7 +30,9 @@ function hasVisibleText(text: string): boolean {
   return text.trim().length > 0;
 }
 
-function deriveListItemContent(listItemNode: ListItemNode): string {
+function deriveListItemContent(
+  listItemNode: ListItemNode | TaskItemNode,
+): string {
   return listItemNode.content
     .map(deriveBlockContent)
     .filter(hasVisibleText)
@@ -61,6 +64,7 @@ function deriveBlockContent(node: BlockNode): string {
         .join("\n\n");
     case "bulletList":
     case "orderedList":
+    case "taskList":
       return node.content
         .map(deriveListItemContent)
         .filter(hasVisibleText)

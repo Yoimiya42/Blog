@@ -9,6 +9,13 @@ export const ARTICLE_PROSE_CLASS = [
   "[&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold",
   "[&_h4]:mt-4 [&_h4]:mb-2 [&_h4]:text-lg [&_h4]:font-semibold",
   "[&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6",
+  // Task lists: the box replaces the bullet. The editor's native box takes
+  // the accent colour so both views read alike.
+  "[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-1",
+  "[&_li[data-type=taskItem]]:relative [&_li[data-type=taskItem]]:flex [&_li[data-type=taskItem]]:items-start [&_li[data-type=taskItem]]:gap-2.5",
+  "[&_li[data-type=taskItem]>div]:min-w-0 [&_li[data-type=taskItem]>div]:flex-1 [&_li[data-type=taskItem]_p]:my-0.5",
+  "[&_li[data-type=taskItem]>label]:mt-[0.3em] [&_li[data-type=taskItem]_input]:size-4 [&_li[data-type=taskItem]_input]:accent-primary",
+  "[&_li[data-checked=true]>div]:text-muted-foreground [&_li[data-checked=true]>div]:line-through",
   // Quotes: an accent bar on a tinted panel. Upright text: synthetic
   // italics distort CJK glyphs.
   "[&_blockquote]:relative [&_blockquote]:my-5 [&_blockquote]:rounded-r-container [&_blockquote]:border-l-[3px] [&_blockquote]:border-primary/70 [&_blockquote]:bg-muted [&_blockquote]:py-3 [&_blockquote]:pr-12 [&_blockquote]:pl-5 [&_blockquote]:text-foreground/80",

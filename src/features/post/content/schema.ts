@@ -122,6 +122,17 @@ export const orderedListNodeSchema = z.strictObject({
   content: z.tuple([listItemNodeSchema], listItemNodeSchema),
 });
 
+export const taskItemNodeSchema = z.strictObject({
+  type: z.literal("taskItem"),
+  attrs: z.strictObject({ checked: z.boolean() }),
+  content: z.tuple([paragraphNodeSchema], paragraphNodeSchema),
+});
+
+export const taskListNodeSchema = z.strictObject({
+  type: z.literal("taskList"),
+  content: z.tuple([taskItemNodeSchema], taskItemNodeSchema),
+});
+
 export const listBlockNodeSchema = z.discriminatedUnion("type", [
   bulletListNodeSchema,
   orderedListNodeSchema,
@@ -174,6 +185,7 @@ export const blockNodeSchema = z.discriminatedUnion("type", [
   blockquoteNodeSchema,
   bulletListNodeSchema,
   orderedListNodeSchema,
+  taskListNodeSchema,
   horizontalRuleNodeSchema,
   imageNodeSchema,
   codeBlockNodeSchema,

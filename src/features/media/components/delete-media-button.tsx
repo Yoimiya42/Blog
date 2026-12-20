@@ -98,16 +98,14 @@ export function DeleteMediaButton({
       <form action={force} className="space-y-3">
         <div className="text-sm" role="alert">
           <p className="font-medium text-destructive">
-            Used in {count === 1 ? "1 post" : `${count} posts`}. They will show
-            “Image unavailable”.
+            Used in{" "}
+            {count === 1 ? "1 post or moment" : `${count} posts or moments`}.
+            Its place will be empty.
           </p>
           <ul className="mt-2 list-disc pl-5">
             {checkState.posts.map((post) => (
               <li key={post.id}>
-                <Link
-                  className="underline underline-offset-2"
-                  href={`/admin/posts/${post.id}`}
-                >
+                <Link className="underline underline-offset-2" href={post.href}>
                   {post.title || "Untitled"}
                 </Link>
               </li>
