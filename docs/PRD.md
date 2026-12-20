@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.55 · 2026-12-20 · Draft
+> v0.56 · 2026-12-20 · Draft
 > Single source of requirements. No feature ships without an entry here.
 
 ---
@@ -275,7 +275,7 @@ Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid dow
 | FR-ADMIN-16 | Admin overview desk | v1 | `/admin` shows draft and published counts, the most recently updated drafts to resume, recent posts, and New post and Media actions |
 | FR-ADMIN-17 | Command palette | v1 | Ctrl or Cmd+K opens a search over admin pages, actions, and post titles; Enter navigates |
 | FR-ADMIN-18 | Editor keyboard save and save on leave | v1 | Ctrl or Cmd+S saves a draft and opens the publish dialog on a published post. An in-app link or command palette entry that leaves a draft with unsaved changes, including Back and Preview, saves first and stays on the page if the save fails. A published post asks in an in-app dialog: keep editing, leave without saving, or save and leave, which updates the live post. Closing or reloading the tab uses the browser's own prompt; browser back and forward are not intercepted |
-| FR-ADMIN-19 | Action feedback | v1 | Save, create, publish, unpublish, delete, and copy outcomes show a transient toast, including after a redirect |
+| FR-ADMIN-19 | Action feedback | v1 | Save, create, publish, unpublish, delete, and copy outcomes show a transient toast, including after a redirect. Messages are short phrases in common words; an icon or a highlighted field carries what text would repeat, and each error shows once |
 | FR-ADMIN-20 | Post list search and live link | v1 | The post list filters by title or slug as the owner types; a published post links to its public page. Rows show title, summary, and last update; the row opens a draft in Edit and a published post in Preview; icon actions preview the post and open its public page. A row menu (⋯) holds Unpublish for a published post |
 | FR-ADMIN-21 | Media grid | v1 | The library shows a thumbnail grid; opening an item shows its details, copy link, and delete |
 | FR-ADMIN-22 | Styled system pages | v1 | Not-found, error, and loading states use the site tokens. A non-owner `/admin` request gets the same not-found page as any unknown URL |
@@ -739,3 +739,5 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | 2026-11-24 | v0.52 | FR-BLOG-15 replaces the card rotation with a uniform card grid. FR-BLOG-17 pinned posts moves to v1 with its treatment; added FR-ADMIN-29 pin posts and `pinnedAt` in the v1 `Post` contract. FR-BLOG-01 switches views with icon buttons. Public controls may use the component kit; see ADR-0034 |
 | 2026-11-24 | v0.53 | Editor separates writing from publishing: settings move from the sidebar to a publish dialog (FR-ADMIN-07, 23, 28, 29); drafts autosave the title and the Save button goes (FR-ADMIN-04, 18); Unpublish moves to a post list row menu and published posts open in Preview (FR-ADMIN-03, 20). See ADR-0035 |
 | 2026-11-25 | v0.54 | Moments feed and composer move into v1 at the owner's request: FR-MOMENT-01, FR-MOMENT-02, FR-ADMIN-11, and new FR-MOMENT-08 reserved like and comment slots. Added `Moment` and `MomentMedia` to the v1 field contract. Light Markdown, place and mood, and infinite scroll stay in v1.5. See ADR-0036 |
+| 2026-12-20 | v0.55 | Added FR-ADMIN-25 editor task list to v1; article content schema v2 |
+| 2026-12-20 | v0.56 | FR-ADMIN-19 requires short, common messages and shows each error once |

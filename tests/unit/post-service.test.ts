@@ -203,7 +203,7 @@ describe("cover", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      fieldErrors: { coverId: "Choose a cover from the library." },
+      fieldErrors: { coverId: "Pick a cover from the library" },
     });
     expect(await countRows()).toBe(0);
   });
@@ -286,7 +286,7 @@ describe("pin (FR-ADMIN-29)", () => {
     expect(result).toMatchObject({
       ok: false,
       reason: "invalid",
-      fieldErrors: { pinned: "Up to 3 posts can be pinned. Unpin one first." },
+      fieldErrors: { pinned: "Pin limit is 3. Unpin one first." },
     });
     expect((await service.getById(OWNER, fourth.id))?.pinnedAt).toBeNull();
 
@@ -982,7 +982,7 @@ describe("tags", () => {
     expect(result).toEqual({
       ok: false,
       reason: "invalid",
-      fieldErrors: { tags: "Use at most 10 tags." },
+      fieldErrors: { tags: "Max 10 tags" },
     });
     expect(await countRows()).toBe(0);
   });

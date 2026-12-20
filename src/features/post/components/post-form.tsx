@@ -613,9 +613,8 @@ export function PostForm({
 }
 
 const STOPPED_MESSAGES = {
-  conflict:
-    "Autosave stopped: this post changed in another tab or window. Reload the page to continue.",
-  not_found: "Autosave stopped: this post no longer exists.",
+  conflict: "Changed in another tab. Reload.",
+  not_found: "Post not found",
 } as const;
 
 interface SaveView {
@@ -655,15 +654,14 @@ function describeSave({
     return {
       tone: "bg-destructive",
       label: "Retrying…",
-      detail: "Autosave failed; it retries every 10 seconds.",
+      detail: "Autosave failed. Retrying.",
     };
   }
   if (dirty) {
     return {
       tone: "bg-warning",
       label: "Unsaved",
-      detail:
-        "Drafts autosave title and text; Ctrl or Cmd+S saves at once. A published post changes through Update.",
+      detail: "Drafts autosave. Ctrl+S or ⌘S saves now.",
     };
   }
 
@@ -672,7 +670,7 @@ function describeSave({
     label: savedAt
       ? `Saved ${savedAt.toLocaleTimeString([], TIME_FORMAT)}`
       : "Saved",
-    detail: "All changes are saved.",
+    detail: "All saved",
   };
 }
 

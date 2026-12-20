@@ -164,8 +164,8 @@ export function PublishDialog({
               id="post-slug-hint"
             >
               {slugFrozen
-                ? "Frozen since first publication."
-                : "Lowercase letters, numbers, and hyphens. Frozen once published."}
+                ? "Locked after publishing"
+                : "a–z, 0–9, hyphens. Locked after publishing."}
             </p>
             <FieldError id="post-slug-error" message={fieldErrors.slug} />
           </Section>

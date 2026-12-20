@@ -40,12 +40,12 @@ import type { PostRepository } from "./post.repository";
 /** The session of the caller, or nothing when the request is anonymous. */
 export type PostActor = { user: { role?: unknown } } | null | undefined;
 
-const SLUG_TAKEN = "This slug is already used by another post.";
-const SLUG_FROZEN = "The slug cannot change after the post is published.";
-const SLUG_PLACEHOLDER = "Choose a slug before publishing.";
-const COVER_UNKNOWN = "Choose a cover from the library.";
-const PIN_LIMIT = `Up to ${MAX_PINNED_POSTS} posts can be pinned. Unpin one first.`;
-const PIN_UNREADABLE = "Pinned could not be read.";
+const SLUG_TAKEN = "Slug already in use";
+const SLUG_FROZEN = "Locked after publishing";
+const SLUG_PLACEHOLDER = "Set a slug to publish";
+const COVER_UNKNOWN = "Pick a cover from the library";
+const PIN_LIMIT = `Pin limit is ${MAX_PINNED_POSTS}. Unpin one first.`;
+const PIN_UNREADABLE = "Pin state unreadable";
 
 function randomHex(bytes: number): string {
   const values = new Uint8Array(bytes);
