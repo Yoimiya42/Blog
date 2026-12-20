@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.54 · 2026-11-25 · Draft
+> v0.55 · 2026-12-20 · Draft
 > Single source of requirements. No feature ships without an entry here.
 
 ---
@@ -281,6 +281,7 @@ Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid dow
 | FR-ADMIN-22 | Styled system pages | v1 | Not-found, error, and loading states use the site tokens. A non-owner `/admin` request gets the same not-found page as any unknown URL |
 | FR-ADMIN-23 | Writing comfort | v1 | New post opens a stored blank draft, so autosave starts at once (ADR-0030). The editor body uses the public article typography and shows a placeholder when empty. The title field wraps. The editor header shows save state; word count and reading time show in the publish dialog. Ctrl or Cmd+. toggles a focus mode that hides the admin navigation |
 | FR-ADMIN-24 | Link text and address | v1 | The Link control, Ctrl or Cmd+K, opens a text and address pair at the cursor, written as `[text](address)`, with or without a selection. Editing a link changes both. Pasting a bare address inserts it as a link and opens the pair with the text empty. Empty text keeps the address as the text. A bare domain gains `https://`. Typing `[text](address)` converts to a link |
+| FR-ADMIN-25 | Editor task list | v1 | A toolbar control toggles a task list; typing `[ ] ` or `[x] ` starts one. Items toggle in the editor; the public post shows their state read-only. No nested task lists. Schema v2 (`article-content-schema.md`) |
 | FR-ADMIN-26 | Immersive editor background | v1 | A background image covers the viewport behind the edit view at one of five visibility tiers: Off, 25%, 50%, 75%, 100%. A post opens with the default from FR-ADMIN-27 unless it has its own choice. The editor control picks a library image or uploads one, sets the tier, or removes the image for this post only; it shows whether the post uses the default and resets the post to it. With a background active, the admin header, editor header row, editor card, and toolbar render as frosted glass; text keeps WCAG AA contrast at every tier. Without `backdrop-filter` support or with reduced transparency, panels render solid. Choices render on first paint and are shared across devices; they never change a post's `updatedAt`. The preview and other admin pages are unchanged. A deleted image returns the editor to the plain canvas. See ADR-0031 and ADR-0032 |
 | FR-ADMIN-27 | Admin settings | v1 | `/admin/settings`, linked from the admin navigation and the command palette, holds owner defaults. Its Editor section sets the default editor background image and visibility tier used by every post without its own choice (FR-ADMIN-26). Later appearance options join this section |
 | FR-ADMIN-28 | Post cover selection | v1 | The publish dialog (FR-ADMIN-07) shows the cover (FR-BLOG-14) and sets, replaces, or removes it from the library or a new upload. The cover is a post field and saves with the post. Post list rows (FR-ADMIN-20) show it as a small thumbnail when set |
@@ -650,7 +651,7 @@ Gallery growth will exceed the R2 free tier; overage is ~$0.015/GB/month.
 | Authentication | Better Auth with email OTP | Current compatible | Confirmed | Six-digit email codes and database sessions; see ADR-0004 |
 | Object storage | Cloudflare R2 on a custom domain | Current managed service | Confirmed | Store all uploaded media behind the project domain |
 | Image pipeline | Cloudflare Images on delivery; GPS removal in the Worker at upload | Images Free | Confirmed | ADR-0021; `cf.image` from an Access-protected source domain per ADR-0022 |
-| Content | Versioned TipTap JSON in D1 TEXT | Schema v1 | Confirmed | JSON is authoritative; HTML and Markdown are derived exports; see ADR-0010 |
+| Content | Versioned TipTap JSON in D1 TEXT | Schema v2 | Confirmed | JSON is authoritative; HTML and Markdown are derived exports; see ADR-0010 |
 | Editor | TipTap | 3.x candidate | Confirmed | Use the schema in `article-content-schema.md`; validate the exact package release during implementation |
 | Email | Resend | Current managed service | Confirmed | v1 requires verified code delivery to the owner mailbox. The release that opens login to visitors requires successful code delivery to QQ Mail and 163 Mail; see ADR-0016 |
 | Hosting | Cloudflare Workers | Current managed service | Confirmed | Use Workers for production and Worker Previews for branches; see ADR-0009 and ADR-0015 |

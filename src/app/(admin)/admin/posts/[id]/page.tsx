@@ -12,14 +12,13 @@ import {
 } from "@/features/media";
 import {
   collectMediaReferences,
-  CONTENT_SCHEMA_VERSION,
   DeletePostButton,
   formatTagNames,
   getPostService,
   isBlankDraftIdentity,
   PostForm,
   toPostVersion,
-  validateArticleDocument,
+  upgradeArticleDocument,
 } from "@/features/post";
 
 export default async function EditPostPage({
@@ -40,13 +39,13 @@ export default async function EditPostPage({
     ),
   ]);
 
-  // The editor opens only a document that is valid for the current schema
-  // version. Anything else stays stored as it is until it is migrated.
-  const stored =
-    post.contentSchemaVersion === CONTENT_SCHEMA_VERSION
-      ? validateArticleDocument(post.content)
-      : null;
-  const initialDocument = stored?.ok ? stored.document : null;
+  // An older version is upgraded on open and stored as current on the next
+  // save. An unreadable body stays stored as it is.
+  const stored = upgradeArticleDocument(
+    post.content,
+    post.contentSchemaVersion,
+  );
+  const initialDocument = stored.ok ? stored.document : null;
   const mediaIds = initialDocument
     ? collectMediaReferences(initialDocument)
     : [];
