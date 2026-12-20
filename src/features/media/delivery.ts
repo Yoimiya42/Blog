@@ -105,3 +105,11 @@ export function mediaTransformOptions(width: MediaWidth) {
 }
 
 export const MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
+/**
+ * Workers Cache tag shared by every variant of one stored object, so deletion
+ * purges all widths with one tag (ADR-0039). `storageKey` is `media/<file>`.
+ */
+export function mediaCacheTag(storageKey: string): string {
+  return storageKey.replace(/^media\//, "media:");
+}

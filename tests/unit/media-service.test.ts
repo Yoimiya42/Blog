@@ -84,6 +84,7 @@ function service(
       storage,
       isOwner: (actor) => actor?.user.role === "OWNER",
       findReferences: async () => [],
+      purgeCache: vi.fn(async () => {}),
       now: () => NOW,
       newId: () => `testmedia${String((sequence += 1)).padStart(11, "0")}`,
       ...overrides,
@@ -355,6 +356,36 @@ describe("media library", () => {
       await media.remove(OWNER, created.id, { confirmReferenced: true }),
     ).toEqual({ kind: "deleted" });
     expect(objects.has(created.storageKey)).toBe(false);
+  });
+
+  it("purges every cached variant before marking the row", async () => {
+    const order: string[] = [];
+    const purgeCache = vi.fn(async (tags: string[]) => {
+      order.push(`purge ${tags.join(",")}`);
+    });
+    const { media } = service({ purgeCache });
+    const created = await media.upload(OWNER, buildJpeg());
+    const file = created.storageKey.replace("media/", "");
+
+    expect(await media.remove(OWNER, created.id)).toEqual({ kind: "deleted" });
+    expect(order).toEqual([`purge media:${file}`]);
+  });
+
+  it("keeps the row live when the cache purge fails, so a retry works", async () => {
+    const purgeCache = vi
+      .fn<(tags: string[]) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("rate limited"))
+      .mockResolvedValue(undefined);
+    const { media } = service({ purgeCache });
+    const created = await media.upload(OWNER, buildJpeg());
+
+    await expect(media.remove(OWNER, created.id)).rejects.toThrow(
+      "rate limited",
+    );
+    expect(await media.list(OWNER)).toHaveLength(1);
+
+    expect(await media.remove(OWNER, created.id)).toEqual({ kind: "deleted" });
+    expect(purgeCache).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the row live when the object delete fails, so a retry works", async () => {
