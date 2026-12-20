@@ -8,9 +8,10 @@ import { ArticleHeading } from "./heading";
 import { ArticleImage } from "./image";
 import { ArticleLinkTools } from "./link";
 import { ArticleListItem } from "./list-item";
+import { ArticleTaskItem, ArticleTaskList } from "./task-list";
 
 /**
- * The editor may only produce what schema v1 accepts. Every disabled entry
+ * The editor may only produce what the shared schema accepts. Every disabled entry
  * below corresponds to a node or mark the shared schema rejects.
  */
 const baseExtensions = [
@@ -38,6 +39,8 @@ const baseExtensions = [
   ArticleCodeBlock,
   ArticleCodeHighlight,
   ArticleListItem,
+  ArticleTaskList,
+  ArticleTaskItem,
   ArticleLinkTools,
 ];
 

@@ -10,8 +10,8 @@ import {
   CONTENT_SCHEMA_VERSION,
   EMPTY_ARTICLE_DOCUMENT,
 } from "../content/types";
+import { upgradeArticleDocument } from "../content/migrate";
 import {
-  validateArticleDocument,
   validateMediaReferences,
   type MediaReferenceResolver,
   type MediaReferenceRule,
@@ -99,8 +99,9 @@ async function contentError(
   content: unknown,
   media: MediaReferenceResolver | undefined,
   rule: MediaReferenceRule,
+  version: number = CONTENT_SCHEMA_VERSION,
 ): Promise<string | undefined> {
-  const shape = validateArticleDocument(content);
+  const shape = upgradeArticleDocument(content, version);
   const result =
     shape.ok && media
       ? await validateMediaReferences(shape.document, media, rule)
@@ -154,8 +155,8 @@ export function createPostService({
   // Saves accept deleted media; publishing needs live media (ADR-0025).
   const checkContent = (content: unknown) =>
     contentError(content, media, "known");
-  const checkPublishable = (content: unknown) =>
-    contentError(content, media, "live");
+  const checkPublishable = (content: unknown, version: number) =>
+    contentError(content, media, "live", version);
 
   /**
    * Checked in every method, not only at the route: a service call from a new
@@ -547,11 +548,11 @@ export function createPostService({
         };
       }
 
-      // The public renderer accepts only the current schema version.
-      const invalidContent =
-        current.contentSchemaVersion === CONTENT_SCHEMA_VERSION
-          ? await checkPublishable(current.content)
-          : "The stored content is not valid schema v1.";
+      // The public renderer upgrades older versions on read (migrate.ts).
+      const invalidContent = await checkPublishable(
+        current.content,
+        current.contentSchemaVersion,
+      );
       if (invalidContent) {
         return {
           ok: false,

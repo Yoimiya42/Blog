@@ -166,6 +166,7 @@ describe("editor toolbar", () => {
       "Link",
       "Bulleted list",
       "Numbered list",
+      "Task list",
       "Quote",
       "Code block",
     ]);
