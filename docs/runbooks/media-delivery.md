@@ -34,7 +34,7 @@ Upload and delivery paths for images under ADR-0021, ADR-0022, ADR-0023, and ADR
 | 422 | Rejected file: type, HEIC, pixel limits, damaged file, or GPS not removable |
 | 500 | Storage or database failure; the R2 object is deleted when the row fails |
 
-Workers Logs events: `media.upload` (id, type, size, `hadGps`; never coordinates), `media.reject` (reason), `media.upload_failed`, `media.orphan` (an upload whose object cleanup failed; delete it by key), `media.delete`, `media.delete_failed` (the item stays in the library; delete it again). `media.purge_unavailable` means the runtime had no Workers Cache purge API; expected only in local dev. A purge failure fails the delete, which the owner retries.
+Workers Logs events: `media.upload` (id, type, size, `hadGps`, and `droppedOrientation` when a PNG or WebP lost a rotation, ADR-0040; never coordinates), `media.reject` (reason), `media.upload_failed`, `media.orphan` (an upload whose object cleanup failed; delete it by key), `media.delete`, `media.delete_failed` (the item stays in the library; delete it again). `media.purge_unavailable` means the runtime had no Workers Cache purge API; expected only in local dev. A purge failure fails the delete, which the owner retries.
 
 After a delete, every width of the item returns `404` with `Cache-Control: no-store` (ADR-0039). Check one width with `curl -I` and expect no `CF-Cache-Status: HIT`.
 

@@ -220,6 +220,10 @@ export function createMediaService({
           mimeType,
           sizeBytes: created.sizeBytes,
           hadGps: image.gps !== null,
+          // TD-004 trigger: a rotated PNG or WebP is stored unrotated.
+          ...(image.droppedOrientation !== null && {
+            droppedOrientation: image.droppedOrientation,
+          }),
         }),
       );
 
