@@ -207,13 +207,31 @@ describe("processImage: PNG", () => {
 
     expect(result.format).toBe("png");
     expectCoordinates(result.gps, LONDON);
-    // The orientation leaves with the EXIF chunk, so nothing is swapped.
+    // The orientation leaves with the EXIF chunk, so nothing is swapped,
+    // and the loss is reported for the upload log (ADR-0040).
     expect([result.width, result.height]).toEqual([320, 200]);
+    expect(result.droppedOrientation).toBe(6);
     expect(containsBytes(result.bytes, asciiBytes("eXIf"))).toBe(false);
     expect(containsBytes(result.bytes, asciiBytes("iTXt"))).toBe(false);
     expect(containsBytes(result.bytes, asciiBytes("trailing"))).toBe(false);
     expect(containsBytes(result.bytes, LATITUDE_SECONDS)).toBe(false);
     expect(containsBytes(result.bytes, asciiBytes("IEND"))).toBe(true);
+  });
+});
+
+describe("processImage: dropped orientation", () => {
+  it("reports a rotated WebP", () => {
+    const input = buildWebp({ exif: { orientation: 8 } });
+    expect(processImage(input).droppedOrientation).toBe(8);
+  });
+
+  it("reports nothing for an upright PNG or any JPEG", () => {
+    expect(
+      processImage(buildPng({ exif: { orientation: 1 } })).droppedOrientation,
+    ).toBeNull();
+    expect(
+      processImage(buildJpeg({ exif: { orientation: 6 } })).droppedOrientation,
+    ).toBeNull();
   });
 });
 
@@ -233,6 +251,7 @@ describe("processImage: WebP", () => {
     expect(result.format).toBe("webp");
     expectCoordinates(result.gps, SHANGHAI);
     expect([result.width, result.height]).toEqual([800, 600]);
+    expect(result.droppedOrientation).toBeNull();
     expect(view.getUint32(4, true)).toBe(output.length - 8);
     // VP8X flags sit in the first payload byte, after the 20-byte header.
     expect(output[20]! & 0x0c).toBe(0);
