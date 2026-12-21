@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v3.1 · 2026-12-21
+> v3.2 · 2026-12-21
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -56,12 +56,12 @@ Milestones run in order. Each is a GitHub Milestone with the same name, prefixed
 | M2 — Text blog | The owner writes and publishes a post with code blocks on a desktop browser; visitors read it on the public blog | #38, #12, #13, #15, #10, #16 |
 | M3 — Media | The owner publishes a post with a phone-taken photo uploaded from a desktop browser; the image loads from the project domain with no GPS in the served file; a mainland load result is recorded | #4, #62, #14, #63, #64 |
 | M4 — Covers and Moments | Post covers, list views, pinned posts, and the Moments feed are live on production | #94, #102 |
-| M5 — Release gates | Every release gate below passes | #67, #58, #17, #19 |
+| M5 — Release gates | Every release gate below passes | #67, #17, #19 |
 
 ### Scope notes
 
 - **M4**: #94 adds post covers, list views, and pinned posts. #102 adds Moments in the blog shell.
-- **M5**: #67 moves the performance budgets into CI. #58 resolves TD-002 at its trigger: the first exceeded-CPU outcome, or before the site is promoted. #17 audits the current public pages; the v3 visual release repeats the appearance checks. Per-change checks live in the PR template.
+- **M5**: #67 moves the performance budgets into CI. #17 audits the current public pages; the v3 visual release repeats the appearance checks. Per-change checks live in the PR template.
 
 ### Settled scope moves
 
@@ -72,6 +72,7 @@ Closed-milestone notes live in their Issues and in Git history. These moves stil
 - QQ Mail and 163 Mail delivery tests block v2.5, the release that opens login to visitors (ADR-0016, ADR-0017).
 - HEIC input is not planned (#65): the iOS photo picker converts HEIF to JPEG.
 - Pinned posts (#94) and the Moments feed and composer (#102) moved into v1 at the owner's request.
+- #58 (Workers CPU) left the v1 release gates (#119, ADR-0042): it starts only on an exceeded-CPU outcome in production.
 - The visual identity (#66, #68) moved from v1 M4 to v3, after v2.5, at the owner's request (#113): the direction is set once, against every content type.
 
 ## Release gates
