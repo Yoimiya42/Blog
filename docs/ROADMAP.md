@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v3.0 · 2026-12-21
+> v3.1 · 2026-12-21
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -34,11 +34,11 @@
 - Post management, TipTap editing, autosave, publishing, media upload, and media library.
 - Moments feed and composer (#102), added at the owner's request.
 - Custom-domain application delivery on Cloudflare Workers and image delivery through the approved pipeline.
-- One approved visual direction, applied to the v1 public pages.
 - GitHub Actions, local quality gates, versioned database migrations, and release validation.
 
 ### Non-goals
 
+- The visual identity: v3, after v2.5 (#66, #68).
 - Moments light Markdown, place and mood, and infinite scroll; life list, gallery, comments, visitor accounts, ratings, whispers, and subscriptions.
 - GitHub or Google login.
 - Search, RSS, math, post series, offline editing, PWA installation, dark mode, and i18n.
@@ -55,13 +55,13 @@ Milestones run in order. Each is a GitHub Milestone with the same name, prefixed
 | M1 — Identity live | The real homepage is live on `fangmingluan.com`; `www` redirects; a login code reaches the owner mailbox with SPF, DKIM, and DMARC passing; a mainland tester loads the homepage | #11, #18 |
 | M2 — Text blog | The owner writes and publishes a post with code blocks on a desktop browser; visitors read it on the public blog | #38, #12, #13, #15, #10, #16 |
 | M3 — Media | The owner publishes a post with a phone-taken photo uploaded from a desktop browser; the image loads from the project domain with no GPS in the served file; a mainland load result is recorded | #4, #62, #14, #63, #64 |
-| M4 — Visual identity | The owner approves a visual direction; the v1 public pages match it on production | #66, #68, #94, #102 |
+| M4 — Covers and Moments | Post covers, list views, pinned posts, and the Moments feed are live on production | #94, #102 |
 | M5 — Release gates | Every release gate below passes | #67, #58, #17, #19 |
 
 ### Scope notes
 
-- **M4**: #66 closes OQ-02 and is owner work with no code; it is exempt from the one-branch limit. #68 applies the result through tokens and layout shells only. M4 precedes the release gates because they measure the final appearance. The formal host stays restrained unless #66 changes that principle through the PRD. #94 adds post covers, list views, and pinned posts. #102 adds Moments in the blog shell and does not wait for #66.
-- **M5**: #67 moves the performance budgets into CI. #58 resolves TD-002 before the site is promoted. #17 is the final audit; per-change checks live in the PR template.
+- **M4**: #94 adds post covers, list views, and pinned posts. #102 adds Moments in the blog shell.
+- **M5**: #67 moves the performance budgets into CI. #58 resolves TD-002 at its trigger: the first exceeded-CPU outcome, or before the site is promoted. #17 audits the current public pages; the v3 visual release repeats the appearance checks. Per-change checks live in the PR template.
 
 ### Settled scope moves
 
@@ -72,6 +72,7 @@ Closed-milestone notes live in their Issues and in Git history. These moves stil
 - QQ Mail and 163 Mail delivery tests block v2.5, the release that opens login to visitors (ADR-0016, ADR-0017).
 - HEIC input is not planned (#65): the iOS photo picker converts HEIF to JPEG.
 - Pinned posts (#94) and the Moments feed and composer (#102) moved into v1 at the owner's request.
+- The visual identity (#66, #68) moved from v1 M4 to v3, after v2.5, at the owner's request (#113): the direction is set once, against every content type.
 
 ## Release gates
 
@@ -92,6 +93,7 @@ Order only. Scope is defined in PRD section 2. Each release is planned when the 
 1. v1.5 — Owner publishing: phone-optimised admin (#50), scheduled publishing, the rest of Moments, RSS, math, offline tolerance, PWA, editable homepage.
 2. v2 — Owner life list, metadata fetch.
 3. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
+4. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68).
 
 Visitor accounts and every visitor-written feature ship in v2.5; see ADR-0017.
 
