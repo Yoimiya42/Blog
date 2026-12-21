@@ -152,10 +152,13 @@ describe("homepage hidden entrance", () => {
   const footer = (html: string) =>
     html.slice(html.indexOf("<footer"), html.indexOf("</footer>"));
 
-  it("renders one labelled footer link to the blog", () => {
+  it("renders the privacy link and one labelled entrance link", () => {
     const html = footer(render(fullHomeContent));
 
-    expect(html.split("<a ").length - 1).toBe(1);
+    expect(html.split("<a ").length - 1).toBe(2);
+    expect(html).toMatch(
+      /<a class="site-foot__link" href="\/privacy">Privacy<\/a>/,
+    );
     expect(html).toMatch(
       /<a aria-label="Blog" class="entrance-glyph" href="\/blog">/,
     );

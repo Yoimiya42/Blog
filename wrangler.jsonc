@@ -12,6 +12,10 @@
   "cache": {
     "enabled": true,
   },
+  // Daily retention purge (ADR-0043).
+  "triggers": {
+    "crons": ["17 3 * * *"],
+  },
   "version_metadata": {
     "binding": "CF_VERSION_METADATA",
   },

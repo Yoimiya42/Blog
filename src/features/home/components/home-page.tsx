@@ -130,7 +130,12 @@ export function HomePage({
       {identity ? (
         <footer className="site-foot">
           <div className="site-foot__in site-foot__in--split">
-            <span>© {identity.name}</span>
+            <span>
+              © {identity.name}
+              <Link className="site-foot__link" href="/privacy">
+                Privacy
+              </Link>
+            </span>
             <EntranceGlyph />
           </div>
         </footer>

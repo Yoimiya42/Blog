@@ -35,7 +35,12 @@ export function BlogShell({
         {children}
       </main>
       <footer className="site-foot">
-        <div className="site-foot__in">© {brand}</div>
+        <div className="site-foot__in">
+          © {brand}
+          <Link className="site-foot__link" href="/privacy">
+            Privacy
+          </Link>
+        </div>
       </footer>
     </div>
   );

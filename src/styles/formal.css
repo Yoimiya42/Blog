@@ -132,11 +132,29 @@
 }
 
 .formal .site-foot__in {
+  display: flex;
+  align-items: center;
   max-width: var(--page);
   margin: 0 auto;
-  padding: 1.25rem var(--gutter);
+  padding: 0.25rem var(--gutter);
   font-size: var(--text-xs);
   color: var(--muted-foreground);
+}
+
+/* A 44px target (PRD 6.3) that keeps the footer's line height. */
+.formal .site-foot__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 1rem;
+  padding-inline: 0.25rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.formal .site-foot__link:hover {
+  color: var(--foreground);
 }
 
 .formal .site-foot__in--split {

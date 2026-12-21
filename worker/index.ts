@@ -4,6 +4,7 @@ import {
   serveMedia,
   uploadMedia,
 } from "../src/features/media";
+import { purgeExpiredRecords } from "../src/lib/db/retention";
 
 interface FetchHandler {
   fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response>;
@@ -33,5 +34,11 @@ export default {
     }
 
     return (vinextHandler as FetchHandler).fetch(request, env, ctx);
+  },
+
+  // Daily cron: the retention periods stated on /privacy (ADR-0043).
+  async scheduled(_controller: ScheduledController, env: Env) {
+    const purged = await purgeExpiredRecords(env.DB);
+    console.log(JSON.stringify({ event: "retention.purged", ...purged }));
   },
 } satisfies ExportedHandler<Env>;
