@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.60 · 2026-12-21 · Draft
+> v0.61 · 2026-12-21 · Draft
 > History: `git log -- docs/PRD.md`.
 > Single source of requirements. No feature ships without an entry here.
 
@@ -95,6 +95,7 @@ One approved visual direction (OQ-02) applied to every public page: homepage, bl
 | `/gallery/[category]` | Category gallery | v2.5 | landscape / portrait / documentary |
 | `/gallery/[id]` | Single photo | v2.5 | Large view, EXIF, story |
 | `/whisper` | Whisper form | v2.5 | |
+| `/privacy` | Privacy notice | v1 | PRD 6.5; linked from every public footer |
 | `/login` | Login | v1 | Owner only until v2.5, which opens it to visitors |
 | `/api/*` | API routes | v1 | |
 | `/rss.xml` `/sitemap.xml` | Feed and index | v1.5 | |
@@ -508,10 +509,10 @@ Cloudflare Workers is the production platform (ADR-0009). Provider domains are d
 
 ### 6.5 Privacy and compliance (GDPR applies)
 
-- `/privacy` states what is collected, why, for how long, and how to delete it.
+- `/privacy` states what is collected, why, for how long, and how to delete it. Every stated period is enforced in code: cookie lifetimes, and a daily purge of rate-limit rows older than a day and expired sign-in codes and sessions (ADR-0043).
 - Users can delete their account and all data themselves.
 - Analytics MUST be cookie-free, so no consent banner is required. View counts (FR-BLOG-19) store no visitor data.
-- The `visitor_id` cookie (FR-BLOG-20) is a random identifier set only when a visitor likes a post, kept for one year, and used only to remember that visitor's likes. It is strictly necessary for the feature the visitor uses, so it needs no consent banner. `/privacy` must list it when that page ships.
+- The `visitor_id` cookie (FR-BLOG-20) is a random identifier set only when a visitor likes a post, kept for one year, and used only to remember that visitor's likes. It is strictly necessary for the feature the visitor uses, so it needs no consent banner. `/privacy` lists it.
 - Identifiable people in photographs require usage permission.
 
 ### 6.6 Budget

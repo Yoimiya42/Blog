@@ -58,3 +58,4 @@ Template: `template.md`.
 | [0040](0040-png-webp-orientation-stays-dropped.md) | PNG and WebP orientation stays dropped | Keep removing the whole EXIF chunk; log a removed orientation so the TD-004 trigger is visible | Accepted | 2026-12-20 |
 | [0041](0041-ci-performance-budgets.md) | CI performance budgets on the built Worker | `check` serves the vinext build locally, fails above the first-load JS budget, and reports Lighthouse scores | Accepted | 2026-12-20 |
 | [0042](0042-reactive-workers-plan-change.md) | Workers plan change is reactive | Only an exceeded-CPU outcome triggers Paid or cached HTML; #58 leaves the v1 release gates | Accepted | 2026-12-21 |
+| [0043](0043-daily-retention-purge.md) | Daily retention purge | A daily cron deletes rate-limit rows older than a day and expired codes and sessions | Accepted | 2026-12-21 |

@@ -52,7 +52,8 @@ export {
 } from "./components/post-editor-header";
 export { PostArticle } from "./components/public/post-article";
 export { PostIndex } from "./components/public/post-index";
-export type { BlogView } from "./blog-view";
+export { BLOG_VIEW_COOKIE, type BlogView } from "./blog-view";
+export { VISITOR_COOKIE } from "./visitor";
 export { getBlogView } from "./server/blog-view";
 export { getVisitorId } from "./server/visitor";
 export { toCalendarDate } from "./components/public/post-meta";

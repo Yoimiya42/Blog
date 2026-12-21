@@ -91,6 +91,8 @@ describe("schema v1 matrix completeness", () => {
     expect(Object.keys(publicApi).sort()).toEqual(
       [
         "ARTICLE_PROSE_CLASS",
+        "BLOG_VIEW_COOKIE",
+        "VISITOR_COOKIE",
         "ArticleContent",
         "CODE_LANGUAGES",
         "CONTENT_SCHEMA_VERSION",
