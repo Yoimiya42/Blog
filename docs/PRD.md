@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.57 · 2026-12-21 · Draft
+> v0.58 · 2026-12-21 · Draft
 > History: `git log -- docs/PRD.md`.
 > Single source of requirements. No feature ships without an entry here.
 
@@ -42,9 +42,9 @@ Releases ship in the order below and carry no calendar dates. Milestones and exi
 
 ### 2.1 v1
 
-Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · one approved visual direction applied to the public pages · Moments feed and composer (FR-MOMENT-01, 02, 08; FR-ADMIN-11), added at the owner's request.
+Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · Moments feed and composer (FR-MOMENT-01, 02, 08; FR-ADMIN-11), added at the owner's request.
 
-Excluded: life list, gallery, the rest of Moments (light Markdown, place and mood, infinite scroll), visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n.
+Excluded: the visual identity (section 2.5), life list, gallery, the rest of Moments (light Markdown, place and mood, infinite scroll), visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n.
 
 ### 2.2 v1.5
 
@@ -58,7 +58,11 @@ Owner publishing only. Life list (films, books, games, places) with owner rating
 
 Gallery · travel map · dark mode · visitor registration and login (email code, GitHub, Google; reuses the v1 owner authentication system) · polymorphic comments · visitor ratings and short reviews · anti-spam and moderation · self-service account deletion · whisper inbox · update subscriptions.
 
-### 2.5 Out of scope, all versions
+### 2.5 v3 — Visual identity
+
+One approved visual direction (OQ-02) applied to every public page: homepage, blog, Moments, life list, and gallery. It follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029).
+
+### 2.6 Out of scope, all versions
 
 - Multi-user publishing. Owner only.
 - Two-way messaging. Whispers run visitor to owner.
