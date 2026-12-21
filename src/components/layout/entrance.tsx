@@ -168,6 +168,9 @@ export function EntranceGlyph() {
   }
 
   return (
+    // A plain anchor: the click runs the entrance transition, and the href is
+    // the no-script fallback. <Link> would prefetch and navigate on its own.
+    // eslint-disable-next-line @next/next/no-html-link-for-pages
     <a
       aria-label="Blog"
       className="entrance-glyph"
