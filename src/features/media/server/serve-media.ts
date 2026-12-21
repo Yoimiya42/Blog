@@ -86,6 +86,8 @@ export async function serveMedia(request: Request, fileName: string) {
   // Cloudflare strips Cache-Tag before the response reaches the client.
   response.headers.set("Cache-Tag", mediaCacheTag(media.key));
   response.headers.delete("Set-Cookie");
+  // Bypasses vinext, so next.config headers do not apply; the type is fixed.
+  response.headers.set("X-Content-Type-Options", "nosniff");
 
   return response;
 }

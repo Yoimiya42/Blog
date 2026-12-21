@@ -13,4 +13,5 @@ AI rules live in [AGENTS.md](../AGENTS.md). Git and GitHub workflow lives in [CO
 | [launch-content.md](launch-content.md) | Owner source content for the v1 homepage and first posts | When changing homepage content |
 | [ROADMAP.md](ROADMAP.md) | Release scope, milestone order, and exit conditions | When deciding what the next release contains |
 | [engineering/ci-cd.md](engineering/ci-cd.md) | Environments, CI checks, and deployment pipeline | When changing CI, environments, or deployment |
+| [engineering/v1-release-audit.md](engineering/v1-release-audit.md) | v1 security, privacy, third-party, and accessibility audit results | When closing v1 or revisiting an audited area |
 | [runbooks/](runbooks/) | Local development and rehearsed deployment, migration, and recovery procedures | When running the site locally or touching a live service |

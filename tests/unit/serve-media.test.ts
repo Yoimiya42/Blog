@@ -38,6 +38,7 @@ describe("serveMedia", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Tag")).toBe(`media:${FILE}`);
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(mediaCacheTag(`media/${FILE}`)).toBe(`media:${FILE}`);
   });
 
