@@ -46,4 +46,24 @@
 
 ## Accessibility
 
-Pending: the second #17 slice.
+Audited on the built Worker with production content plus a category, a pinned post, and a moment. Routes: `/`, `/blog` (both views), a post, a tag archive, `/moments`, `/privacy`, `/login`, and a 404.
+
+| Check | Method | Result |
+|---|---|---|
+| Automated rules | Lighthouse 13.9 accessibility (axe), mobile and desktop | 100 on every route. The 404 is not scored by Lighthouse; checked by hand |
+| Keyboard | Tab through every route | Skip link first; every control reachable in DOM order; no positive `tabindex`; 2px focus outline on each. Inline table-of-contents links are reached by opening its `<details>` |
+| Touch targets | Every focusable element at 375px | Pass after A1; cards and timeline rows use a full-row link overlay |
+| Reduced motion | CSS and script review | Every transition sits in `prefers-reduced-motion: no-preference`; the entrance veil is skipped by script under `reduce` |
+| Contrast | Lighthouse `color-contrast` | Pass |
+| Supported browsers | Chromium on Windows | Safari, iOS Safari, and Firefox not tested here; the owner checks them in #19 |
+
+### Findings
+
+| ID | Finding | Disposition |
+|---|---|---|
+| A1 | Below 44px at 375px: site name (26px tall), the Home and Profile nav links (41 to 43px wide), the skip link (42px), and the homepage Writing, All posts, and Contact links (17 to 20px) | Fixed: `min-height`, `min-width`, or inline block padding in `formal.css`; layout unchanged |
+
+## Test suites
+
+- Unit: 751 tests pass (`npm test`).
+- Smoke, on the built Worker: `/`, `/blog`, `/moments`, `/privacy`, `/login`, a post, and a tag archive return 200; `/admin` returns 404 to visitors; the like action toggles; the retention cron runs.
