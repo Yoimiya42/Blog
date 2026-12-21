@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.59 · 2026-12-21 · Draft
+> v0.60 · 2026-12-21 · Draft
 > History: `git log -- docs/PRD.md`.
 > Single source of requirements. No feature ships without an entry here.
 
@@ -516,12 +516,12 @@ Cloudflare Workers is the production platform (ADR-0009). Provider domains are d
 
 ### 6.6 Budget
 
-Target £15–70 per year. Server-side code highlighting exceeds the 10 ms per-request CPU limit on Workers Free. Production stays on Workers Free after the public blog ships; an exceeded-CPU outcome or public promotion triggers the upgrade or cached public HTML; see ADR-0019. Development and preview stay on the free plan.
+Target £15–70 per year. Server-side code highlighting exceeds the 10 ms per-request CPU limit on Workers Free. Production stays on Workers Free after the public blog ships; only an exceeded-CPU outcome triggers the upgrade or cached public HTML, and v1 does not wait for it; see ADR-0019 and ADR-0042. Development and preview stay on the free plan.
 
 | Item | Choice | Cost |
 |---|---|---|
 | Domain | Cloudflare Registrar / Namecheap | £10–15 / year |
-| Hosting | Cloudflare Workers Free; Workers Paid when ADR-0019's trigger fires | $5 / month once on Paid; development and preview stay free |
+| Hosting | Cloudflare Workers Free; Workers Paid if ADR-0042's trigger fires | $5 / month once on Paid; development and preview stay free |
 | Database | Cloudflare D1 Free | Free; 500MB per database and 5GB per account |
 | Image storage | Cloudflare R2 | Free under 10GB, no egress fees |
 | Email | Resend free tier | 3000 / month |

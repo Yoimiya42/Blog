@@ -1,6 +1,6 @@
 # 0019. Keep Workers Free after the public blog ships
 
-- **Status**: Accepted
+- **Status**: Accepted; public-promotion trigger superseded by 0042
 - **Date**: 2026-11-15
 - **Requirements**: FR-BLOG-01, FR-BLOG-03, PRD 6.6
 - **Supersedes**: ADR-0014's "move production to Workers Paid before the public blog ships"
