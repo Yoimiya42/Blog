@@ -62,7 +62,10 @@
   left: var(--gutter);
   top: -4rem;
   z-index: 50;
-  padding: 0.5rem 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
   border-radius: var(--radius-control);
   background: var(--foreground);
   color: var(--background);
@@ -95,7 +98,10 @@
 }
 
 .formal .site-head__brand {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  min-height: 44px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -118,7 +124,9 @@
 
 .formal .site-head__nav a {
   display: block;
+  min-width: 44px;
   padding: 0.75rem 0;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -434,6 +442,18 @@
 
 .formal .facts dd {
   overflow-wrap: anywhere;
+}
+
+/*
+ * 44px touch targets (PRD 6.3) for standalone text links. Vertical padding on
+ * an inline box grows the hit area without moving the layout; 1.2em is about
+ * the inline content height.
+ */
+.formal .entry__title a,
+.formal .entry__links a,
+.formal .home-section__more a,
+.formal .facts dd a {
+  padding-block: calc((46px - 1.2em) / 2);
 }
 
 /* Smooth anchor scrolling is an enhancement only; reduced-motion users jump. */
