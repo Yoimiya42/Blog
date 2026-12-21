@@ -9,24 +9,18 @@
 
 Personal site: homepage, technical blog, mobile-first admin. Milestones are undated and ordered by exit condition; see `docs/ROADMAP.md`.
 
-## 2. Required reading
+## 2. Reading
 
-| Question | File |
-|---|---|
-| What to build, v1 scope | `docs/PRD.md` |
-| How to structure code | `docs/architecture.md` |
-| Why a decision was made | `docs/adr/README.md`, then only relevant records |
-| Where we compromised | `docs/tech-debt.md` |
-| What ships when | `docs/ROADMAP.md` |
-| Git, Issue, PR workflow | `CONTRIBUTING.md` |
-| How to run the site locally | `docs/runbooks/local-development.md` |
+Read only what the task needs.
 
+- **Every task**: the Issue, `docs/adr/README.md` index, and `docs/tech-debt.md`.
+- **Then, by task**: the file named in `docs/README.md`. Read only the relevant sections of `PRD.md` and `architecture.md`, located by heading or FR id. Open only ADRs the index points to.
+- **Git, Issue, and PR work**: `CONTRIBUTING.md`.
+
+Live status lives in the GitHub Project, not in `docs/`.
 Revise a settled decision with a new ADR, never by editing an old one.
-Use the ADR index to select records. Do not preload every ADR.
 
 ## 3. Hard constraints
-
-**Mainland China access is preserved by prevention, not by a release gate.** No Google Fonts, Analytics, reCAPTCHA, or other known-blocked resources. Fonts are self-hosted and subsetted. Primary login is a 6-digit email code, not a magic link. First paint never depends on a third party. Record an ADR before adding any third-party dependency or CDN; record its mainland reachability when known. Mainland tests are recorded, not required to pass. See ADR-0003 and ADR-0020.
 
 **All content written or rewritten by AI MUST use concise technical English.** Applies to documentation, rules, comments, config descriptions, and templates.
 

@@ -12,6 +12,6 @@ Use only procedures rehearsed against the live service named in each runbook.
 | [Owner seed](owner-seed.md) | Provision the single owner account in D1; rehearsed locally, on `blog-preview`, and on production |
 | [Media delivery](media-delivery.md) | R2 buckets, Access-protected source domains, `/media` transform route, and service-token rotation |
 
-Historical, do not run: [Workers foundation rehearsal](cloudflare-workers-preview.md) keeps the Issue #29 evidence. Its `versions upload` commands now bind production.
+The Issue #29 Workers foundation rehearsal was removed in #111; its evidence is in Git before commit `f54ddea`. Do not rerun it: its commands now bind production.
 
 Add a stateful-service recovery runbook only after its restore procedure has been rehearsed against an isolated environment.

@@ -1,6 +1,7 @@
 # Personal Site — Product Requirements
 
-> v0.57 · 2026-12-20 · Draft
+> v0.59 · 2026-12-21 · Draft
+> History: `git log -- docs/PRD.md`.
 > Single source of requirements. No feature ships without an entry here.
 
 ---
@@ -41,9 +42,9 @@ Releases ship in the order below and carry no calendar dates. Milestones and exi
 
 ### 2.1 v1
 
-Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · one approved visual direction applied to the public pages · Moments feed and composer (FR-MOMENT-01, 02, 08; FR-ADMIN-11), and post categories, view counts, anonymous post likes, and post language versions (FR-BLOG-18 to 22), added at the owner's request.
+Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · Moments feed and composer (FR-MOMENT-01, 02, 08; FR-ADMIN-11), and post categories, view counts, anonymous post likes, and post language versions (FR-BLOG-18 to 22), added at the owner's request.
 
-Excluded: life list, gallery, the rest of Moments (light Markdown, place and mood, infinite scroll), visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n of the interface and locale-prefixed routes (FR-BLOG-22 marks content languages only).
+Excluded: the visual identity (section 2.5), life list, gallery, the rest of Moments (light Markdown, place and mood, infinite scroll), visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n of the interface and locale-prefixed routes (FR-BLOG-22 marks content languages only).
 
 ### 2.2 v1.5
 
@@ -57,7 +58,11 @@ Owner publishing only. Life list (films, books, games, places) with owner rating
 
 Gallery · travel map · dark mode · visitor registration and login (email code, GitHub, Google; reuses the v1 owner authentication system) · polymorphic comments · visitor ratings and short reviews · anti-spam and moderation · self-service account deletion · whisper inbox · update subscriptions.
 
-### 2.5 Out of scope, all versions
+### 2.5 v3 — Visual identity
+
+One approved visual direction (OQ-02) applied to every public page: homepage, blog, Moments, life list, and gallery. It follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029).
+
+### 2.6 Out of scope, all versions
 
 - Multi-user publishing. Owner only.
 - Two-way messaging. Whispers run visitor to owner.
@@ -297,135 +302,18 @@ Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid dow
 
 ## 5. Data model (draft)
 
-The following compact notation defines the logical model, not executable SQL. Issue #38 translates the v1 content subset in 5.1 into versioned SQLite migrations. Fields are cheap to add; relations are not — review those first.
+Implemented tables are defined by `migrations/` and the contract in 5.1. The compact notation below covers only entities not yet migrated; it is a logical model, not executable SQL. Fields are cheap to add; relations are not — review those first.
 
 1. All four life-list categories share one `Item` table, discriminated by `type`, category-specific fields in `meta`. See ADR-0002.
 2. Comments are polymorphic (`targetType` + `targetId`), serving posts, moments, items, photos.
 3. All images go through `Media`. Business tables store a Media id, so compression, CDN, and cleanup live in one place.
 
 ```text
-// ---------- Users ----------
-model User {
-  id            String    @id
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  name          String
-  image         String?
-  role          Role      @default(VISITOR)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  lastSeenAt    DateTime?
-  accounts      Account[]      // Better Auth provider links
-  sessions      Session[]
-  comments      Comment[]
-  itemRatings   ItemRating[]
-  whispers      Whisper[]
-  subscription  Subscription?
-}
-
-enum Role { OWNER VISITOR }
-
-model Account {
-  id                    String    @id
-  userId                String
-  accountId             String
-  providerId            String
-  accessToken           String?
-  refreshToken          String?
-  idToken               String?
-  accessTokenExpiresAt  DateTime?
-  refreshTokenExpiresAt DateTime?
-  scope                 String?
-  password              String?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([providerId, accountId])
-}
-
-model Session {
-  id        String   @id
-  userId    String
-  token     String   @unique
-  expiresAt DateTime
-  ipAddress String?
-  userAgent String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-model Verification {
-  id         String   @id
-  identifier String
-  value      String
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-}
-
-model RateLimit {
-  id          String @id
-  key         String @unique
-  count       Int
-  lastRequest Int
-}
-
-// ---------- Media ----------
-model Media {
-  id         String   @id @default(cuid())
-  storageKey String   @unique
-  url        String                    // public URL on the project domain
-  mimeType   String
-  width      Int
-  height     Int
-  sizeBytes  Int
-  blurhash   String?                   // placeholder, prevents layout shift
-  alt        String?
-  gpsLatitude  Float?                  // owner-only; never rendered publicly (ADR-0021)
-  gpsLongitude Float?                  // owner-only
-  exif       Json?                     // gallery only
-  createdAt  DateTime @default(now())
-}
-
-// ---------- Blog ----------
-model Post {
-  id          String     @id @default(cuid())
-  slug        String     @unique
-  title       String
-  summary     String?
-  content     Text                      // TipTap JSON in D1 TEXT
-  contentSchemaVersion Int @default(1)
-  coverId     String?
-  cover       Media?     @relation(fields: [coverId], references: [id])
-  pinnedAt    DateTime?
-  status      PubStatus  @default(DRAFT)
-  visibility  Visibility @default(PUBLIC)   // reserved; PUBLIC in v1
-  publishedAt DateTime?
-  updatedAt   DateTime   @updatedAt
-  createdAt   DateTime   @default(now())
-  readingMin  Int?
-  seriesId    String?
-  tags        Tag[]      @relation("PostTags")
-  viewCount   Int        @default(0)
-}
-
-enum PubStatus  { DRAFT SCHEDULED PUBLISHED ARCHIVED }
-enum Visibility { PUBLIC MEMBER FRIEND PRIVATE }
-
-// ---------- Moments ----------
-model Moment {
-  id         String     @id @default(cuid())
-  body       String                       // short plain text; light Markdown in v1.5
-  images     Media[]    @relation("MomentImages")   // ordered, through MomentMedia
-  place      String?                      // plain text, no map API
-  mood       String?
-  visibility Visibility @default(PUBLIC)
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  deletedAt  DateTime?
-}
+// ---------- Existing tables, future fields ----------
+// User (Better Auth, with role and lastSeenAt; migrations 0001-0005) gains
+//   comments, itemRatings, whispers, and subscription relations in v2.5.
+enum Visibility { PUBLIC MEMBER FRIEND PRIVATE }   // reserved; deferred Post, Moment, Item field
+// Tag gains the ItemTags relation in v2.
 
 // ---------- Life list ----------
 model Item {
@@ -532,13 +420,6 @@ model Subscription {
   createdAt DateTime @default(now())
 }
 
-model Tag {
-  id      String   @id @default(cuid())
-  slug    String   @unique
-  name    String
-  posts   Post[]   @relation("PostTags")
-  items   Item[]   @relation("ItemTags")
-}
 ```
 
 ### 5.1 v1 content field contract
@@ -601,7 +482,7 @@ NFR-CN-01 to NFR-CN-06, NFR-CN-08, and NFR-CN-09 are preventive and blocking. NF
 | NFR-CN-09 | No ICP filing; 2–5s first paint accepted | Filing needs a domestic entity, and personal filings forbid interactive features |
 | NFR-CN-10 | A mainland load-and-browse test is recorded before launch when a tester is available. Register, log in, and comment join the test in v2.5 | The only reliable verification |
 
-Cloudflare Workers is the selected production platform under ADR-0009. The Workers preview and code rollback procedure passed Issue #29 rehearsal, and Issue #29 is closed. Vercel was disconnected in Issue #91. Provider domains are development evidence only; production requires custom domains; mainland China tests are recorded under ADR-0020.
+Cloudflare Workers is the production platform (ADR-0009). Provider domains are development evidence only; production requires custom domains; mainland China tests are recorded under ADR-0020.
 
 ### 6.2 Performance
 
@@ -635,7 +516,7 @@ Cloudflare Workers is the selected production platform under ADR-0009. The Worke
 
 ### 6.6 Budget
 
-Target £15–70 per year. Server-side code highlighting exceeds the 10 ms per-request CPU limit on Workers Free, so the owner approved Workers Paid for production; see ADR-0011. Production stays on Workers Free after the public blog ships; an exceeded-CPU outcome or public promotion triggers the upgrade or cached public HTML; see ADR-0019. Development and preview stay on the free plan.
+Target £15–70 per year. Server-side code highlighting exceeds the 10 ms per-request CPU limit on Workers Free. Production stays on Workers Free after the public blog ships; an exceeded-CPU outcome or public promotion triggers the upgrade or cached public HTML; see ADR-0019. Development and preview stay on the free plan.
 
 | Item | Choice | Cost |
 |---|---|---|
@@ -694,65 +575,3 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-09 | Resolved: build against a fixed content structure and add source content incrementally; no v1 bulk import | Content preparation | Closed 2026-09-01; `launch-content.md` |
 | OQ-10 | Allow fully anonymous whispers | FR-SOCIAL-06 | Before v2.5 |
 
----
-
-## Change log
-
-| Date | Version | Change |
-|---|---|---|
-| 2026-08-29 | v0.1 | First draft. Full-stack route, four release tiers, data model, China-accessibility constraint |
-| 2026-08-29 | v0.2 | Split architecture into its own file; added `adr/` and `tech-debt.md` |
-| 2026-08-30 | v0.3 | Removed learning-goal sections |
-| 2026-08-30 | v0.4 | Condensed to concise technical English. No requirements changed |
-| 2026-08-31 | v0.5 | Recorded the confirmed technology baseline and isolated platform-dependent choices |
-| 2026-08-31 | v0.6 | Aligned FR-AUTH with ADR-0004: owner email login and session persistence move to v1; visitor access and GitHub login remain in v1.5 |
-| 2026-09-01 | v0.7 | Fixed launch hosts, locale URLs, homepage structure, CV policy, visual boundaries, and incremental content preparation |
-| 2026-09-03 | v0.8 | Adopted Vercel-first preview delivery without selecting the permanent production host |
-| 2026-09-03 | v0.9 | Selected Cloudflare Workers, D1, and Drizzle while retaining adapter and image validation gates |
-| 2026-09-03 | v0.10 | Confirmed vinext after the Workers preview and rollback rehearsal |
-| 2026-09-03 | v0.11 | Replaced authoritative Markdown with versioned TipTap JSON stored through Drizzle and D1 |
-| 2026-09-05 | v0.12 | Approved Workers Paid for production because server-side code highlighting exceeds the free CPU limit |
-| 2026-09-06 | v0.13 | Reconciled the platform foundation status after Issue #29 closed |
-| 2026-09-06 | v0.14 | Defined the Better Auth and durable rate-limit data required by Issue #7 |
-| 2026-09-06 | v0.15 | Adopted handwritten SQLite migrations and D1 prepared statements while preserving a future Drizzle path |
-| 2026-09-07 | v0.16 | Deferred content persistence to Issue #38 until the v1 field contract is confirmed |
-| 2026-11-10 | v0.17 | Marked release dates as under re-planning after the missed v1 target. No requirements changed |
-| 2026-11-10 | v0.18 | Removed release dates in favour of ordered milestones, recorded the v1 content field contract, and deferred Workers Paid to the public blog release |
-| 2026-11-13 | v0.19 | Fixed formal-host typography to the system font stack with no webfont |
-| 2026-11-13 | v0.20 | Allowed labelled homepage placeholders for owner-listed empty sections; set Education to UCL BSc Computer Science |
-| 2026-11-13 | v0.21 | Made labelled placeholders the default for undecided content during the build phase, replacing the unpublish-when-empty rule |
-| 2026-11-14 | v0.22 | Moved the QQ Mail and 163 Mail delivery tests from v1 to the release that opens login to visitors |
-| 2026-11-14 | v0.23 | Moved visitor accounts and every visitor-written feature to v2.5; v1.5 and v2 are owner publishing only. See ADR-0017 |
-| 2026-11-14 | v0.24 | Moved phone acceptance of the admin from v1 to v1.5. v1 accepts the admin on a desktop browser; uploads are still processed on the server |
-| 2026-11-14 | v0.25 | Added `deletedAt` to the v1 `Post` contract and defined `Tag` as a lookup table without timestamps or soft delete |
-| 2026-11-15 | v0.26 | Deferred scheduled publishing to v1.5. Scoped autosave to the content of existing drafts. Defined `publishedAt` as the first publication time that freezes the slug, and `updatedAt` as the concurrency token |
-| 2026-11-15 | v0.27 | Defined owner tag entry in the post form and the per-post tag limit for FR-BLOG-04 |
-| 2026-11-15 | v0.28 | Kept production on Workers Free after the public blog release; see ADR-0019 |
-| 2026-11-16 | v0.29 | Added an approved visual direction and its application to the public pages to v1 scope; OQ-02 is owned by Issue #66. No functional requirement changed |
-| 2026-11-17 | v0.30 | Mainland tests are recorded, not blocking (ADR-0020). Selected the v1 image pipeline: Cloudflare Images on delivery, server-side GPS removal, owner-only coordinates (ADR-0021). FR-MOMENT-04 suggests an editable place name from photo GPS |
-| 2026-11-17 | v0.31 | Fixed the image transform call and protected the image source domain; recorded the cache rule for non-public media. See ADR-0022. No functional requirement changed |
-| 2026-11-17 | v0.32 | Added `Media` to the v1 field contract. Uploads go through a dedicated owner endpoint (ADR-0024). No functional requirement changed |
-| 2026-11-22 | v0.33 | Deferred HEIC input indefinitely under FR-ADMIN-06; Issue #65 closed as not planned |
-| 2026-11-22 | v0.34 | Added C++ to FR-BLOG-03, highlighted with the C grammar; see ADR-0028 |
-| 2026-11-22 | v0.35 | Added FR-ADMIN-16 to FR-ADMIN-22: overview desk, command palette, keyboard save and leave guard, toasts, post search and live link, media grid, styled system pages |
-| 2026-11-22 | v0.36 | FR-ADMIN-03 preview uses the public post page; FR-ADMIN-18 confirms in an in-app dialog |
-| 2026-11-23 | v0.37 | FR-ADMIN-03 preview moves to an owner-only route in the blog layout with a return-to-editor bar |
-| 2026-11-23 | v0.38 | FR-ADMIN-03 preview returns to the admin; one Edit and Preview toggle in a fixed place replaces the eye button and the floating bar |
-| 2026-11-23 | v0.39 | FR-ADMIN-03 preview drops the site header and footer |
-| 2026-11-23 | v0.40 | FR-ADMIN-20 rows show the summary instead of the slug and share one icon action style |
-| 2026-11-23 | v0.41 | Added FR-ADMIN-23 writing comfort; see ADR-0030 |
-| 2026-11-23 | v0.42 | FR-ADMIN-18 saves a draft before leaving the editor instead of asking |
-| 2026-11-23 | v0.43 | Added FR-ADMIN-24 link text and address |
-| 2026-11-23 | v0.44 | FR-ADMIN-18 covers command palette navigation |
-| 2026-11-23 | v0.45 | FR-ADMIN-03 adds the quote control and quote styling |
-| 2026-11-23 | v0.46 | Added FR-ADMIN-26 immersive editor background and the `EditorBackground` table; see ADR-0031 |
-| 2026-11-23 | v0.47 | FR-ADMIN-03 centres the Edit and Preview toggle; FR-ADMIN-23 moves word count and reading time to the settings sidebar and widens the focus-mode card |
-| 2026-11-24 | v0.48 | FR-ADMIN-26 uses a default with a per-post override; added FR-ADMIN-27 admin settings and the `PostEditorBackground` table; see ADR-0032 |
-| 2026-11-24 | v0.49 | Removed Vercel from the hosting row; Worker Previews are the only preview target |
-| 2026-11-24 | v0.51 | Added FR-BLOG-14 post cover, FR-BLOG-15 full list view, FR-BLOG-16 compact list view, and FR-ADMIN-28 cover selection to v1; FR-BLOG-01 offers both views. Added FR-BLOG-17 pinned posts to v1.5. Moved `coverId` into the v1 `Post` contract |
-| 2026-11-24 | v0.52 | FR-BLOG-15 replaces the card rotation with a uniform card grid. FR-BLOG-17 pinned posts moves to v1 with its treatment; added FR-ADMIN-29 pin posts and `pinnedAt` in the v1 `Post` contract. FR-BLOG-01 switches views with icon buttons. Public controls may use the component kit; see ADR-0034 |
-| 2026-11-24 | v0.53 | Editor separates writing from publishing: settings move from the sidebar to a publish dialog (FR-ADMIN-07, 23, 28, 29); drafts autosave the title and the Save button goes (FR-ADMIN-04, 18); Unpublish moves to a post list row menu and published posts open in Preview (FR-ADMIN-03, 20). See ADR-0035 |
-| 2026-11-25 | v0.54 | Moments feed and composer move into v1 at the owner's request: FR-MOMENT-01, FR-MOMENT-02, FR-ADMIN-11, and new FR-MOMENT-08 reserved like and comment slots. Added `Moment` and `MomentMedia` to the v1 field contract. Light Markdown, place and mood, and infinite scroll stay in v1.5. See ADR-0036 |
-| 2026-12-20 | v0.55 | Added FR-ADMIN-25 editor task list to v1; article content schema v2 |
-| 2026-12-20 | v0.56 | FR-ADMIN-19 requires short, common messages and shows each error once |
-| 2026-12-20 | v0.57 | Added FR-BLOG-18 post category, FR-BLOG-19 view count, FR-BLOG-20 anonymous likes, FR-BLOG-21 publication date display, FR-BLOG-22 post language versions, and FR-ADMIN-30 category list to v1 at the owner's request; FR-BLOG-15 cards show them and FR-ADMIN-07 sets category, language, and translation. Added `categoryId`, `language`, and `translationOf` to `Post` and the `Category`, `PostView`, and `Reaction` tables to the v1 contract; `viewCount` leaves the deferred list. Anonymous likes move ahead of v2.5; see ADR-0037. Language versions: see ADR-0038 |
