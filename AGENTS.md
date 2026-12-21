@@ -22,8 +22,6 @@ Revise a settled decision with a new ADR, never by editing an old one.
 
 ## 3. Hard constraints
 
-**Mainland China access is preserved by prevention, not by a release gate.** No Google Fonts, Analytics, reCAPTCHA, or other known-blocked resources. Fonts are self-hosted and subsetted. Primary login is a 6-digit email code, not a magic link. First paint never depends on a third party. Record an ADR before adding any third-party dependency or CDN; record its mainland reachability when known. Mainland tests are recorded, not required to pass. See ADR-0003 and ADR-0020.
-
 **All content written or rewritten by AI MUST use concise technical English.** Applies to documentation, rules, comments, config descriptions, and templates.
 
 - Lead with the rule, decision, or outcome.
