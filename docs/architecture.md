@@ -1,7 +1,7 @@
 # Architecture and Engineering Standards
 
-> v0.29 · 2026-12-20
-> Requirements: `PRD.md`. Decisions: `adr/`.
+> v0.30 · 2026-12-21
+> Requirements: `PRD.md`. Decisions: `adr/`. History: `git log -- docs/architecture.md`.
 
 ---
 
@@ -125,7 +125,7 @@ This boundary allows visual redesigns to remain inside layouts, public component
 - Better Auth provides owner sessions and six-digit email codes. See ADR-0004.
 - Cloudflare R2 stores media behind the project domain.
 - Versioned TipTap JSON in D1 `TEXT` is the only authoritative article body. The server validates it and maps allowlisted nodes to React components. See ADR-0010 and `article-content-schema.md`.
-- Cloudflare Workers is the production target. vinext passed the Issue #29 preview and rollback rehearsal, and Workers Builds now deploys `main`. OpenNext remains a fallback only for a documented blocker. Vercel was disconnected in Issue #91; Worker Previews are the only preview target.
+- Cloudflare Workers is the production target, built with vinext; OpenNext is a fallback only for a documented blocker. Worker Previews are the only preview target.
 - Code highlighting runs on the server through Shiki's JavaScript regex engine; Workers rejects the WebAssembly engine. The admin editor also highlights in the browser with the same theme and grammars, loaded per language (ADR-0027). Production stays on Workers Free after the public blog ships although measured requests exceed the free CPU limit; an exceeded-CPU outcome or public promotion triggers Workers Paid or cached public HTML. See ADR-0011 and ADR-0019.
 - Images: the Worker entry accepts owner uploads at `POST /api/media`, strips GPS in place, and stores GPS-clean originals in R2; Cloudflare Images resizes on delivery at `/media`. See ADR-0021, ADR-0022, ADR-0023, and ADR-0024. `/admin/media` lists, copies, and deletes media; deletion scans post content and moments for references (ADR-0025, ADR-0036), removes the R2 object, purges the item's `Cache-Tag` from Workers Cache, then marks the row (ADR-0033, ADR-0039). Article images list every allowed width up to the one that covers the original in `srcset`; the enlarged view uses that covering width.
 
@@ -233,9 +233,9 @@ Any failing row is an architectural defect.
 
 ## 4. Engineering practices
 
-**Requirements.** `PRD.md` holds numbered FRs with acceptance criteria, tiered v1 / v1.5 / v2. Ideas are added there with a version tag before any code. Changes are logged.
+**Requirements.** `PRD.md` holds numbered FRs with acceptance criteria, tiered v1 / v1.5 / v2. Ideas are added there with a version tag before any code.
 
-**Decisions.** This document plus `adr/`. Every significant decision gets one record: context, options, trade-offs, decision, consequences. Records are append-only; a reversal supersedes rather than edits.
+**Decisions.** This document plus `adr/`. Scope, length, and supersession rules: `adr/README.md`.
 
 **Project management.** GitHub Issues and Projects; milestones map to releases. Fields, states, and granularity: `CONTRIBUTING.md`.
 
@@ -249,8 +249,7 @@ Any failing row is an architectural defect.
 
 **CI/CD.**
 - GitHub Actions runs `lint`, `typecheck`, `test`, `build` on every push and PR. Any failure blocks merge.
-- Issue #29 established versioned Workers preview URLs and rehearsed code rollback without stateful bindings. Its evidence is in `runbooks/cloudflare-workers-preview.md`; ADR-0015 replaced the procedure with Worker Previews.
-- Workers Builds deploys `main` to production with `wrangler deploy` and every other branch to a Worker Preview with `wrangler preview`. Issue #18 owns the remaining production release work: secrets, DNS, stateful recovery, and release checks.
+- Workers Builds deploys `main` to production with `wrangler deploy` and every other branch to a Worker Preview with `wrangler preview`. Procedures: `runbooks/`.
 - Husky and lint-staged gate commits locally.
 
 **Database operations.** Wrangler creates and applies committed SQL migrations to the selected D1 environment. A deterministic seed populates a new environment. Rehearse D1 Time Travel restore before launch; an untested backup is not a backup. Review query plans, row-read volume, and repeated query patterns after launch.
@@ -273,36 +272,3 @@ Any failing row is an architectural defect.
 
 **Never.** Microservices · Kubernetes · self-hosted CI · monorepo · GraphQL · event sourcing · micro-frontends. These solve multi-team and large-scale problems and add only complexity here.
 
----
-
-## Change log
-
-| Date | Version | Change |
-|---|---|---|
-| 2026-08-29 | v0.1 | First draft. Layering, five extension points, practices, adoption sequence |
-| 2026-08-30 | v0.2 | Removed the suggested learning order |
-| 2026-08-30 | v0.3 | Renamed from `02-architecture.md` |
-| 2026-08-30 | v0.4 | Condensed to concise technical English. No standards changed |
-| 2026-08-31 | v0.5 | Aligned architecture with the confirmed technology baseline and provisional hosting decision |
-| 2026-09-01 | v0.6 | Added the formal and personal presentation boundary for deferred visual and motion work |
-| 2026-09-03 | v0.7 | Adopted Vercel previews before final production host selection |
-| 2026-09-03 | v0.8 | Selected Cloudflare Workers, D1, and Drizzle with explicit runtime validation gates |
-| 2026-09-03 | v0.9 | Confirmed vinext through a versioned Workers preview and code rollback rehearsal |
-| 2026-09-03 | v0.10 | Adopted TipTap JSON with separate editor and public-renderer boundaries |
-| 2026-09-05 | v0.11 | Fixed the server highlighting engine and the production Workers plan |
-| 2026-09-06 | v0.12 | Reconciled the platform foundation status after Issues #29 and #33 closed |
-| 2026-09-06 | v0.13 | Adopted handwritten SQLite migrations and typed D1 prepared statements |
-| 2026-09-06 | v0.14 | Added parser-backed SQLite formatting to the migration workflow |
-| 2026-11-10 | v0.15 | Deferred the production Workers Paid plan to the public blog release |
-| 2026-11-14 | v0.16 | Isolated previews from production through Worker Previews |
-| 2026-11-14 | v0.17 | Exempted lookup tables from entity timestamps and soft delete; named the in-memory D1 test database |
-| 2026-11-15 | v0.18 | Added the public blog routes and the anonymous post read service |
-| 2026-11-15 | v0.19 | Enabled Workers Logs for production and previews |
-| 2026-11-15 | v0.20 | Kept production on Workers Free after the public blog release; see ADR-0019 |
-| 2026-11-17 | v0.21 | Narrowed the storage adapter to upload and delete; recorded the image upload and delivery paths; see ADR-0024 |
-| 2026-11-21 | v0.22 | Recorded responsive article image sources and the enlarged-view width |
-| 2026-11-22 | v0.23 | Shared one design-token vocabulary across shells; shells override values only; see ADR-0029 |
-| 2026-11-23 | v0.24 | Added the owner-only post preview route to the blog shell |
-| 2026-11-23 | v0.25 | Moved the post preview into the admin; it frames the blog shell under the editor's header row |
-| 2026-11-23 | v0.26 | The post preview frames the article layout only, without the site header and footer |
-| 2026-11-24 | v0.27 | Removed Vercel pull request previews |

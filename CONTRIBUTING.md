@@ -87,6 +87,4 @@ Squash-merge and delete the branch. After merge, close the Issue, set the Projec
 
 ## 8. Automation boundary
 
-AI maintains Issues, Project status, branches, commits, and PRs. It creates and switches branches, pulls, commits verified checkpoints, pushes, and opens or updates PRs. Reporting rules: `AGENTS.md` 5.6.
-
-The owner reviews each PR. Merge always requires explicit owner approval.
+AI duties and reporting: `AGENTS.md` 5.6. The owner reviews each PR. Merge always requires explicit owner approval.
