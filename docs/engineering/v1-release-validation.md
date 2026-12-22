@@ -32,24 +32,43 @@ The post ran once per form factor because each load adds a real view.
 | Mail DNS | SPF, DKIM, and DMARC (`p=quarantine`) records resolve |
 | Rollback and restore | Worker rollback rehearsed on production, D1 restore on `blog-preview`; see [production-recovery.md](../runbooks/production-recovery.md). A restore on `blog-production` is not rehearsed |
 
-The tail covers this test window only. It is not a long-term error rate.
+The tail covers this test window only. The seven-day figures are below.
+
+### Workers Logs, seven days
+
+Read from the Cloudflare dashboard on 2026-12-22 at 02:47 UTC, production `personal-site`. Counts are log events; nearly all are one per request.
+
+| Check | Result |
+|---|---|
+| Outcomes | 4,128 events with an outcome, all `ok`. None exceeded CPU, so ADR-0042 is not triggered |
+| 5xx responses | None |
+| Errors | 2, both "Network connection lost" at 00:08 UTC on 2026-12-22, from the measurement run above |
+| Status codes | 404: 3,444. 200: 549. 308: 121. 400: 9. 303: 2. 201: 1 |
+| 404 sources | The most frequent paths are scanner probes (`/wp-admin`, `/.env`, `*.php`). `/robots.txt` (53), `/favicon.ico` (28), and `/sitemap.xml` (10, planned for v1.5) are the site's own gaps |
+| Worker CPU | Median 8.95 ms, p99 101 ms, maximum 289 ms, over all requests including 404s |
+
+### Firefox
+
+Firefox 148 on Windows, headless, clean profile, 2026-12-22. `/`, `/blog`, `/blog/kyoto`, and `/privacy` at 1280 px, and all but the post at 390 px: no console errors, broken images, or horizontal overflow. The only failed request is the favicon (V1).
 
 ## Findings
 
 | ID | Finding | Disposition |
 |---|---|---|
 | V1 | No favicon, so every page logs a 404 | Open: needs an icon from the owner |
-| V2 | Production has no category, and publishing requires one (FR-BLOG-18) | Open: owner creates one before the publishing test |
+| V2 | Production had no category, and publishing requires one (FR-BLOG-18) | Resolved 2026-12-22: the owner created one |
+| V3 | The default `workers.dev` route serves the production site next to the custom domain. No page links to it | Open: owner decides whether to disable the route |
+| V4 | The production homepage shows "Placeholder" under Profile, Experience, and Selected Projects | Open: needs launch content from the owner |
 
 ## Owner checks
 
-Tick each item and note the result here or on #19.
+Results as of 2026-12-22.
 
-- [ ] Create at least one category at `/admin/settings`.
-- [ ] Sign in with an emailed code. Note the delivery time and whether it reached the inbox. The last production sign-in was 2026-11-22.
-- [ ] Publish a post with an image on a desktop browser in under five minutes, timed from `/admin`.
-- [ ] Open `/`, `/blog`, the new post, and `/privacy` in Firefox, Safari, and iOS Safari.
+- [x] Create at least one category at `/admin/settings`. Confirmed in the production database.
+- [ ] Sign in with an emailed code. The owner reports that earlier codes arrived within 30 seconds, in the inbox. The last code sign-in is 2026-11-22, before the better-auth upgrade in PR #123, so the current build has not sent one.
+- [x] Publish a post with an image on a desktop browser in under five minutes. `/blog/kyoto`: 3 min 28 s from draft creation to publication, by database timestamps.
+- [ ] Open `/`, `/blog`, the new post, and `/privacy` in Firefox, Safari, and iOS Safari. Firefox passes, above. The owner reports that the phone check passed, browser not stated. Desktop Safari is not tested.
 - [ ] Read the wording of `/privacy`.
-- [ ] Cloudflare dashboard, Workers Logs for `personal-site`: note errors and exceeded-CPU outcomes over the retained days.
+- [x] Cloudflare dashboard, Workers Logs: no exceeded-CPU outcome and no 5xx in seven days, above.
 - [ ] After 03:17 UTC on 2026-12-22 or later, confirm a `retention.purged` log entry.
-- [ ] Mainland tester loads `/`, `/blog`, and a post with an image on the production domain. Recorded, not required to pass (ADR-0020, TD-003).
+- [x] Mainland load of the production domain. The owner reports no problems. Network, device, and timing not recorded (ADR-0020, TD-003).
