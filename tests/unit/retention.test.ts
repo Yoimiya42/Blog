@@ -9,6 +9,8 @@ import { createMigratedDatabase, type TestDatabase } from "../helpers/d1";
 
 const NOW = new Date("2026-12-21T03:17:00.000Z");
 const T = NOW.getTime();
+// Better Auth writes ISO-8601 text into these columns (migration 0005).
+const iso = (time: number) => new Date(time).toISOString();
 
 let database: TestDatabase;
 
@@ -28,12 +30,12 @@ beforeAll(async () => {
       .prepare(
         "INSERT INTO verification (id, identifier, value, expires_at) VALUES ('v1', 'a', 'x', ?1), ('v2', 'b', 'y', ?2)",
       )
-      .bind(T - 1, T + 60_000),
+      .bind(iso(T - 1), iso(T + 60_000)),
     db
       .prepare(
         "INSERT INTO session (id, user_id, token, expires_at) VALUES ('s1', 'u1', 't1', ?1), ('s2', 'u1', 't2', ?2)",
       )
-      .bind(T - 1, T + 60_000),
+      .bind(iso(T - 1), iso(T + 60_000)),
   ]);
 });
 
