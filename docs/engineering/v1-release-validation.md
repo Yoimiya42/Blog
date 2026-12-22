@@ -58,17 +58,17 @@ Firefox 148 on Windows, headless, clean profile, 2026-12-22. `/`, `/blog`, `/blo
 | V1 | No favicon, so every page logs a 404 | Open: needs an icon from the owner |
 | V2 | Production had no category, and publishing requires one (FR-BLOG-18) | Resolved 2026-12-22: the owner created one |
 | V3 | The default `workers.dev` route serves the production site next to the custom domain. No page links to it | Open: owner decides whether to disable the route |
-| V4 | The production homepage shows "Placeholder" under Profile, Experience, Selected Projects, and Skills | Open: needs launch content from the owner |
+| V4 | The production homepage shows "Placeholder" under Profile, Experience, Selected Projects, and Skills | Accepted by the owner 2026-12-22 under the PRD placeholder rule. Content follows in #130 |
 
 ## Owner checks
 
 Results as of 2026-12-22.
 
 - [x] Create at least one category at `/admin/settings`. Confirmed in the production database.
-- [ ] Sign in with an emailed code. The owner reports that earlier codes arrived within 30 seconds, in the inbox. The last code sign-in is 2026-11-22, before the better-auth upgrade in PR #123, so the current build has not sent one.
+- [x] Sign in with an emailed code. On the current build, 2026-12-22: code requested 02:58:14 UTC, signed in 02:58:27, so delivery took under 13 s. The owner reports that earlier codes also arrived within 30 seconds, in the inbox.
 - [x] Publish a post with an image on a desktop browser in under five minutes. `/blog/kyoto`: 3 min 28 s from draft creation to publication, by database timestamps.
-- [ ] Open `/`, `/blog`, the new post, and `/privacy` in Firefox, Safari, and iOS Safari. Firefox passes, above. The owner reports that the phone check passed, browser not stated. Desktop Safari is not tested.
-- [ ] Read the wording of `/privacy`.
+- [ ] Open `/`, `/blog`, the new post, and `/privacy` in Firefox, Safari, and iOS Safari. Partly done: Firefox passes, above; the owner reports that Chrome on a phone passes, operating system not stated. Safari on macOS and iOS is not tested.
+- [x] Read the wording of `/privacy`. Read by the owner on 2026-12-22, no changes requested.
 - [x] Cloudflare dashboard, Workers Logs: no exceeded-CPU outcome and no 5xx in seven days, above.
 - [ ] After 03:17 UTC on 2026-12-22 or later, confirm a `retention.purged` log entry.
 - [x] Mainland load of the production domain. The owner reports no problems. Network, device, and timing not recorded (ADR-0020, TD-003).
