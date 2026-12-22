@@ -57,9 +57,9 @@ Playwright WebKit 27.2 on Windows, headless, 2026-12-22, as Desktop Safari and i
 
 | ID | Finding | Disposition |
 |---|---|---|
-| V1 | No favicon, so every page logs a 404 | Open: needs an icon from the owner |
+| V1 | No favicon, so every page logs a 404 | Accepted for v1. Needs an icon from the owner, tracked in #130 |
 | V2 | Production had no category, and publishing requires one (FR-BLOG-18) | Resolved 2026-12-22: the owner created one |
-| V3 | The default `workers.dev` route serves the production site next to the custom domain. No page links to it | Open: owner decides whether to disable the route |
+| V3 | The default `workers.dev` route serves the production site next to the custom domain. No page links to it | Accepted for v1. Owner decides whether to disable the route, tracked in #131 |
 | V4 | The production homepage shows "Placeholder" under Profile, Experience, Selected Projects, and Skills | Accepted by the owner 2026-12-22 under the PRD placeholder rule. Content follows in #130 |
 
 ## Owner checks
@@ -72,5 +72,5 @@ Results as of 2026-12-22.
 - [x] Open `/`, `/blog`, the new post, and `/privacy` in Firefox, Safari, and iOS Safari. Firefox passes, above. The owner reports that Chrome on a phone passes, operating system not stated. Playwright WebKit stands in for Safari at the owner's request, above; Safari on a real Apple device is not tested.
 - [x] Read the wording of `/privacy`. Read by the owner on 2026-12-22, no changes requested.
 - [x] Cloudflare dashboard, Workers Logs: no exceeded-CPU outcome and no 5xx in seven days, above.
-- [ ] After 03:17 UTC on 2026-12-22 or later, confirm a `retention.purged` log entry.
+- [x] Confirm a `retention.purged` log entry. First scheduled run, 2026-12-22 03:17:08 UTC: outcome `ok`, 1 ms CPU, two expired sessions deleted, none left. It had no expired sign-in code or stale rate-limit row to delete; the unit tests cover both.
 - [x] Mainland load of the production domain. The owner reports no problems. Network, device, and timing not recorded (ADR-0020, TD-003).
