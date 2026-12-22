@@ -28,6 +28,7 @@
 | S4 | No baseline security headers | Fixed: `next.config.ts` and `serve-media.ts` |
 | S5 | View counts (FR-BLOG-19) have no rate limit; a script can inflate them | Accepted by design: FR-BLOG-19 stores no visitor data, and counts carry no trust |
 | S6 | `rate_limit` kept raw-IP rows indefinitely | Fixed in #121: daily purge (ADR-0043) |
+| S7 | The #121 purge compared ISO-text `expires_at` with epoch milliseconds, so expired sessions and sign-in codes were never deleted. The test used integers and missed it | Fixed in #126, before the first scheduled run |
 
 ## Privacy
 

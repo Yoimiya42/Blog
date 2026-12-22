@@ -15,13 +15,15 @@ export async function purgeExpiredRecords(
   db: D1Database,
   now: Date = new Date(),
 ): Promise<PurgeResult> {
-  const time = now.getTime();
+  // Better Auth stores its dates as ISO-8601 text (migration 0005), which
+  // sorts in time order; `last_request` is epoch milliseconds.
+  const expiry = now.toISOString();
   const [rateLimits, verifications, sessions] = await db.batch([
     db
       .prepare("DELETE FROM rate_limit WHERE last_request < ?1")
-      .bind(time - RATE_LIMIT_RETENTION_MS),
-    db.prepare("DELETE FROM verification WHERE expires_at < ?1").bind(time),
-    db.prepare("DELETE FROM session WHERE expires_at < ?1").bind(time),
+      .bind(now.getTime() - RATE_LIMIT_RETENTION_MS),
+    db.prepare("DELETE FROM verification WHERE expires_at < ?1").bind(expiry),
+    db.prepare("DELETE FROM session WHERE expires_at < ?1").bind(expiry),
   ]);
 
   return {
