@@ -47,9 +47,11 @@ Read from the Cloudflare dashboard on 2026-12-22 at 02:47 UTC, production `perso
 | 404 sources | The most frequent paths are scanner probes (`/wp-admin`, `/.env`, `*.php`). `/robots.txt` (53), `/favicon.ico` (28), and `/sitemap.xml` (10, planned for v1.5) are the site's own gaps |
 | Worker CPU | Median 8.95 ms, p99 101 ms, maximum 289 ms, over all requests including 404s |
 
-### Firefox
+### Firefox and WebKit
 
 Firefox 148 on Windows, headless, clean profile, 2026-12-22. `/`, `/blog`, `/blog/kyoto`, and `/privacy` at 1280 px, and all but the post at 390 px: no console errors, broken images, or horizontal overflow. The only failed request is the favicon (V1).
+
+Playwright WebKit 27.2 on Windows, headless, 2026-12-22, as Desktop Safari and iPhone 15: `/`, `/blog`, `/privacy`, `/login`, and the post opened by a click from `/blog`. No console errors, failed requests, broken images, or horizontal overflow. This build shares Safari's engine but is not Safari: fonts, media codecs, and iOS browser behaviour can differ.
 
 ## Findings
 
@@ -67,7 +69,7 @@ Results as of 2026-12-22.
 - [x] Create at least one category at `/admin/settings`. Confirmed in the production database.
 - [x] Sign in with an emailed code. On the current build, 2026-12-22: code requested 02:58:14 UTC, signed in 02:58:27, so delivery took under 13 s. The owner reports that earlier codes also arrived within 30 seconds, in the inbox.
 - [x] Publish a post with an image on a desktop browser in under five minutes. `/blog/kyoto`: 3 min 28 s from draft creation to publication, by database timestamps.
-- [ ] Open `/`, `/blog`, the new post, and `/privacy` in Firefox, Safari, and iOS Safari. Partly done: Firefox passes, above; the owner reports that Chrome on a phone passes, operating system not stated. Safari on macOS and iOS is not tested.
+- [x] Open `/`, `/blog`, the new post, and `/privacy` in Firefox, Safari, and iOS Safari. Firefox passes, above. The owner reports that Chrome on a phone passes, operating system not stated. Playwright WebKit stands in for Safari at the owner's request, above; Safari on a real Apple device is not tested.
 - [x] Read the wording of `/privacy`. Read by the owner on 2026-12-22, no changes requested.
 - [x] Cloudflare dashboard, Workers Logs: no exceeded-CPU outcome and no 5xx in seven days, above.
 - [ ] After 03:17 UTC on 2026-12-22 or later, confirm a `retention.purged` log entry.
