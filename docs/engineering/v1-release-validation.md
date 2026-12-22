@@ -58,7 +58,7 @@ Firefox 148 on Windows, headless, clean profile, 2026-12-22. `/`, `/blog`, `/blo
 | V1 | No favicon, so every page logs a 404 | Open: needs an icon from the owner |
 | V2 | Production had no category, and publishing requires one (FR-BLOG-18) | Resolved 2026-12-22: the owner created one |
 | V3 | The default `workers.dev` route serves the production site next to the custom domain. No page links to it | Open: owner decides whether to disable the route |
-| V4 | The production homepage shows "Placeholder" under Profile, Experience, and Selected Projects | Open: needs launch content from the owner |
+| V4 | The production homepage shows "Placeholder" under Profile, Experience, Selected Projects, and Skills | Open: needs launch content from the owner |
 
 ## Owner checks
 
