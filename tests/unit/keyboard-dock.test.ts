@@ -81,10 +81,12 @@ describe("keyboard layout", () => {
     resize({ height: 460, offsetTop: 100 });
     expect(variable("--visible-height")).toBe("460px");
     expect(variable("--visible-top")).toBe("100px");
+    expect(page.hasAttribute("data-keyboard-open")).toBe(true);
 
     resize({ height: 800, offsetTop: 24 });
     expect(variable("--visible-height")).toBe("");
     expect(variable("--visible-top")).toBe("");
+    expect(page.hasAttribute("data-keyboard-open")).toBe(false);
 
     stop();
     resize({ height: 460 });

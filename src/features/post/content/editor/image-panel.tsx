@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  Camera,
   Check,
   ImageUp,
   Images,
@@ -84,10 +85,11 @@ export function ImagePanel({
           fileName={uploading ? status.fileName : null}
           onChooseFile={onChooseFile}
         />
+        <CameraTile disabled={uploading} onChooseFile={onChooseFile} />
         {onOpenLibrary ? (
           <button
             aria-label="Choose from library"
-            className={`${TILE_CLASS} w-28 shrink-0 border-border text-muted-foreground hover:border-faint hover:text-foreground disabled:pointer-events-none disabled:opacity-40`}
+            className={`${TILE_CLASS} w-28 shrink-0 border-border max-sm:w-20 max-sm:px-1 text-muted-foreground hover:border-faint hover:text-foreground disabled:pointer-events-none disabled:opacity-40`}
             disabled={uploading}
             onClick={onOpenLibrary}
             type="button"
@@ -194,7 +196,7 @@ function DropZone({
         <>
           <ImageUp aria-hidden className="size-5" />
           <span className="text-sm font-medium">Upload image</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground max-sm:hidden">
             JPEG, PNG, WebP · 50 MB
           </span>
         </>
@@ -210,6 +212,43 @@ function DropZone({
           </span>
         </span>
       )}
+    </label>
+  );
+}
+
+/**
+ * Touch devices only. `capture` opens the camera at once; the upload tile lets
+ * the phone ask where the image comes from (FR-ADMIN-32).
+ */
+function CameraTile({
+  disabled,
+  onChooseFile,
+}: {
+  disabled: boolean;
+  onChooseFile: (file: File) => void;
+}) {
+  return (
+    <label
+      className={`${TILE_CLASS} hidden w-20 shrink-0 border-border px-1 text-muted-foreground has-[input:focus-visible]:border-ring pointer-coarse:flex ${
+        disabled ? "pointer-events-none opacity-40" : "cursor-pointer"
+      }`}
+    >
+      <input
+        accept={ACCEPTED_IMAGE_TYPES.join(",")}
+        aria-label="Take a photo"
+        capture="environment"
+        className="sr-only"
+        disabled={disabled}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          // Cleared so the next photo fires a change again.
+          event.target.value = "";
+          if (file) onChooseFile(file);
+        }}
+        type="file"
+      />
+      <Camera aria-hidden className="size-5" />
+      <span className="text-sm font-medium">Camera</span>
     </label>
   );
 }

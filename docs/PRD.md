@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.71 · 2026-12-27 · Draft
+> v0.72 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -268,7 +268,7 @@ v1 accepted every screen on a desktop browser. v1.5 accepts them on a phone; see
 | FR-ADMIN-14 | Comment and whisper moderation | v2.5 | |
 | FR-ADMIN-15 | Installable as a PWA | v1.5 | Add to home screen, with the icon from FR-HOME-10. The entry opens `/login`, which sends a signed-in owner on to the admin, because `/admin` answers 404 without a session. No other page offers it. No offline mode |
 | FR-ADMIN-31 | Admin on a phone | v1.5 | Navigation, post list, media library, Moments, settings, and the publish dialog work one-handed at 375px, without horizontal page scroll and with 44×44px touch targets. Below 768px the navigation is a tab bar at the bottom, hidden while a post is edited or previewed, and `View on site` moves to the row menu. Completes FR-ADMIN-02 |
-| FR-ADMIN-32 | Write a whole post on a phone | v1.5 | The owner opens a blank draft, writes a long post, adds images from the library or the camera, and publishes, without a desktop. The line being typed stays visible above the on-screen keyboard. Editing a published post works the same way. Verified on a real iPhone (Safari) and a real Android phone (Chrome). Completes FR-ADMIN-03 and FR-ADMIN-05 |
+| FR-ADMIN-32 | Write a whole post on a phone | v1.5 | The owner opens a blank draft, writes a long post, adds images from the library or the camera, and publishes, without a desktop. On a touch device the editor header stays at the top while the keyboard is closed, so Publish is always in reach. The line being typed stays visible above the on-screen keyboard. Editing a published post works the same way. Verified on a real iPhone (Safari) and a real Android phone (Chrome). Completes FR-ADMIN-03 and FR-ADMIN-05 |
 | FR-ADMIN-33 | Scheduled publishing | Later | Split from FR-ADMIN-07 |
 
 ### 4.8 Two sites (FR-SITE)
