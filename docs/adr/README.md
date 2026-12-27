@@ -22,7 +22,7 @@ Template: `template.md`.
 | [0004](0004-better-auth-email-otp.md) | Better Auth with email OTP | Use email OTP and database sessions for the v1 owner | Accepted; delivery-test timing superseded by 0016; visitor timing superseded by 0017 | 2026-08-31 |
 | [0005](0005-markdown-authoring.md) | Pure Markdown authoring | Keep Markdown authoritative and render it on the server | Superseded | 2026-08-31 |
 | [0006](0006-hosting-platform-spike.md) | Hosting platform validation spike | Required a dual-platform spike before product development | Superseded | 2026-08-31 |
-| [0007](0007-default-locale-urls.md) | English root with prefixed translations | Keep English unprefixed and prefix each future locale | Accepted | 2026-09-01 |
+| [0007](0007-default-locale-urls.md) | English root with prefixed translations | Keep English unprefixed and prefix each future locale | Accepted; `life.` host superseded by 0044 | 2026-09-01 |
 | [0008](0008-vercel-previews-before-host-selection.md) | Vercel previews before host selection | Use Vercel previews now and reassess production hosting after representative features | Superseded by 0009 | 2026-09-03 |
 | [0009](0009-cloudflare-workers-d1-drizzle.md) | Cloudflare Workers, D1, and Drizzle | Use Workers with D1; ADR-0012 supersedes the Drizzle decision | Accepted; Drizzle superseded by 0012 | 2026-09-03 |
 | [0010](0010-tiptap-json-article-content.md) | TipTap JSON article content | Store versioned TipTap JSON in D1 as the only authoritative article body | Accepted; Drizzle detail superseded by 0012 | 2026-09-03 |
@@ -59,3 +59,4 @@ Template: `template.md`.
 | [0041](0041-ci-performance-budgets.md) | CI performance budgets on the built Worker | `check` serves the vinext build locally, fails above the first-load JS budget, and reports Lighthouse scores | Accepted | 2026-12-20 |
 | [0042](0042-reactive-workers-plan-change.md) | Workers plan change is reactive | Only an exceeded-CPU outcome triggers Paid or cached HTML; #58 leaves the v1 release gates | Accepted | 2026-12-21 |
 | [0043](0043-daily-retention-purge.md) | Daily retention purge | A daily cron deletes rate-limit rows older than a day and expired codes and sessions | Accepted | 2026-12-21 |
+| [0044](0044-separate-professional-and-personal-sites.md) | Separate professional and personal sites | `fangmingluan.com` serves the professional page only; the personal site moves to its own domain and is unlinked, unnamed, and unindexed until then | Accepted | 2026-12-27 |

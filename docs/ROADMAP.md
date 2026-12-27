@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v4.0 · 2026-12-27
+> v4.1 · 2026-12-27
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -31,28 +31,34 @@ Closed-milestone notes live in their Issues and in Git history. These moves stil
 - #58 (Workers CPU) left the v1 release gates (#119, ADR-0042): it starts only on an exceeded-CPU outcome in production.
 - The visual identity (#66, #68) moved from v1 M4 to v3, after v2.5, at the owner's request (#113): the direction is set once, against every content type.
 
-## v1.5 — Sharing and the phone admin
+## v1.5 — Two sites and the phone admin
 
-**Outcome**: A shared link looks right, and the owner publishes from a phone without a desktop.
+**Outcome**: The professional page and the personal site stand apart, and the owner publishes from a phone without a desktop.
 
 Scope: PRD section 2.2. Milestones run in order. Each is a GitHub Milestone with the same name, prefixed `v1.5`. Issues are created when their milestone starts.
 
 | Milestone | Exit condition | Requirements and Issues |
 |---|---|---|
-| M1 — Sharing and leftovers | A shared post link shows its title, summary, and image; a feed reader subscribes; the browser tab shows the temporary icon; every launch leftover below is closed or recorded | FR-HOME-10, FR-ADMIN-15, FR-BLOG-23, FR-BLOG-12, FR-BLOG-24, OQ-13, #131 |
-| M2 — Phone admin | On a real phone, the owner posts a moment with a photo in 5 interactions or fewer, and takes a long post from blank draft to published; text typed offline is not lost | FR-ADMIN-31, FR-MOMENT-05, FR-ADMIN-32, FR-ADMIN-09, FR-ADMIN-10, #50 |
+| M1 — Two sites | The hidden entrance is the only link between the two sites; no personal page shows the owner's name or email, and none is indexable | FR-SITE-01, FR-SITE-02, FR-SITE-03, OQ-14 |
+| M2 — Homepage sharing and leftovers | A shared homepage link shows a title, a description, and an image; the browser tab shows the temporary icon; every launch leftover below is closed or recorded | FR-HOME-12, FR-HOME-10, FR-ADMIN-15, OQ-13, #131 |
+| M3 — Phone admin | On a real phone, the owner posts a moment with a photo in 5 interactions or fewer, and takes a long post from blank draft to published; text typed offline is not lost | FR-ADMIN-31, FR-MOMENT-05, FR-ADMIN-32, FR-ADMIN-09, FR-ADMIN-10, #50 |
 
-### Launch leftovers (M1)
+### Slices (M1)
+
+1. Professional page: remove `Writing` and the recent posts; give the homepage its own privacy notice.
+2. Personal site: its own name in the header and footer, no owner identity, no link to the homepage, and no indexing.
+
+### Launch leftovers (M2)
 
 Each Cloudflare change needs the owner's approval first and is recorded in `runbooks/production-domain.md`.
 
 - Disable the production `workers.dev` route (#131).
 - Raise the minimum TLS version from 1.0 to 1.2.
 - Correct the log retention period on `/privacy`.
-- Enable HSTS with a one-month `max-age` after the certificate renews. Certificate renewal does not block M2.
+- Enable HSTS with a one-month `max-age` after the certificate renews. Certificate renewal does not block M3.
 - Unpublish the `imagetest1` test post, with the owner's approval.
 
-### Slices (M2)
+### Slices (M3)
 
 1. Trial: a toolbar above the on-screen keyboard on a real iPhone and a real Android phone. It is the riskiest part, so it runs first.
 2. Admin shell, lists, media, and settings at 375px.
@@ -63,7 +69,7 @@ Each Cloudflare change needs the owner's approval first and is recorded in `runb
 
 ### Release gates
 
-- Both milestones meet their exit conditions.
+- Every milestone meets its exit condition.
 - The admin passes keyboard, contrast, and touch-target checks at 375px and 768px (PRD 6.3).
 - All required CI checks pass on `main`.
 - Accepted compromises are recorded in `tech-debt.md`.
@@ -76,7 +82,7 @@ Order only. Scope is defined in PRD section 2. Each release is planned when the 
 2. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
 3. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68). The owner writes the final homepage copy and supplies the site icon (#130).
 
-Items outside every release: PRD section 2.7.
+Items outside every release: PRD section 2.7. The personal site moves to its own domain when the owner buys one (FR-SITE-04); the move may start between any two milestones.
 
 Visitor accounts and every visitor-written feature ship in v2.5; see ADR-0017.
 

@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.62 · 2026-12-27 · Draft
+> v0.63 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -10,15 +10,15 @@
 
 ## 1. Positioning
 
-A restrained academic and career homepage, with a private interest space behind a quiet entrance.
+Two independent sites: a restrained professional page, and a personal site behind a quiet entrance (ADR-0044).
 
 ### 1.1 Audiences
 
 | ID | Audience | Goal | Entry | Priority |
 |---|---|---|---|---|
-| P1 | Recruiters, professors, peers | Judge credibility in 30 seconds | Homepage, blog | Highest |
+| P1 | Recruiters, professors, peers | Judge credibility in 30 seconds | Professional page | Highest |
 | P2 | Friends | Follow what the owner is doing | Moments, life list, gallery | High |
-| P3 | Strangers | Arrive via one post or photo | Whole site | Medium |
+| P3 | Strangers | Arrive via one post or photo | Personal site | Medium |
 | P4 | Owner | Record and publish from anywhere | Admin | Highest |
 
 ### 1.2 Success criteria
@@ -50,10 +50,13 @@ Shipped. Scope and requirements: [shipped-requirements.md](shipped-requirements.
 
 Owner publishing only. Approved by the owner on 2026-12-27. Milestones: `ROADMAP.md`.
 
-1. **Sharing and launch leftovers**: share metadata (FR-BLOG-23), RSS (FR-BLOG-12), sitemap (FR-BLOG-24), a temporary site icon (FR-HOME-10), add to home screen (FR-ADMIN-15), and the follow-ups of the v1 validation (#131, `ROADMAP.md`).
-2. **Phone admin**: the admin on a phone (FR-ADMIN-31), fast Moments (FR-MOMENT-05), writing a whole post (FR-ADMIN-32, FR-ADMIN-09), and keeping unsent text (FR-ADMIN-10).
+1. **Two sites**: the professional page and the personal site stop linking to and naming each other (FR-SITE-01 to FR-SITE-03).
+2. **Homepage sharing and launch leftovers**: homepage share metadata (FR-HOME-12), a temporary site icon (FR-HOME-10), add to home screen (FR-ADMIN-15), and the follow-ups of the v1 validation (#131, `ROADMAP.md`).
+3. **Phone admin**: the admin on a phone (FR-ADMIN-31), fast Moments (FR-MOMENT-05), writing a whole post (FR-ADMIN-32, FR-ADMIN-09), and keeping unsent text (FR-ADMIN-10).
 
 The homepage keeps its `Placeholder` blocks (FR-HOME-11). Everything else once planned for v1.5 is in section 2.7.
+
+The owner shares no personal link before the personal site has its own domain (FR-SITE-04).
 
 ### 2.3 v2
 
@@ -83,6 +86,8 @@ Not planned for a release. Each item returns through a PRD change when its condi
 
 | Item | Requirement | Reopen when |
 |---|---|---|
+| Personal site on its own domain | FR-SITE-04 | The owner buys the domain |
+| Share metadata, RSS, and sitemap of the personal site | FR-BLOG-23, FR-BLOG-12, FR-BLOG-24 | Together with FR-SITE-04 |
 | Homepage editing in the admin | FR-HOME-08 | The homepage copy changes three times within a month |
 | Scheduled publishing | FR-ADMIN-33 | The owner first needs to schedule a post |
 | Math | FR-BLOG-08 | The first post with a formula |
@@ -96,6 +101,8 @@ Not planned for a release. Each item returns through a PRD change when its condi
 
 ### 3.1 Sitemap
 
+`/` is the professional page. Every other page belongs to the personal site, including `/admin` and `/login`. Each site has its own privacy notice.
+
 | URL | Page | Version | Notes |
 |---|---|---|---|
 | `/` | Homepage | v1 | Formal CV style |
@@ -108,41 +115,42 @@ Not planned for a release. Each item returns through a PRD change when its condi
 | `/admin/media` | Media library | v1 | |
 | `/admin/moments` | Moment management | v1 | Composer, list, edit, delete |
 | `/moments` | Moments | v1 | Reverse-chronological feed |
-| `/life` | Life list overview | v2 | Categories and stats. Host and interface language: OQ-11 |
+| `/life` | Life list overview | v2 | Categories and stats. Interface language: OQ-11 |
 | `/life/movies` `/life/books` `/life/games` `/life/music` | Category lists | v2 | Cover-led card grid |
 | `/life/[type]/[id]` | Item detail | Dropped | Entries open in place (FR-LIFE-03) |
 | `/gallery` | Gallery | v2.5 | Browsed by place (FR-GALLERY-10) |
 | `/gallery/[category]` | Category gallery | v2.5 | landscape / portrait / documentary |
 | `/gallery/[id]` | Single photo | v2.5 | Large view, EXIF, story |
 | `/whisper` | Whisper form | v2.5 | |
-| `/privacy` | Privacy notice | v1 | PRD 6.5; linked from every public footer |
+| `/privacy` | Privacy notice | v1 | PRD 6.5; linked from every public footer. One notice per site from v1.5 (FR-SITE-01, FR-SITE-02) |
 | `/login` | Login | v1 | Owner only until v2.5, which opens it to visitors |
 | `/api/*` | API routes | v1 | |
-| `/rss.xml` `/sitemap.xml` | Feed and index | v1.5 | |
+| `/rss.xml` `/sitemap.xml` | Feed and index | Later | On the personal domain only |
 
-**URLs are permanent once published.** Changing one breaks inbound links and search indexing.
+**URLs are permanent once published.** Changing one breaks inbound links and search indexing. Personal addresses on `fangmingluan.com` are the exception: they are temporary, neither shared nor indexed, and end when the personal site moves (FR-SITE-04).
 
 ### 3.2 Public hosts and locale paths
 
-- `fangmingluan.com` hosts the formal academic and career homepage and technical blog.
-- `life.fangmingluan.com` is reserved for the personal space. Its detailed visual system ships with the personal content, not v1.
+- `fangmingluan.com` is for the professional page only.
+- The personal site gets its own domain: the blog with every technical post, Moments, the life list, the gallery, and the admin. Until then it stays at its current paths. No subdomain of `fangmingluan.com` is used.
+- The visual system of the personal site ships in v3 (section 2.5).
 - English is the primary locale and has no path prefix.
 - Future locales use lowercase BCP 47 path prefixes: `/zh-hans`, `/zh-hant`, `/ja`, and `/fr`.
-- The personal host follows the same locale convention.
+- The personal site follows the same locale convention.
 - Language selection never redirects implicitly from browser settings.
 - Translations may ship independently. Related translations use an internal association rather than a shared slug requirement.
 
-See ADR-0007.
+See ADR-0007 for locale paths and ADR-0044 for the hosts.
 
 ### 3.3 Hidden entrance
 
-Must not distract P1 visitors; must reward curiosity.
+Must not distract P1 visitors; must reward curiosity. It is the only link from the professional page to the personal site.
 
 - Homepage footer, small unlabelled glyph.
 - Subtle response on hover or long press.
 - 600–900ms full-page transition, not a standard navigation.
-- Targets `/moments`, or `/blog` in v1. The inner layer uses a different visual language and an equally quiet exit.
-- Targets `/blog` until personal content is available on `life.fangmingluan.com`.
+- Targets `/blog` until the personal site has its own domain, then that domain.
+- The personal site uses a different visual language and has no link back.
 - Keyboard reachable, `aria-label` present.
 
 ---
@@ -161,10 +169,11 @@ Serves a 30-second judgement: dense, clearly ranked, no background animation, no
 | FR-HOME-09 | Locale navigation | v2 | Explicit navigation between available locale paths; see ADR-0007 |
 | FR-HOME-10 | Temporary site icon | v1.5 | `/favicon.ico` no longer returns 404; browser-tab and home-screen sizes exist. The icon is visibly temporary. Replacing it changes image files only |
 | FR-HOME-11 | Final homepage copy and site icon | v3 | The owner writes Profile, Experience, Selected Projects, and Skills once, in final form, after the business features are complete (#130). Until then the `Placeholder` blocks and the temporary icon stay; no interim copy is published |
+| FR-HOME-12 | Homepage share metadata | v1.5 | A shared link to the homepage shows a title, a description, and an image. The image is a site default |
 
 **Placeholder rule, v0.21.** The build phase prioritises the site over its copy. Undecided content renders one visibly labelled `Placeholder` block. It never renders invented, sample, or lorem-ipsum copy. A placeholder must be identifiable at a glance and by searching for `Placeholder`. This rule replaces the earlier rule that empty sections stay unpublished.
 
-Homepage sections use the `placeholders` list in `src/features/home/content.ts`. The current list is `Profile`, `Experience`, `Selected Projects`, and `Skills`. Removing an entry hides that section. `Writing` is data-driven and stays hidden until posts exist.
+Homepage sections use the `placeholders` list in `src/features/home/content.ts`. The current list is `Profile`, `Experience`, `Selected Projects`, and `Skills`. Removing an entry hides that section. `Writing` leaves the homepage in v1.5 (FR-SITE-01).
 
 Section order, headings, navigation labels, and typography: `shipped-requirements.md`.
 
@@ -176,9 +185,9 @@ Section order, headings, navigation labels, and typography: `shipped-requirement
 | FR-BLOG-09 | Full-text search | v2 | Client-side; revisit past 100 posts |
 | FR-BLOG-10 | Post series | v2 | Previous and next within a series |
 | FR-BLOG-11 | Comments | v2.5 | See 4.6 |
-| FR-BLOG-12 | RSS | v1.5 | `/rss.xml` lists published posts, newest first, with title, link, summary, and date. A standard feed reader can subscribe |
-| FR-BLOG-23 | Share metadata | v1.5 | A shared link to the homepage, a post, or Moments shows a title, a description, and an image. A post uses its title, summary, and cover; a page without an image uses one site default. A draft exposes nothing |
-| FR-BLOG-24 | Sitemap | v1.5 | `/sitemap.xml` lists published public pages only |
+| FR-BLOG-12 | RSS | Later | Ships with FR-SITE-04. `/rss.xml` lists published posts, newest first, with title, link, summary, and date. A standard feed reader can subscribe |
+| FR-BLOG-23 | Share metadata of the personal site | Later | Ships with FR-SITE-04. A shared link to a post or Moments shows a title, a description, and an image. A post uses its title, summary, and cover; a page without an image uses one site default. A draft exposes nothing. The homepage has its own (FR-HOME-12) |
+| FR-BLOG-24 | Sitemap | Later | Ships with FR-SITE-04. `/sitemap.xml` lists published public pages only |
 
 ### 4.3 Moments (FR-MOMENT)
 
@@ -260,6 +269,17 @@ v1 accepted every screen on a desktop browser. v1.5 accepts them on a phone; see
 | FR-ADMIN-32 | Write a whole post on a phone | v1.5 | The owner opens a blank draft, writes a long post, adds images from the library or the camera, and publishes, without a desktop. The line being typed stays visible above the on-screen keyboard. Editing a published post works the same way. Verified on a real iPhone (Safari) and a real Android phone (Chrome). Completes FR-ADMIN-03 and FR-ADMIN-05 |
 | FR-ADMIN-33 | Scheduled publishing | Later | Split from FR-ADMIN-07 |
 
+### 4.8 Two sites (FR-SITE)
+
+The professional page and the personal site are independent. See 3.2 and ADR-0044.
+
+| ID | Requirement | Version | Acceptance |
+|---|---|---|---|
+| FR-SITE-01 | Professional page stands alone | v1.5 | The hidden entrance (3.3) is the only link to the personal site. The `Writing` section, its navigation label, and the recent posts are gone; this ends FR-HOME-06. The homepage privacy link opens a notice that does not lead to the personal site |
+| FR-SITE-02 | Personal site shows no owner identity | v1.5 | No personal page contains the owner's name, email, or professional profile links in its text, title, or metadata, and none links to the homepage. This covers the header, the footer, the privacy notice, and the error and not-found pages. The site shows its own name, set in one place. Links between personal pages are relative |
+| FR-SITE-03 | Personal site is not indexed | v1.5 | Every personal page tells search engines not to index it, until FR-SITE-04 ships. The professional page stays indexable |
+| FR-SITE-04 | Personal site on its own domain | Later | Personal pages, the admin, sign-in, the media source, and the mail sender use the new domain. The hidden entrance opens it. Old personal addresses on `fangmingluan.com` return not found, without a redirect. The owner signs in and adds the admin to the home screen once more |
+
 ---
 
 ## 5. Data model
@@ -313,7 +333,7 @@ Cloudflare Workers is the production platform (ADR-0009). Provider domains are d
 
 ### 6.5 Privacy and compliance (GDPR applies)
 
-- `/privacy` states what is collected, why, for how long, and how to delete it. Every stated period is enforced in code: cookie lifetimes, and a daily purge of rate-limit rows older than a day and expired sign-in codes and sessions (ADR-0043).
+- Each site's privacy notice states what is collected, why, for how long, and how to delete it. Every stated period is enforced in code: cookie lifetimes, and a daily purge of rate-limit rows older than a day and expired sign-in codes and sessions (ADR-0043).
 - Users can delete their account and all data themselves.
 - Analytics MUST be cookie-free, so no consent banner is required. View counts (FR-BLOG-19) store no visitor data.
 - The `visitor_id` cookie (FR-BLOG-20) is a random identifier set only when a visitor likes a post, kept for one year, and used only to remember that visitor's likes. It is strictly necessary for the feature the visitor uses, so it needs no consent banner. `/privacy` lists it.
@@ -325,7 +345,7 @@ Target £15–70 per year. Server-side code highlighting exceeds the 10 ms per-r
 
 | Item | Choice | Cost |
 |---|---|---|
-| Domain | Cloudflare Registrar / Namecheap | £10–15 / year |
+| Domain | Cloudflare Registrar / Namecheap | £10–15 / year each; a second one with FR-SITE-04 |
 | Hosting | Cloudflare Workers Free; Workers Paid if ADR-0042's trigger fires | $5 / month once on Paid; development and preview stay free |
 | Database | Cloudflare D1 Free | Free; 500MB per database and 5GB per account |
 | Image storage | Cloudflare R2 | Free under 10GB, no egress fees |
@@ -369,7 +389,7 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 
 | ID | Question | Impact | Decide by |
 |---|---|---|---|
-| OQ-01 | Resolved: `fangmingluan.com` is the formal host; `life.fangmingluan.com` is reserved for personal content | Site, email, SEO | Closed 2026-09-01 |
+| OQ-01 | Resolved: `fangmingluan.com` is the formal host; `life.fangmingluan.com` is reserved for personal content. Revised: the personal site gets its own domain instead | Site, email, SEO | Closed 2026-09-01; revised 2026-12-27 by ADR-0044 |
 | OQ-02 | Partially resolved: formal pages are restrained; personal pages may use an opening sequence, expressive colour, and richer motion. Exact references, palette, type, and motion remain open for the personal space; formal-host type is fixed in section 4.1 | All design work | Issue #66, before the v1 visual pass in Issue #68. The personal-space system is confirmed again before personal-space implementation |
 | OQ-03 | Resolved: TipTap JSON with a mobile rich-text editor and React renderer | FR-BLOG-13, FR-ADMIN-03 | Revised 2026-09-03; ADR-0010 supersedes ADR-0005 |
 | OQ-04 | Resolved: ten-point integer | FR-LIFE-04 data type | Closed 2026-12-27; decided by the owner 2026-12-24 |
@@ -379,6 +399,7 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-08 | Resolved: do not publish a CV in v1; add it after the source document is complete and reviewed | FR-HOME-05 | Closed 2026-09-01 |
 | OQ-09 | Resolved: build against a fixed content structure and add source content incrementally; no v1 bulk import | Content preparation | Closed 2026-09-01; `launch-content.md` |
 | OQ-10 | Allow fully anonymous whispers | FR-SOCIAL-06 | Before v2.5 |
-| OQ-11 | Address and interface language of the life list: `/life` on the formal host (3.1) or `life.fangmingluan.com` (3.2). Proposed: `/life`, with a Chinese interface | Routes, session cookies, locale paths | Before v2; permanent once published |
+| OQ-11 | Interface language of the life list. Proposed: Chinese. The address is settled: `/life` on the personal site (ADR-0044) | Routes, locale paths | Before v2 |
 | OQ-12 | Where visitor ratings and comments on an entry appear, now that entries have no page | FR-LIFE-11, FR-SOCIAL-01, FR-SOCIAL-05 | Before v2.5 |
-| OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, `/privacy` | Before the first v1.5 milestone closes |
+| OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, `/privacy` | Before v1.5 M2 closes |
+| OQ-14 | Contact on the personal privacy notice once the owner's name and email are gone. GDPR asks for a controller and a contact. Proposed: a separate mailbox that does not contain the name | FR-SITE-02 | Before v1.5 M1 closes |

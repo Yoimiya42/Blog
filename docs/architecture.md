@@ -113,7 +113,7 @@ The six `*` entries are the project's only extension points.
 - Layout shells own page transitions and decorative motion. Effects cannot own navigation, data loading, or content visibility.
 - The formal shell stays restrained and has no background animation. The personal shell may add expressive colour and richer motion later.
 - Motion is progressive enhancement, respects `prefers-reduced-motion`, and never delays readable content.
-- Do not select a motion dependency or personal-host routing implementation until the personal visual direction is approved.
+- Do not select a motion dependency until the personal visual direction is approved. Host routing is decided when the personal site gets its own domain (ADR-0044).
 
 This boundary allows visual redesigns to remain inside layouts, public components, styles, and motion adapters. It does not promise zero presentation-layer changes.
 
