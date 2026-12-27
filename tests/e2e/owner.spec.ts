@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-import { waitForReact } from "./hydration";
-
 test("the owner publishes a post and a visitor reads it", async ({
   page,
   browser,
@@ -46,9 +44,7 @@ test("the owner posts a moment", async ({ page }, testInfo) => {
   const text = `Smoke test moment ${testInfo.retry}`;
 
   await page.goto("/admin/moments");
-  const field = page.getByRole("textbox", { name: "Moment" });
-  await waitForReact(field);
-  await field.fill(text);
+  await page.getByRole("textbox", { name: "Moment" }).fill(text);
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByText("Moment posted.").first()).toBeVisible();
 

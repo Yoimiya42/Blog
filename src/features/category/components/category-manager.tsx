@@ -16,6 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useEarlyInput } from "@/lib/use-early-input";
 
 import {
   CATEGORY_NAME_MAX_LENGTH,
@@ -46,6 +47,7 @@ export function CategoryManager({
 }) {
   const [categories, setCategories] = useState(initial);
   const [draft, setDraft] = useState("");
+  const draftField = useEarlyInput<HTMLInputElement>(setDraft);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const id = useId();
@@ -103,6 +105,7 @@ export function CategoryManager({
           maxLength={CATEGORY_NAME_MAX_LENGTH}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="New category"
+          ref={draftField}
           value={draft}
         />
         <IconButton
@@ -138,6 +141,7 @@ function CategoryRow({
   onRemoved: () => void;
 }) {
   const [name, setName] = useState(category.name);
+  const nameField = useEarlyInput<HTMLInputElement>(setName);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const id = useId();
@@ -177,6 +181,7 @@ function CategoryRow({
           className={INPUT_CLASS}
           maxLength={CATEGORY_NAME_MAX_LENGTH}
           onChange={(event) => setName(event.target.value)}
+          ref={nameField}
           value={name}
         />
         <span

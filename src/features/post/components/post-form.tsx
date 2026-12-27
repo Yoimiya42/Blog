@@ -16,6 +16,7 @@ import { LocalCopyDialog } from "@/components/layout/local-copy-dialog";
 import { Button } from "@/components/ui/button";
 import { showFlash, toast } from "@/components/ui/toast";
 import { isActionRedirect, isNetworkError, NOT_SENT } from "@/lib/local-copy";
+import { useIsInteractive } from "@/lib/use-early-input";
 import { cn } from "@/lib/utils";
 // Type only: the category index also exports server modules.
 import type { Category } from "@/features/category";
@@ -294,6 +295,7 @@ export function PostForm({
 
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const interactive = useIsInteractive();
   const saving = useRef(false);
   const savedFields = useRef<string | null>(null);
 
@@ -703,6 +705,8 @@ export function PostForm({
                 ?.focus();
             }}
             placeholder="Title"
+            // React would replace text typed before it takes over.
+            readOnly={!interactive}
             ref={titleRef}
             rows={1}
           />
