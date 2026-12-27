@@ -9,3 +9,14 @@ export const siteConfig = {
   /** Public contact on the personal privacy notice. Never the homepage's. */
   contactEmail: "yoimiyacyy@gmail.com",
 } as const;
+
+/**
+ * Adds the admin to a phone's home screen (FR-ADMIN-15). Only the admin and
+ * `/login` use it, so no other page offers to install the admin. The manifest
+ * opens `/login`: without a session `/admin` answers 404, and the installed
+ * app has no address bar to leave that page.
+ */
+export const adminAppMetadata = {
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "Blog Admin" },
+} as const;
