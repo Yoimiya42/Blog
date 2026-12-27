@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v4.1 · 2026-12-27
+> v4.2 · 2026-12-27
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -33,19 +33,19 @@ Closed-milestone notes live in their Issues and in Git history. These moves stil
 
 ## v1.5 — Two sites and the phone admin
 
-**Outcome**: The professional page and the personal site stand apart, and the owner publishes from a phone without a desktop.
+**Outcome**: The personal site no longer identifies the owner, and the owner publishes from a phone without a desktop.
 
 Scope: PRD section 2.2. Milestones run in order. Each is a GitHub Milestone with the same name, prefixed `v1.5`. Issues are created when their milestone starts.
 
 | Milestone | Exit condition | Requirements and Issues |
 |---|---|---|
-| M1 — Two sites | The hidden entrance is the only link between the two sites; no personal page shows the owner's name or email, and none is indexable | FR-SITE-01, FR-SITE-02, FR-SITE-03, OQ-14 |
+| M1 — Two sites | The homepage has its own privacy notice; no personal page shows the owner's name or email, links to the homepage, or is indexable | FR-SITE-01, FR-SITE-02, FR-SITE-03, OQ-14 |
 | M2 — Homepage sharing and leftovers | A shared homepage link shows a title, a description, and an image; the browser tab shows the temporary icon; every launch leftover below is closed or recorded | FR-HOME-12, FR-HOME-10, FR-ADMIN-15, OQ-13, #131 |
 | M3 — Phone admin | On a real phone, the owner posts a moment with a photo in 5 interactions or fewer, and takes a long post from blank draft to published; text typed offline is not lost | FR-ADMIN-31, FR-MOMENT-05, FR-ADMIN-32, FR-ADMIN-09, FR-ADMIN-10, #50 |
 
 ### Slices (M1)
 
-1. Professional page: remove `Writing` and the recent posts; give the homepage its own privacy notice.
+1. Professional page: its own privacy notice. `Writing` and the recent posts stay for now (FR-SITE-05).
 2. Personal site: its own name in the header and footer, no owner identity, no link to the homepage, and no indexing.
 
 ### Launch leftovers (M2)

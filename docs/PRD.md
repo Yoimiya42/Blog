@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.63 · 2026-12-27 · Draft
+> v0.64 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -50,7 +50,7 @@ Shipped. Scope and requirements: [shipped-requirements.md](shipped-requirements.
 
 Owner publishing only. Approved by the owner on 2026-12-27. Milestones: `ROADMAP.md`.
 
-1. **Two sites**: the professional page and the personal site stop linking to and naming each other (FR-SITE-01 to FR-SITE-03).
+1. **Two sites**: the homepage gets its own privacy notice, and the personal site stops naming the owner, linking to the homepage, and being indexed (FR-SITE-01 to FR-SITE-03). The homepage keeps `Writing` for now (FR-SITE-05).
 2. **Homepage sharing and launch leftovers**: homepage share metadata (FR-HOME-12), a temporary site icon (FR-HOME-10), add to home screen (FR-ADMIN-15), and the follow-ups of the v1 validation (#131, `ROADMAP.md`).
 3. **Phone admin**: the admin on a phone (FR-ADMIN-31), fast Moments (FR-MOMENT-05), writing a whole post (FR-ADMIN-32, FR-ADMIN-09), and keeping unsent text (FR-ADMIN-10).
 
@@ -87,6 +87,7 @@ Not planned for a release. Each item returns through a PRD change when its condi
 | Item | Requirement | Reopen when |
 |---|---|---|
 | Personal site on its own domain | FR-SITE-04 | The owner buys the domain |
+| Homepage without `Writing` and the recent posts | FR-SITE-05 | The owner asks; decided at the latest when FR-SITE-04 starts |
 | Share metadata, RSS, and sitemap of the personal site | FR-BLOG-23, FR-BLOG-12, FR-BLOG-24 | Together with FR-SITE-04 |
 | Homepage editing in the admin | FR-HOME-08 | The homepage copy changes three times within a month |
 | Scheduled publishing | FR-ADMIN-33 | The owner first needs to schedule a post |
@@ -144,7 +145,7 @@ See ADR-0007 for locale paths and ADR-0044 for the hosts.
 
 ### 3.3 Hidden entrance
 
-Must not distract P1 visitors; must reward curiosity. It is the only link from the professional page to the personal site.
+Must not distract P1 visitors; must reward curiosity. It is the only link from the professional page to the personal site, apart from `Writing` while that section stays (FR-SITE-05).
 
 - Homepage footer, small unlabelled glyph.
 - Subtle response on hover or long press.
@@ -173,7 +174,7 @@ Serves a 30-second judgement: dense, clearly ranked, no background animation, no
 
 **Placeholder rule, v0.21.** The build phase prioritises the site over its copy. Undecided content renders one visibly labelled `Placeholder` block. It never renders invented, sample, or lorem-ipsum copy. A placeholder must be identifiable at a glance and by searching for `Placeholder`. This rule replaces the earlier rule that empty sections stay unpublished.
 
-Homepage sections use the `placeholders` list in `src/features/home/content.ts`. The current list is `Profile`, `Experience`, `Selected Projects`, and `Skills`. Removing an entry hides that section. `Writing` leaves the homepage in v1.5 (FR-SITE-01).
+Homepage sections use the `placeholders` list in `src/features/home/content.ts`. The current list is `Profile`, `Experience`, `Selected Projects`, and `Skills`. Removing an entry hides that section. `Writing` stays for now (FR-SITE-05).
 
 Section order, headings, navigation labels, and typography: `shipped-requirements.md`.
 
@@ -275,10 +276,11 @@ The professional page and the personal site are independent. See 3.2 and ADR-004
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-SITE-01 | Professional page stands alone | v1.5 | The hidden entrance (3.3) is the only link to the personal site. The `Writing` section, its navigation label, and the recent posts are gone; this ends FR-HOME-06. The homepage privacy link opens a notice that does not lead to the personal site |
+| FR-SITE-01 | Homepage has its own privacy notice | v1.5 | The homepage privacy link opens a notice that belongs to the professional page and does not lead to the personal site |
 | FR-SITE-02 | Personal site shows no owner identity | v1.5 | No personal page contains the owner's name, email, or professional profile links in its text, title, or metadata, and none links to the homepage. This covers the header, the footer, the privacy notice, and the error and not-found pages. The site shows its own name, set in one place. Links between personal pages are relative |
 | FR-SITE-03 | Personal site is not indexed | v1.5 | Every personal page tells search engines not to index it, until FR-SITE-04 ships. The professional page stays indexable |
 | FR-SITE-04 | Personal site on its own domain | Later | Personal pages, the admin, sign-in, the media source, and the mail sender use the new domain. The hidden entrance opens it. Old personal addresses on `fangmingluan.com` return not found, without a redirect. The owner signs in and adds the admin to the home screen once more |
+| FR-SITE-05 | Homepage without `Writing` | Later | The `Writing` section, its navigation label, and the recent posts are gone; this ends FR-HOME-06. The hidden entrance (3.3) is then the only link to the personal site |
 
 ---
 
