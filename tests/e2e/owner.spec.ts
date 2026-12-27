@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+
+const SLUG = "smoke-test-post";
+
+test("the owner publishes a post and a visitor reads it", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "New post" }).click();
+  const body = page.getByRole("textbox", { name: "Content" });
+  await expect(body).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Title" }).fill("Smoke test post");
+  await body.click();
+  await page.keyboard.type("Written by the smoke test.");
+
+  await page.getByRole("button", { name: "Publish post" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Engineering").click();
+  await dialog.getByText("English").click();
+  await dialog.getByRole("textbox", { name: "Slug" }).fill(SLUG);
+  await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+  // Publishing ends in the preview.
+  await page.waitForURL(/\/preview/);
+
+  const visitor = await browser.newContext({ storageState: undefined });
+  const reader = await visitor.newPage();
+  await reader.goto("/blog");
+  await reader.getByRole("link", { name: /Smoke test post/ }).click();
+  await expect(reader).toHaveURL(new RegExp(`/blog/${SLUG}$`));
+  await expect(reader.getByText("Written by the smoke test.")).toBeVisible();
+  // Personal pages stay out of search (FR-SITE-03).
+  await expect(reader.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await visitor.close();
+});
+
+test("the owner posts a moment", async ({ page }) => {
+  await page.goto("/admin/moments");
+  await page.getByRole("textbox", { name: "Moment" }).fill("Smoke test moment");
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByText("Moment posted.").first()).toBeVisible();
+
+  await page.goto("/moments");
+  await expect(page.getByText("Smoke test moment")).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+  test.use({
+    viewport: { width: 375, height: 667 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("the admin and the editor fit the screen", async ({ page }) => {
+    await page.goto("/admin");
+    const tabs = page.getByRole("navigation", { name: "Admin" });
+    await tabs.getByRole("link", { name: "Posts" }).tap();
+    await expect(page.getByRole("heading", { name: "Posts" })).toBeVisible();
+
+    await page.getByRole("link", { name: "New post" }).tap();
+    await expect(page.getByRole("textbox", { name: "Content" })).toBeVisible();
+    // The toolbar sits at the bottom (FR-ADMIN-09).
+    const toolbar = page.getByRole("toolbar", { name: "Formatting" });
+    await expect(toolbar).toBeInViewport();
+    const box = await toolbar.boundingBox();
+    expect(box!.y + box!.height).toBeGreaterThan(660);
+
+    const width = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(width).toBe(375);
+  });
+});

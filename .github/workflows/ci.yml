@@ -44,6 +44,21 @@ jobs:
       - name: Build Workers production application
         run: npm run build:vinext
 
+      # Critical path in a real browser: sign-in, publish, read, phone layout.
+      # The script starts the built Worker with its own database and owner. It
+      # uses the Chrome of the runner image, so nothing is downloaded.
+      - name: Run browser smoke tests
+        run: npm run test:e2e
+
+      - name: Keep the trace of a failed smoke test
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-traces
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
       # Performance budgets (Issue #67, ADR-0041) run against the built Worker
       # with a local D1 holding one fixture post. No Cloudflare account is
       # needed: wrangler dev runs workerd locally.

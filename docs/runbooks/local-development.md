@@ -25,6 +25,15 @@ Plain `next dev` cannot load `cloudflare:workers`, so every route that reads D1,
 
 Rerun `npm run setup:local` after pulling a new migration.
 
+## Smoke tests
+
+Build the Worker, then run the browser tests. They need Google Chrome and leave the development database alone.
+
+```bash
+npm run build:vinext
+npm run test:e2e
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

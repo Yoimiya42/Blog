@@ -250,7 +250,7 @@ Any failing row is an architectural defect.
 
 **Testing.**
 - Vitest for service-layer logic, utilities, zod schemas, authorisation. UI coverage is not a target.
-- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it. Cap at 10.
+- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it, post a moment, and the phone layout. Cap at 10. `npm run test:e2e` serves the built Worker with an empty local database and a throwaway owner; no mail is sent. The sign-in code is recovered from its stored hash.
 - Database tests run against an isolated D1-compatible test database with a deterministic owner-safe seed path. `tests/helpers/d1.ts` starts an in-memory D1 from `tests/wrangler.test.jsonc` and replays every migration.
 - v1 covers authorisation and validation only. v1.5 adds key business logic and E2E smoke. Coverage percentage is not a goal.
 
@@ -265,7 +265,7 @@ Any failing row is an architectural defect.
 
 **Security.** After v1.5, audit against the OWASP Top 10 and commit the report to `docs/`. Enable Dependabot.
 
-**Maintenance.** Record accepted compromises in `tech-debt.md` immediately: location, problem, impact, repayment trigger. Update `CHANGELOG.md` per release from Conventional Commits. Process dependency PRs monthly. Review for duplication after each release.
+**Maintenance.** Record accepted compromises in `tech-debt.md` immediately: location, problem, impact, repayment trigger. There is no changelog, by owner decision on 2026-12-27: pull requests and milestones are the record. Process dependency PRs monthly. Review for duplication after each release.
 
 ---
 
@@ -273,7 +273,7 @@ Any failing row is an architectural defect.
 
 **v1.** TypeScript strict · ESLint + Prettier + Husky · layered structure with import boundaries · migration discipline · zod validation · `lib/env.ts` · branch strategy, Conventional Commits, self-reviewed PRs · ADRs · GitHub Actions baseline · Workers preview · structured error capture · authorisation and validation unit tests · debt ledger
 
-**v1.5.** Business-logic unit tests · Playwright smoke tests · GitHub Projects in active use · Dependabot · structured logging · generated CHANGELOG
+**v1.5.** Business-logic unit tests · Playwright smoke tests · GitHub Projects in active use · Dependabot · structured logging
 
 **v2.** Broader coverage · performance budget with Lighthouse CI · OWASP report · staging environment · restore rehearsal
 
