@@ -54,6 +54,7 @@ Rule 3 is the foundation: while the exported signature holds, internals can be r
 ```
 src/
   app/                        # Next.js routes, assembly only
+    favicon.ico icon.png apple-icon.png # Site icon on every page; replace the files, no code (FR-HOME-10)
     (site)/                   # Public group
       page.tsx
       privacy/page.tsx        # Homepage privacy notice (FR-SITE-01)
