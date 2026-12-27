@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
-
 import "@/styles/formal.css";
 
-/** Public render failures (FR-ADMIN-22). The admin has its own boundary. */
+/**
+ * Public render failures of both sites (FR-ADMIN-22), so it links to neither
+ * (FR-SITE-02). The admin has its own boundary.
+ */
 export default function PublicError({ reset }: { reset: () => void }) {
   return (
     <div className="formal">
@@ -22,9 +23,6 @@ export default function PublicError({ reset }: { reset: () => void }) {
           >
             Try again
           </button>
-          <Link className="action" href="/">
-            Home
-          </Link>
         </div>
       </main>
     </div>

@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.65 · 2026-12-27 · Draft
+> v0.66 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -279,7 +279,7 @@ The professional page and the personal site are independent. See 3.2 and ADR-004
 |---|---|---|---|
 | FR-SITE-01 | Homepage has its own privacy notice | v1.5 | The homepage privacy link opens a notice that belongs to the professional page and does not lead to the personal site |
 | FR-SITE-02 | Personal site shows no owner identity | v1.5 | No personal page contains the owner's name, email, or professional profile links in its text, title, or metadata, and none links to the homepage. This covers the header, the footer, the privacy notice, and the error and not-found pages. The site shows its own name, set in one place. Links between personal pages are relative |
-| FR-SITE-03 | Personal site is not indexed | v1.5 | Every personal page tells search engines not to index it, until FR-SITE-04 ships. The professional page stays indexable |
+| FR-SITE-03 | Personal site is not indexed | v1.5 | Every personal page and every image under `/media` tells search engines not to index it, until FR-SITE-04 ships. A new page is not indexed unless it opts in. The professional page and its privacy notice stay indexable |
 | FR-SITE-04 | Personal site on its own domain | Later | Personal pages, the admin, sign-in, the media source, and the mail sender use the new domain. The hidden entrance opens it. Old personal addresses on `fangmingluan.com` return not found, without a redirect. The owner signs in and adds the admin to the home screen once more |
 | FR-SITE-05 | Homepage without `Writing` | Later | The `Writing` section, its navigation label, and the recent posts are gone; this ends FR-HOME-06. The hidden entrance (3.3) is then the only link to the personal site |
 
@@ -405,4 +405,4 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-11 | Interface language of the life list. Proposed: Chinese. The address is settled: `/life` on the personal site (ADR-0044) | Routes, locale paths | Before v2 |
 | OQ-12 | Where visitor ratings and comments on an entry appear, now that entries have no page | FR-LIFE-11, FR-SOCIAL-01, FR-SOCIAL-05 | Before v2.5 |
 | OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, both privacy notices | Before v1.5 M2 closes |
-| OQ-14 | Contact on the personal privacy notice once the owner's name and email are gone. GDPR asks for a controller and a contact. Proposed: a separate mailbox that does not contain the name | FR-SITE-02 | Before v1.5 M1 closes |
+| OQ-14 | Contact on the personal privacy notice once the owner's name and email are gone. GDPR asks for a controller and a contact. Proposed: a separate mailbox that does not contain the name, set as `contactEmail` in `src/config/site.ts`. Until then the notice shows no contact | FR-SITE-02 | Before v1.5 M1 closes |

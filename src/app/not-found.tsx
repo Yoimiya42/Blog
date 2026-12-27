@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import "@/styles/formal.css";
 
@@ -7,7 +6,9 @@ export const metadata: Metadata = { title: "Not found" };
 
 /**
  * Every unknown URL, and every non-owner `/admin` request (FR-ADMIN-01), ends
- * here, so the admin surface looks like any missing page (FR-ADMIN-22).
+ * here, so the admin surface looks like any missing page (FR-ADMIN-22). An
+ * unknown URL belongs to neither site, so the page links to neither
+ * (FR-SITE-02).
  */
 export default function NotFound() {
   return (
@@ -18,9 +19,6 @@ export default function NotFound() {
         <p className="system-page__body">
           The address may be mistyped, or the page has moved.
         </p>
-        <Link className="action action--primary" href="/">
-          Home
-        </Link>
       </main>
     </div>
   );

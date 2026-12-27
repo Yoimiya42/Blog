@@ -1,7 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Formal-host chrome for blog pages. The homepage keeps its own section nav. */
+/**
+ * Chrome of the personal site. It never links to the homepage, which names the
+ * owner (FR-SITE-02).
+ */
 export function BlogShell({
   brand,
   children,
@@ -16,14 +19,11 @@ export function BlogShell({
       </a>
       <header className="site-head">
         <div className="site-head__in">
-          <Link className="site-head__brand" href="/">
+          <Link className="site-head__brand" href="/blog">
             {brand}
           </Link>
           <nav aria-label="Primary">
             <ul className="site-head__nav">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
               <li>
                 <Link href="/blog">Writing</Link>
               </li>

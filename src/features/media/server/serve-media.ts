@@ -88,6 +88,8 @@ export async function serveMedia(request: Request, fileName: string) {
   response.headers.delete("Set-Cookie");
   // Bypasses vinext, so next.config headers do not apply; the type is fixed.
   response.headers.set("X-Content-Type-Options", "nosniff");
+  // Images belong to the personal site, which stays unindexed (FR-SITE-03).
+  response.headers.set("X-Robots-Tag", "noindex");
 
   return response;
 }

@@ -36,7 +36,7 @@ export default {
     return (vinextHandler as FetchHandler).fetch(request, env, ctx);
   },
 
-  // Daily cron: the retention periods stated on /privacy (ADR-0043).
+  // Daily cron: the retention periods stated on /blog/privacy (ADR-0043).
   async scheduled(_controller: ScheduledController, env: Env) {
     const purged = await purgeExpiredRecords(env.DB);
     console.log(JSON.stringify({ event: "retention.purged", ...purged }));

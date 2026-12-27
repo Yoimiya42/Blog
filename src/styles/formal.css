@@ -1,5 +1,5 @@
 /*
- * Formal host (fangmingluan.com) token values and homepage layout.
+ * Token values shared by both sites' public pages, and the homepage layout.
  * The vocabulary and scales live in globals.css (ADR-0029); `.formal` only
  * overrides values, so the admin and the future personal host keep theirs.
  * See "Public presentation boundary" in docs/architecture.md.
