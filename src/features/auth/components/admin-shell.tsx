@@ -52,7 +52,7 @@ export function AdminShell({
             {search}
             <Link
               className="hidden min-h-11 items-center rounded-control px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground sm:flex"
-              href="/"
+              href="/blog"
             >
               View site
             </Link>

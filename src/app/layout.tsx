@@ -7,6 +7,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: siteConfig.name,
   description: siteConfig.description,
+  // Personal pages stay out of search until they have their own domain, so a
+  // new page is private by default. The homepage and its notice opt in
+  // (FR-SITE-03).
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

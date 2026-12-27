@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { siteConfig } from "@/config/site";
+
 import { authClient } from "../auth-client";
 
 export function LoginPanel() {
@@ -87,7 +89,7 @@ export function LoginPanel() {
   return (
     <section className="w-full max-w-md rounded-card border border-border bg-card p-6 shadow-xl sm:p-8">
       <header className="flex items-center justify-between">
-        <span className="text-sm font-bold">FM</span>
+        <span className="text-sm font-bold">{siteConfig.name}</span>
 
         <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
           Owner access

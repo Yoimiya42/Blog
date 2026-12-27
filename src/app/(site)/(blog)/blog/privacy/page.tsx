@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { homeContent } from "@/features/home";
+import { siteConfig } from "@/config/site";
 import { BLOG_VIEW_COOKIE, VISITOR_COOKIE } from "@/features/post";
 
 export const metadata: Metadata = {
@@ -17,8 +17,7 @@ const UPDATED = "2026-12-27";
  * both together.
  */
 export default function PrivacyPage() {
-  const owner = homeContent.identity?.name ?? "the site owner";
-  const email = homeContent.contact?.email;
+  const email = siteConfig.contactEmail;
 
   return (
     <article className="notice">
@@ -26,9 +25,9 @@ export default function PrivacyPage() {
       <h1 className="notice__title">Privacy</h1>
       <div className="notice__body">
         <p>
-          This is the personal site of {owner}, who decides what it collects. It
-          has no analytics, advertising, tracking, or third-party scripts and
-          fonts. You can read every page without an account.
+          This is a personal site. Its owner decides what it collects. It has no
+          analytics, advertising, tracking, or third-party scripts and fonts.
+          You can read every page without an account.
         </p>
 
         <h2>What is collected</h2>
@@ -93,13 +92,11 @@ export default function PrivacyPage() {
             Delete this site&apos;s cookies in your browser. Your likes then
             stay counted but are no longer linked to you.
           </li>
-          {email ? (
-            <li>
-              For access to or deletion of any data about you, email{" "}
-              <a href={`mailto:${email}`}>{email}</a>. You may also complain to
-              your data protection authority; in the UK this is the ICO.
-            </li>
-          ) : null}
+          <li>
+            For access to or deletion of any data about you, email{" "}
+            <a href={`mailto:${email}`}>{email}</a>. You may also complain to
+            your data protection authority; in the UK this is the ICO.
+          </li>
         </ul>
       </div>
     </article>

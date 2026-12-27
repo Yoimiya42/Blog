@@ -52,7 +52,7 @@ const PAGES: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Moments", href: "/admin/moments", icon: MessageSquareText },
   { label: "Media", href: "/admin/media", icon: ImageIcon },
   { label: "Settings", href: "/admin/settings", icon: Settings },
-  { label: "View site", href: "/", icon: ExternalLink },
+  { label: "View site", href: "/blog", icon: ExternalLink },
 ];
 
 /**

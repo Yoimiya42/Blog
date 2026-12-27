@@ -1,7 +1,16 @@
+import type { Metadata } from "next";
+
 import { HomePage, homeContent, type HomePostSummary } from "@/features/home";
 import { getPublicPostService, toCalendarDate } from "@/features/post";
 
 const RECENT_POST_COUNT = 3;
+
+// The root layout carries the personal site's name and blocks indexing.
+export const metadata: Metadata = {
+  title: homeContent.identity?.name,
+  description: homeContent.identity?.tagline,
+  robots: { index: true, follow: true },
+};
 
 // Posts come from D1 on every request. Without this the build would prerender
 // the page once, when the Workers bindings are unavailable.
