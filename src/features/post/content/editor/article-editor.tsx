@@ -37,6 +37,8 @@ interface ArticleEditorProps {
   initialMediaUrls?: Readonly<Record<string, string>>;
   /** Media ids in `initialDocument` that were deleted from the library. */
   deletedMediaIds?: readonly string[];
+  /** Receives the display URL of each image added in the editor. */
+  onMediaUrl?: (mediaId: string, url: string) => void;
 }
 
 // The box around the editing area. Fluid by design: no fixed widths. Prose
@@ -83,6 +85,7 @@ export default function ArticleEditor({
   imageUpload,
   initialMediaUrls,
   deletedMediaIds,
+  onMediaUrl,
 }: ArticleEditorProps) {
   // The image node reads display URLs from this registry when it renders. An
   // upload registers its URL before the node is inserted, so the new node
@@ -170,6 +173,7 @@ export default function ArticleEditor({
     }
 
     registerMediaUrl(result.mediaId, result.url);
+    onMediaUrl?.(result.mediaId, result.url);
     current
       .chain()
       .focus()
@@ -209,6 +213,7 @@ export default function ArticleEditor({
 
   function insertLibraryImage(current: Editor, image: LibraryImage) {
     registerMediaUrl(image.id, image.url);
+    onMediaUrl?.(image.id, image.url);
     current
       .chain()
       .focus()

@@ -93,6 +93,7 @@ src/
     events.ts                 # * Event bus
     auth.ts                   # Better Auth server configuration
     env.ts                    #   Centralised env validation
+    local-copy.ts             #   Unsent admin text kept in the browser (ADR-0045)
   config/
     content-types.ts          # * Content type registry
     site.ts

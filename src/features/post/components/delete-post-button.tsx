@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/popover";
 
 import { deletePostAction } from "../server/post.actions";
+import { removePostCopy } from "./post-local-copy";
 import { SubmitButton } from "./submit-button";
 
 interface DeletePostButtonProps {
@@ -34,7 +35,10 @@ export function DeletePostButton({ postId, title }: DeletePostButtonProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-3">
-        <form action={deletePostAction.bind(null, postId)}>
+        <form
+          action={deletePostAction.bind(null, postId)}
+          onSubmit={() => removePostCopy(postId)}
+        >
           <p className="text-sm" role="alert">
             Delete “{title}”? It leaves the admin and the public site.
           </p>

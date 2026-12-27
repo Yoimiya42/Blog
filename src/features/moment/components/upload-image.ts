@@ -11,7 +11,7 @@ export interface MomentUploadConfig {
 export const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 
 export type UploadResult =
-  { ok: true; mediaId: string } | { ok: false; message: string };
+  { ok: true; mediaId: string; url: string } | { ok: false; message: string };
 
 function errorMessage(body: unknown): string | null {
   if (typeof body === "object" && body !== null && "error" in body) {
@@ -61,8 +61,8 @@ export async function uploadMomentImage(
     };
   }
 
-  const id = (body as { id?: unknown } | null)?.id;
-  return typeof id === "string"
-    ? { ok: true, mediaId: id }
+  const reply = (body ?? {}) as { id?: unknown; url?: unknown };
+  return typeof reply.id === "string" && typeof reply.url === "string"
+    ? { ok: true, mediaId: reply.id, url: reply.url }
     : { ok: false, message: "The server returned an unexpected reply." };
 }

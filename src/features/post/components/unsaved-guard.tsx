@@ -25,6 +25,8 @@ interface UnsavedChangesGuardProps {
    * post's save changes the live page, so that stays a choice.
    */
   saveOnLeave?: boolean;
+  /** Called when the owner leaves without the changes. */
+  onDiscard?: () => void;
 }
 
 /**
@@ -41,6 +43,7 @@ export function UnsavedChangesGuard({
   isDirty,
   save,
   saveOnLeave = false,
+  onDiscard,
 }: UnsavedChangesGuardProps) {
   const router = useRouter();
   const [pending, setPending] = useState<URL | null>(null);
@@ -145,6 +148,7 @@ export function UnsavedChangesGuard({
   function leave() {
     if (!pending) return;
     setPending(null);
+    onDiscard?.();
     go(pending);
   }
 
