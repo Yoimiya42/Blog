@@ -442,6 +442,13 @@
   border-radius: var(--radius-card);
 }
 
+/* A phone needs the width for 44px controls. */
+@media (max-width: 40rem) {
+  :root:has([data-editor-backdrop]) [data-glass="bar"] {
+    padding-inline: 0.5rem;
+  }
+}
+
 /*
  * The toolbar sits inside the editor card, which is its backdrop root: it
  * blurs only the card's text, so a light tint is enough.

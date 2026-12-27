@@ -381,7 +381,7 @@ function EditorBackgroundPanel({
       >
         {opacities.map((opacity) => (
           <RadioGroup.Item
-            className="h-8 flex-1 rounded-mark text-xs font-medium text-muted-foreground tabular-nums transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm"
+            className="h-8 pointer-coarse:h-11 flex-1 rounded-mark text-xs font-medium text-muted-foreground tabular-nums transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm"
             key={opacity}
             value={String(opacity)}
           >

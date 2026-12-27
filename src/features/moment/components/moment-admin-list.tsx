@@ -45,11 +45,11 @@ export function MomentAdminList({ feed }: { feed: MomentPage }) {
                 {moment.images.length > 0 ? (
                   <ul className="mt-2 flex gap-1.5">
                     {moment.images.slice(0, ROW_THUMBNAILS).map((image) => (
-                      <li key={image.id}>
+                      <li className="aspect-square w-14 min-w-0" key={image.id}>
                         {/* eslint-disable-next-line @next/next/no-img-element -- fixed-width variant (ADR-0021). */}
                         <img
                           alt=""
-                          className="size-14 rounded-control border border-border object-cover"
+                          className="size-full rounded-control border border-border object-cover"
                           height={56}
                           loading="lazy"
                           sizes="56px"
@@ -60,7 +60,7 @@ export function MomentAdminList({ feed }: { feed: MomentPage }) {
                       </li>
                     ))}
                     {extra > 0 ? (
-                      <li className="grid size-14 place-items-center rounded-control border border-border text-sm text-muted-foreground">
+                      <li className="grid aspect-square w-14 min-w-0 place-items-center rounded-control border border-border text-sm text-muted-foreground">
                         +{extra}
                       </li>
                     ) : null}

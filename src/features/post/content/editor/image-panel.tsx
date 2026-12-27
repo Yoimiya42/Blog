@@ -28,7 +28,7 @@ export type ImageUploadStatus =
   | { kind: "library"; items: LibraryImage[] | null };
 
 const ICON_BUTTON_CLASS =
-  "flex size-9 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 const TILE_CLASS =
   "flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-container border px-4 text-center transition-colors";
 
@@ -235,7 +235,7 @@ function AltTextField({
       <input
         aria-label="Alt text"
         // 16px on a phone: iOS zooms the page when a smaller field takes focus.
-        className="mt-2 h-9 w-full rounded-control border border-border bg-background px-3 text-base outline-none placeholder:text-faint focus:border-ring md:text-sm"
+        className="mt-2 h-9 pointer-coarse:h-11 w-full rounded-control border border-border bg-background px-3 text-base outline-none placeholder:text-faint focus:border-ring md:text-sm"
         maxLength={500}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {

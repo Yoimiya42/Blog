@@ -19,12 +19,13 @@ const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
+      // Touch devices get 44px targets (PRD 6.3).
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 gap-1.5 px-3",
-        lg: "h-10 px-6",
-        icon: "size-9",
-        "icon-sm": "size-8",
+        default: "h-9 px-4 py-2 pointer-coarse:h-11",
+        sm: "h-8 gap-1.5 px-3 pointer-coarse:h-11 pointer-coarse:min-w-11",
+        lg: "h-10 px-6 pointer-coarse:h-11",
+        icon: "size-9 pointer-coarse:size-11",
+        "icon-sm": "size-8 pointer-coarse:size-11",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

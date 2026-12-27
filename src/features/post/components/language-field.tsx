@@ -18,7 +18,7 @@ export interface TranslationTarget {
 }
 
 const SELECT_CLASS =
-  "h-9 w-full rounded-control border border-border bg-background px-2 text-sm outline-none focus:border-faint aria-invalid:border-destructive";
+  "h-9 w-full rounded-control border border-border bg-background px-2 text-sm outline-none pointer-coarse:h-11 pointer-coarse:text-base focus:border-faint aria-invalid:border-destructive";
 
 /**
  * Content language and translation link in the publish dialog (FR-BLOG-22).

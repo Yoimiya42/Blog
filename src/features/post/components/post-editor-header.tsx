@@ -116,7 +116,7 @@ export function PostEditorHeader({
               aria-current={active ? "page" : undefined}
               aria-label={item.label}
               className={cn(
-                "flex h-8 items-center gap-1.5 rounded-mark px-3 text-sm font-medium transition-colors",
+                "flex h-8 items-center justify-center gap-1.5 rounded-mark px-3 pointer-coarse:h-11 pointer-coarse:min-w-11 text-sm font-medium transition-colors",
                 active
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
@@ -134,7 +134,7 @@ export function PostEditorHeader({
         })}
       </nav>
 
-      <div className="flex min-w-0 items-center justify-end gap-1">
+      <div className="flex min-w-0 items-center justify-end sm:gap-1">
         {actions}
         <FocusModeToggle />
       </div>

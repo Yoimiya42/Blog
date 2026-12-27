@@ -565,7 +565,7 @@ export function PostForm({
             }
             aria-invalid={fieldErrors.title ? true : undefined}
             aria-label="Title"
-            className="block w-full resize-none overflow-hidden bg-transparent text-3xl leading-tight font-semibold tracking-tight outline-none placeholder:text-faint"
+            className="block w-full resize-none overflow-hidden bg-transparent text-3xl pointer-coarse:py-1 leading-tight font-semibold tracking-tight outline-none placeholder:text-faint"
             defaultValue={values.title}
             id="post-title"
             maxLength={POST_TITLE_MAX_LENGTH}

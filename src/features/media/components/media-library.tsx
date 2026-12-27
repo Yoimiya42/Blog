@@ -88,7 +88,7 @@ export function MediaLibrary({
         open={selected !== null}
       >
         {selected ? (
-          <DialogContent className="max-w-2xl overflow-hidden p-0">
+          <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-x-hidden overflow-y-auto p-0">
             <MediaDetail
               isBackground={backgroundMediaIds.includes(selected.id)}
               item={selected}
@@ -116,7 +116,7 @@ function MediaDetail({
       <div className="flex items-center justify-center bg-muted p-4">
         <img
           alt={item.alt}
-          className="max-h-96 w-auto rounded-control object-contain"
+          className="max-h-[40dvh] w-auto sm:max-h-96 rounded-control object-contain"
           decoding="async"
           height={item.height}
           src={item.url}

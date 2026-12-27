@@ -87,13 +87,13 @@ export function TagPicker({
     >
       {tags.map((tag) => (
         <span
-          className="flex h-7 items-center gap-0.5 rounded-control bg-muted pr-0.5 pl-2 text-sm text-foreground"
+          className="flex h-7 items-center gap-0.5 rounded-control bg-muted pointer-coarse:h-11 pr-0.5 pl-2 text-sm text-foreground"
           key={tag}
         >
           {tag}
           <button
             aria-label={`Remove ${tag}`}
-            className="flex size-6 items-center justify-center rounded-mark text-faint hover:bg-foreground/5 hover:text-foreground"
+            className="flex size-6 pointer-coarse:size-11 items-center justify-center rounded-mark text-faint hover:bg-foreground/5 hover:text-foreground"
             onClick={() => toggle(tag)}
             type="button"
           >
@@ -113,7 +113,7 @@ export function TagPicker({
           <button
             aria-label="Add tag"
             className={cn(
-              "flex h-7 items-center gap-1 rounded-control border border-dashed border-input px-2 text-sm text-muted-foreground hover:border-faint hover:text-foreground",
+              "flex h-7 items-center gap-1 pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center rounded-control border border-dashed border-input px-2 text-sm text-muted-foreground hover:border-faint hover:text-foreground",
               invalid && "border-destructive text-destructive",
             )}
             disabled={full}

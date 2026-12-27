@@ -114,13 +114,16 @@ export function Toaster() {
           </ToastPrimitive.Title>
           <ToastPrimitive.Close
             aria-label="Dismiss"
-            className="flex size-7 shrink-0 items-center justify-center rounded-control text-faint hover:bg-muted hover:text-foreground"
+            className="flex size-7 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-control text-faint hover:bg-muted hover:text-foreground"
           >
             <X aria-hidden className="size-3.5" />
           </ToastPrimitive.Close>
         </ToastPrimitive.Root>
       ))}
-      <ToastPrimitive.Viewport className="fixed right-4 bottom-4 z-[100] flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none" />
+      <ToastPrimitive.Viewport // At the top on a phone: the tab bar, the editor toolbar, and the
+        // keyboard own the bottom.
+        className="fixed right-4 bottom-4 z-[100] max-md:top-[calc(var(--visible-top,0px)+1rem)] max-md:bottom-auto pointer-coarse:top-[calc(var(--visible-top,0px)+1rem)] pointer-coarse:bottom-auto flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none"
+      />
     </ToastPrimitive.Provider>
   );
 }

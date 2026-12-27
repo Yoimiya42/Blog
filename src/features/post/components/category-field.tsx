@@ -85,7 +85,7 @@ export function ChoiceChip({
 }) {
   return (
     <label
-      className="cursor-pointer rounded-full border border-border px-3 py-1 text-sm text-muted-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-2 has-focus-visible:ring-ring"
+      className="inline-flex cursor-pointer items-center rounded-full border border-border px-3 py-1 text-sm text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:px-4 has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-2 has-focus-visible:ring-ring"
       lang={lang}
       title={title}
     >

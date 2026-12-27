@@ -3,15 +3,8 @@ import type { ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/toast";
 
+import { AdminHeaderNav, AdminTabBar } from "./admin-nav";
 import { LogoutButton } from "./logout-button";
-
-const navigation = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/posts", label: "Posts" },
-  { href: "/admin/moments", label: "Moments" },
-  { href: "/admin/media", label: "Media" },
-  { href: "/admin/settings", label: "Settings" },
-] as const;
 
 /** `search` is the command palette, injected by the admin layout. */
 export function AdminShell({
@@ -29,29 +22,19 @@ export function AdminShell({
         data-glass
       >
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 md:px-8">
-          <Link className="shrink-0 font-semibold" href="/admin">
+          <Link
+            className="flex min-h-11 shrink-0 items-center font-semibold"
+            href="/admin"
+          >
             Admin
           </Link>
 
-          <nav
-            aria-label="Admin"
-            className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
-          >
-            {navigation.map((item) => (
-              <Link
-                className="flex min-h-11 shrink-0 items-center rounded-control px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                href={item.href}
-                key={item.href}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <AdminHeaderNav />
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {search}
             <Link
-              className="hidden min-h-11 items-center rounded-control px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground sm:flex"
+              className="hidden min-h-11 items-center rounded-control px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground lg:flex"
               href="/blog"
             >
               View site
@@ -62,9 +45,10 @@ export function AdminShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl min-w-0 px-4 py-8 pb-16 md:px-8">
+      <main className="mx-auto max-w-6xl min-w-0 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-16">
         {children}
       </main>
+      <AdminTabBar />
       <Toaster />
     </div>
   );

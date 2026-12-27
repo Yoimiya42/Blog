@@ -29,6 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 import {
   POST_STATUSES,
@@ -86,7 +87,7 @@ export function PostList({
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint"
         />
         <input
-          className="h-9 w-full rounded-control border border-border bg-background pr-3 pl-9 text-sm outline-none placeholder:text-faint focus:border-ring"
+          className="h-9 w-full rounded-control border border-border bg-background pr-3 pl-9 text-sm outline-none pointer-coarse:h-11 pointer-coarse:text-base placeholder:text-faint focus:border-ring"
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Filter posts"
           type="search"
@@ -148,7 +149,7 @@ function PostRow({
   const updated = post.updatedAt;
 
   return (
-    <li className="relative flex items-center gap-4 py-3 pr-2 pl-4 transition-colors focus-within:bg-muted/50 hover:bg-muted/50">
+    <li className="relative flex items-center gap-3 py-3 pr-2 pl-4 sm:gap-4 transition-colors focus-within:bg-muted/50 hover:bg-muted/50">
       {cover === undefined ? null : (
         <span
           aria-hidden
@@ -168,7 +169,7 @@ function PostRow({
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <Link
-            className="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+            className="font-medium outline-none max-sm:line-clamp-2 sm:block sm:truncate after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
             href={postOpenPath(post)}
           >
             {post.title || "Untitled"}
@@ -185,6 +186,12 @@ function PostRow({
             {post.summary}
           </p>
         ) : null}
+        <time
+          className="mt-0.5 block text-xs text-muted-foreground tabular-nums sm:hidden"
+          dateTime={updated.toISOString()}
+        >
+          {DATE_FORMAT.format(updated)}
+        </time>
       </div>
 
       <time
@@ -213,6 +220,7 @@ function PostRow({
         {post.status === "PUBLISHED" ? (
           <>
             <RowAction
+              className="max-sm:hidden"
               external
               href={`/blog/${post.slug}`}
               icon={SquareArrowOutUpRight}
@@ -221,7 +229,10 @@ function PostRow({
             <RowMenu post={post} />
           </>
         ) : (
-          <span aria-hidden className="w-18" />
+          <span
+            aria-hidden
+            className="w-18 max-sm:hidden pointer-coarse:w-22"
+          />
         )}
       </div>
     </li>
@@ -268,6 +279,13 @@ function RowMenu({ post }: { post: PostSummary }) {
         <TooltipContent>More</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
+        {/* A phone row has room for two actions; this one moves here. */}
+        <DropdownMenuItem asChild className="sm:hidden">
+          <a href={`/blog/${post.slug}`} rel="noreferrer" target="_blank">
+            <SquareArrowOutUpRight />
+            View on site
+          </a>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={unpublish}>
           <CircleSlash />
           Unpublish
@@ -282,16 +300,18 @@ function RowAction({
   icon: Icon,
   label,
   external = false,
+  className: extraClass,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
   external?: boolean;
+  className?: string;
 }) {
   const className = buttonVariants({
     variant: "ghost",
     size: "icon",
-    className: "text-muted-foreground hover:text-foreground",
+    className: cn("text-muted-foreground hover:text-foreground", extraClass),
   });
 
   return (

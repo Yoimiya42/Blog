@@ -35,7 +35,7 @@ export default async function AdminSettingsPage() {
 
       <section
         aria-labelledby="settings-editor"
-        className="mt-8 grid gap-6 rounded-card bg-card p-5 ring-1 ring-border md:grid-cols-[minmax(0,1fr)_20rem] md:p-6"
+        className="mt-8 grid grid-cols-1 gap-6 rounded-card bg-card p-5 ring-1 ring-border md:grid-cols-[minmax(0,1fr)_20rem] md:p-6"
       >
         <div>
           <h2 className="text-lg font-semibold" id="settings-editor">
@@ -64,7 +64,7 @@ export default async function AdminSettingsPage() {
 
       <section
         aria-labelledby="settings-categories"
-        className="mt-6 grid gap-6 rounded-card bg-card p-5 ring-1 ring-border md:grid-cols-[minmax(0,1fr)_20rem] md:p-6"
+        className="mt-6 grid grid-cols-1 gap-6 rounded-card bg-card p-5 ring-1 ring-border md:grid-cols-[minmax(0,1fr)_20rem] md:p-6"
       >
         <div>
           <h2 className="text-lg font-semibold" id="settings-categories">
@@ -76,14 +76,16 @@ export default async function AdminSettingsPage() {
           </p>
         </div>
 
-        <CategoryManager
-          actions={{
-            create: createCategoryAction,
-            rename: renameCategoryAction,
-            remove: deleteCategoryAction,
-          }}
-          initial={categories}
-        />
+        <div>
+          <CategoryManager
+            actions={{
+              create: createCategoryAction,
+              rename: renameCategoryAction,
+              remove: deleteCategoryAction,
+            }}
+            initial={categories}
+          />
+        </div>
       </section>
     </div>
   );
