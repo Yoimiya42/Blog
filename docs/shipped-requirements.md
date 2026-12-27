@@ -1,6 +1,6 @@
 # Shipped Requirements
 
-> v1, validated 2026-12-22 (#19).
+> v1, validated 2026-12-22 (#19). v1.5, accepted 2026-12-27 (#50).
 > These requirements are live and still bind. Open requirements: [PRD.md](PRD.md). FR ids are shared: each id lives in one of the two files. Section numbers refer to `PRD.md`.
 
 Read the row of the feature you change. When a release ships, its rows move here from `PRD.md` unchanged.
@@ -10,6 +10,12 @@ Read the row of the feature you change. When a release ships, its rows move here
 Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · Moments feed and composer (FR-MOMENT-01, 02, 08; FR-ADMIN-11), and post categories, view counts, anonymous post likes, and post language versions (FR-BLOG-18 to 22), added at the owner's request.
 
 Excluded: the visual identity (section 2.5), life list, gallery, the rest of Moments (light Markdown, place and mood, infinite scroll), visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n of the interface and locale-prefixed routes (FR-BLOG-22 marks content languages only).
+
+## v1.5 scope
+
+Two sites: the homepage has its own privacy notice, and the personal site names no owner, does not link to the homepage, and is not indexed (FR-SITE-01 to 03) · homepage share metadata and a temporary icon (FR-HOME-12, FR-HOME-10) · the admin on a phone: home-screen entry, navigation and lists, editor toolbar, whole posts, fast Moments, and unsent text kept on the device (FR-ADMIN-15, 31, 09, 32, 10; FR-MOMENT-05). Owner publishing only.
+
+The owner accepted the phone admin on a real phone. The record does not confirm an Android phone (#50).
 
 ## Homepage (FR-HOME)
 
@@ -22,6 +28,8 @@ Excluded: the visual identity (section 2.5), life list, gallery, the rest of Mom
 | FR-HOME-05 | Contact and external links | v1 | Email, GitHub, LinkedIn; no CV in v1 |
 | FR-HOME-06 | Three most recent posts | v1 | |
 | FR-HOME-07 | Hidden entrance | v1 | See 3.3 |
+| FR-HOME-10 | Temporary site icon | v1.5 | `/favicon.ico` no longer returns 404; browser-tab and home-screen sizes exist. The icon is visibly temporary. Replacing it changes image files only |
+| FR-HOME-12 | Homepage share metadata | v1.5 | A shared link to the homepage shows a title, a description, and an image. The image is a site default |
 
 The v1 homepage uses this fixed order.
 
@@ -70,6 +78,7 @@ The placeholder rule stays in `PRD.md` section 4.1.
 |---|---|---|---|
 | FR-MOMENT-01 | Reverse-chronological feed | v1 | `/moments` lists moments newest first, 20 per page with an Older link until FR-MOMENT-06. Each entry shows its body, images, and creation date; no titles. The body is plain text up to 2,000 characters with line breaks kept. A moment has a body, images, or both |
 | FR-MOMENT-02 | 0–9 images per entry | v1 | One image shows at its own aspect ratio; four show as a 2×2 grid; any other count shows as a three-column grid of square crops. Tapping an image opens an enlarged view with previous and next. A deleted image is left out |
+| FR-MOMENT-05 | Fast publishing from a phone | v1.5 | 5 interactions or fewer from the open admin to a posted moment with one photo, taken with the camera or picked from the library. Below 768px the overview opens with the moment composer, and on touch devices a camera button opens the camera directly |
 | FR-MOMENT-08 | Reserved like and comment slots | v1 | Each entry shows disabled like and comment controls in a fixed footer slot. FR-SOCIAL-01 and a future reaction table fill them; the moment itself stores no counts. See ADR-0036 |
 
 ## Accounts and interaction (FR-AUTH / FR-SOCIAL)
@@ -83,19 +92,22 @@ The placeholder rule stays in `PRD.md` section 4.1.
 
 ## Admin (FR-ADMIN)
 
-Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid down to 375px and must open and work on a phone without optimisation. Phone acceptance starts in v1.5; see Issue #50.
+Every screen is accepted on a desktop browser since v1 and on a phone since v1.5 (#50). Layouts stay fluid down to 375px.
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
 | FR-ADMIN-01 | Login and authorisation | v1 | Non-owner requests to `/admin/*` return 404 |
-| FR-ADMIN-02 | Post list grouped by state | v1 | Create, find, edit, and delete on a desktop browser. One-handed phone use in v1.5 |
-| FR-ADMIN-03 | TipTap article editor with preview | v1 | Edit and preview on a desktop browser. Editing area and block controls remain usable above the on-screen keyboard in v1.5. Preview shows the saved version in the public article layout, with the table of contents and without the site header and footer, inside the admin. An Edit and Preview toggle sits at the same place on both views, centred in the editor header; focus mode is the rightmost header control. A published post opens in Preview; a draft or a new post opens in Edit. The edit view holds the title and body only; post settings live in the publish dialog (FR-ADMIN-07). The toolbar offers headings, bold, link, lists, quote, code block, and image; a quote renders as an accent-barred panel in both the editor and the public page |
+| FR-ADMIN-02 | Post list grouped by state | v1 | Create, find, edit, and delete on a desktop browser. One-handed phone use: FR-ADMIN-31 |
+| FR-ADMIN-03 | TipTap article editor with preview | v1 | Edit and preview on a desktop browser. On a phone, editing area and block controls remain usable above the on-screen keyboard: FR-ADMIN-09 and FR-ADMIN-32. Preview shows the saved version in the public article layout, with the table of contents and without the site header and footer, inside the admin. An Edit and Preview toggle sits at the same place on both views, centred in the editor header; focus mode is the rightmost header control. A published post opens in Preview; a draft or a new post opens in Edit. The edit view holds the title and body only; post settings live in the publish dialog (FR-ADMIN-07). The toolbar offers headings, bold, link, lists, quote, code block, and image; a quote renders as an accent-barred panel in both the editor and the public page |
 | FR-ADMIN-04 | Draft autosave | v1 | Every 10s and on blur. Saves the title and article content of an existing draft; a blank title is not autosaved. Settings save through the publish dialog, Ctrl or Cmd+S, or save on leave. A new post autosaves once it is created; a published post changes only through Update in the publish dialog. A save never overwrites a newer version. There is no Save button |
-| FR-ADMIN-05 | Image upload: library, camera, paste | v1 | Insert an `image` node that references the stored `Media` record. Library and paste in v1; camera input in v1.5 |
+| FR-ADMIN-05 | Image upload: library, camera, paste | v1 | Insert an `image` node that references the stored `Media` record. Library and paste in v1; camera input in v1.5 (FR-ADMIN-32) |
 | FR-ADMIN-06 | Upload limits, GPS removal, delivery conversion | v1 | JPEG, PNG, WebP up to 50 MB. GPS removed from the stored file; coordinates kept owner-only. AVIF or WebP at fixed widths on delivery. HEIC and HEIF are not accepted: the owner uploads Lightroom JPEG exports, and the iOS photo picker already converts HEIF to JPEG. Reopen when HEIC files reach the desktop upload. See ADR-0021 |
 | FR-ADMIN-07 | Publish, unpublish, schedule | v1 | Publish and unpublish ship in v1. Scheduling is FR-ADMIN-33. A header button, Publish on a draft and Update on a published post, opens a publish dialog with cover, pin, category (FR-BLOG-18), language and translation (FR-BLOG-22), tags, slug, summary, and word count. Its primary action publishes the draft or updates the live post; a draft can also save its settings without publishing. Closing the dialog keeps unsaved choices; a save error reopens it. Later fields, such as privacy and location, join this dialog. Unpublish lives in the post list row menu (FR-ADMIN-20). See ADR-0035 |
 | FR-ADMIN-08 | Media library management | v1 | Browse, copy link, delete |
+| FR-ADMIN-09 | Mobile rich-text toolbar | v1.5 | One-tap heading, bold, link, list, image, and code-block controls, in one row directly above the on-screen keyboard. The row scrolls sideways and rests at the bottom of the screen without a keyboard. A code block starts as plain text; its own header sets the language. Touch devices only: with a mouse the toolbar stays at the top of the editor |
+| FR-ADMIN-10 | Offline tolerance | v1.5 | Text typed in a post or a moment is also kept on the device. It survives a lost connection, a switch to another app, and a closed tab, and is saved after reconnect. When the server holds a newer version, the owner chooses which one to keep. The local copy is removed once it is saved. A moment and a published post are not sent automatically, because that publishes them. See ADR-0045. Opening the admin offline is deferred (2.7) |
 | FR-ADMIN-11 | Quick moment composer | v1 | `/admin/moments` holds a plain textarea and an image button; no title, no rich text, no draft. Post publishes at once. Images upload through `POST /api/media` while the owner types and can be removed before posting. The list below shows every moment with edit and delete; edit opens the same composer at `/admin/moments/[id]`. Delete asks once. Deleting an image used by a moment warns as for posts (ADR-0025). See ADR-0036 |
+| FR-ADMIN-15 | Installable as a PWA | v1.5 | Add to home screen, with the icon from FR-HOME-10. The entry opens `/login`, which sends a signed-in owner on to the admin, because `/admin` answers 404 without a session. No other page offers it. No offline mode |
 | FR-ADMIN-16 | Admin overview desk | v1 | `/admin` shows draft and published counts, the most recently updated drafts to resume, recent posts, and New post and Media actions |
 | FR-ADMIN-17 | Command palette | v1 | Ctrl or Cmd+K opens a search over admin pages, actions, and post titles; Enter navigates |
 | FR-ADMIN-18 | Editor keyboard save and save on leave | v1 | Ctrl or Cmd+S saves a draft and opens the publish dialog on a published post. An in-app link or command palette entry that leaves a draft with unsaved changes, including Back and Preview, saves first and stays on the page if the save fails. A published post asks in an in-app dialog: keep editing, leave without saving, or save and leave, which updates the live post. Closing or reloading the tab uses the browser's own prompt; browser back and forward are not intercepted |
@@ -103,7 +115,7 @@ Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid dow
 | FR-ADMIN-20 | Post list search and live link | v1 | The post list filters by title or slug as the owner types; a published post links to its public page. Rows show title, summary, and last update; the row opens a draft in Edit and a published post in Preview; icon actions preview the post and open its public page. A row menu (⋯) holds Unpublish for a published post |
 | FR-ADMIN-21 | Media grid | v1 | The library shows a thumbnail grid; opening an item shows its details, copy link, and delete |
 | FR-ADMIN-22 | Styled system pages | v1 | Not-found, error, and loading states use the site tokens. A non-owner `/admin` request gets the same not-found page as any unknown URL |
-| FR-ADMIN-23 | Writing comfort | v1 | New post opens a stored blank draft, so autosave starts at once (ADR-0030). The editor body uses the public article typography and shows a placeholder when empty. The title field wraps. The editor header shows save state; word count and reading time show in the publish dialog. Ctrl or Cmd+. toggles a focus mode that hides the admin navigation |
+| FR-ADMIN-23 | Writing comfort | v1 | New post opens a stored blank draft, so autosave starts at once (ADR-0030). The editor body uses the public article typography and shows a placeholder when empty. The title field wraps. The editor header shows save state; word count and reading time show in the publish dialog. Ctrl or Cmd+. toggles a focus mode that hides the admin navigation; a screen narrower than 640px has no focus mode |
 | FR-ADMIN-24 | Link text and address | v1 | The Link control, Ctrl or Cmd+K, opens a text and address pair at the cursor, written as `[text](address)`, with or without a selection. Editing a link changes both. Pasting a bare address inserts it as a link and opens the pair with the text empty. Empty text keeps the address as the text. A bare domain gains `https://`. Typing `[text](address)` converts to a link |
 | FR-ADMIN-25 | Editor task list | v1 | A toolbar control toggles a task list; typing `[ ] ` or `[x] ` starts one. Items toggle in the editor; the public post shows their state read-only. No nested task lists. Schema v2 (`article-content-schema.md`) |
 | FR-ADMIN-26 | Immersive editor background | v1 | A background image covers the viewport behind the edit view at one of five visibility tiers: Off, 25%, 50%, 75%, 100%. A post opens with the default from FR-ADMIN-27 unless it has its own choice. The editor control picks a library image or uploads one, sets the tier, or removes the image for this post only; it shows whether the post uses the default and resets the post to it. With a background active, the admin header, editor header row, editor card, and toolbar render as frosted glass; text keeps WCAG AA contrast at every tier. Without `backdrop-filter` support or with reduced transparency, panels render solid. Choices render on first paint and are shared across devices; they never change a post's `updatedAt`. The preview and other admin pages are unchanged. A deleted image returns the editor to the plain canvas. See ADR-0031 and ADR-0032 |
@@ -111,3 +123,15 @@ Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid dow
 | FR-ADMIN-28 | Post cover selection | v1 | The publish dialog (FR-ADMIN-07) shows the cover (FR-BLOG-14) and sets, replaces, or removes it from the library or a new upload. The cover is a post field and saves with the post. Post list rows (FR-ADMIN-20) show it as a small thumbnail when set |
 | FR-ADMIN-29 | Pin posts | v1 | The publish dialog (FR-ADMIN-07) has a Pinned switch that saves with the post (FR-BLOG-17). Pinning a fourth post is refused with a field error that names the limit. Post list rows (FR-ADMIN-20) show a pin icon on pinned posts |
 | FR-ADMIN-30 | Category list | v1 | The Categories section of `/admin/settings` (FR-ADMIN-27) adds, renames, and deletes post categories (FR-BLOG-18). Names are unique, ignoring case, and at most 20 characters. A category used by a non-deleted post cannot be deleted; the error names how many posts use it |
+| FR-ADMIN-31 | Admin on a phone | v1.5 | Navigation, post list, media library, Moments, settings, and the publish dialog work one-handed at 375px, without horizontal page scroll and with 44×44px touch targets. Below 768px the navigation is a tab bar at the bottom, hidden while a post is edited or previewed, and `View on site` moves to the row menu. Completes FR-ADMIN-02 |
+| FR-ADMIN-32 | Write a whole post on a phone | v1.5 | The owner opens a blank draft, writes a long post, adds images from the library or the camera, and publishes, without a desktop. On a touch device the editor header stays at the top while the keyboard is closed, so Publish is always in reach. The line being typed stays visible above the on-screen keyboard. Editing a published post works the same way. Verified on a real iPhone (Safari) and a real Android phone (Chrome). Completes FR-ADMIN-03 and FR-ADMIN-05 |
+
+## Two sites (FR-SITE)
+
+The professional page and the personal site are independent. See 3.2 and ADR-0044. FR-SITE-04 and FR-SITE-05 are open in `PRD.md` section 4.8.
+
+| ID | Requirement | Version | Acceptance |
+|---|---|---|---|
+| FR-SITE-01 | Homepage has its own privacy notice | v1.5 | The homepage privacy link opens a notice that belongs to the professional page and does not lead to the personal site |
+| FR-SITE-02 | Personal site shows no owner identity | v1.5 | No personal page contains the owner's name, email, or professional profile links in its text, title, or metadata, and none links to the homepage. This covers the header, the footer, the privacy notice, and the error and not-found pages. The site shows its own name, set in one place. Links between personal pages are relative |
+| FR-SITE-03 | Personal site is not indexed | v1.5 | Every personal page and every image under `/media` tells search engines not to index it, until FR-SITE-04 ships. A new page is not indexed unless it opts in. The professional page and its privacy notice stay indexable |

@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.73 · 2026-12-27 · Draft
+> v0.74 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -30,7 +30,7 @@ Two independent sites: a restrained professional page, and a personal site behin
 ### 1.3 Design principles
 
 1. **Two personas.** Formal outer layer, personal inner layer, visually distinct.
-2. **Mobile-first.** The admin is designed to write on. v1 accepts the admin on a desktop browser; phone optimisation is accepted in v1.5. Admin layouts stay fluid from v1: no fixed widths and no hover-only actions.
+2. **Mobile-first.** The admin is designed to write on. The admin is accepted on a desktop browser and on a phone. Admin layouts stay fluid: no fixed widths and no hover-only actions.
 3. **Content first.** No effect delays first paint or disrupts reading.
 4. **Low maintenance cost.** Fewer features over heavier process.
 5. **Reachable from mainland China.** See 6.1.
@@ -48,15 +48,7 @@ Shipped. Scope and requirements: [shipped-requirements.md](shipped-requirements.
 
 ### 2.2 v1.5
 
-Owner publishing only. Approved by the owner on 2026-12-27. Milestones: `ROADMAP.md`.
-
-1. **Two sites**: the homepage gets its own privacy notice, and the personal site stops naming the owner, linking to the homepage, and being indexed (FR-SITE-01 to FR-SITE-03). The homepage keeps `Writing` for now (FR-SITE-05).
-2. **Homepage sharing and launch leftovers**: homepage share metadata (FR-HOME-12), a temporary site icon (FR-HOME-10), add to home screen (FR-ADMIN-15), and the follow-ups of the v1 validation (#131, `ROADMAP.md`).
-3. **Phone admin**: the admin on a phone (FR-ADMIN-31), fast Moments (FR-MOMENT-05), writing a whole post (FR-ADMIN-32, FR-ADMIN-09), and keeping unsent text (FR-ADMIN-10).
-
-The homepage keeps its `Placeholder` blocks (FR-HOME-11). Everything else once planned for v1.5 is in section 2.7.
-
-The owner shares no personal link before the personal site has its own domain (FR-SITE-04).
+Shipped. Scope and requirements: [shipped-requirements.md](shipped-requirements.md). Everything else once planned for v1.5 is in section 2.7.
 
 ### 2.3 v2
 
@@ -169,9 +161,7 @@ Serves a 30-second judgement: dense, clearly ranked, no background animation, no
 |---|---|---|---|
 | FR-HOME-08 | Homepage content editable in admin | Later | Hardcoded in v1 |
 | FR-HOME-09 | Locale navigation | v2 | Explicit navigation between available locale paths; see ADR-0007 |
-| FR-HOME-10 | Temporary site icon | v1.5 | `/favicon.ico` no longer returns 404; browser-tab and home-screen sizes exist. The icon is visibly temporary. Replacing it changes image files only |
 | FR-HOME-11 | Final homepage copy and site icon | v3 | The owner writes Profile, Experience, Selected Projects, and Skills once, in final form, after the business features are complete (#130). Until then the `Placeholder` blocks and the temporary icon stay; no interim copy is published |
-| FR-HOME-12 | Homepage share metadata | v1.5 | A shared link to the homepage shows a title, a description, and an image. The image is a site default |
 
 **Placeholder rule, v0.21.** The build phase prioritises the site over its copy. Undecided content renders one visibly labelled `Placeholder` block. It never renders invented, sample, or lorem-ipsum copy. A placeholder must be identifiable at a glance and by searching for `Placeholder`. This rule replaces the earlier rule that empty sections stay unpublished.
 
@@ -197,7 +187,6 @@ Section order, headings, navigation labels, and typography: `shipped-requirement
 |---|---|---|---|
 | FR-MOMENT-03 | Light Markdown | Later | Bold, link, line break only |
 | FR-MOMENT-04 | Optional place and mood | Later | Plain-text place label. When an attached image has GPS coordinates, suggest a place name; the owner edits it, for example to "Mount Vesuvius", before publishing. Only the label is public, never coordinates. The reverse-geocoding service needs an ADR |
-| FR-MOMENT-05 | Fast publishing from a phone | v1.5 | 5 interactions or fewer from the open admin to a posted moment with one photo, taken with the camera or picked from the library. Below 768px the overview opens with the moment composer, and on touch devices a camera button opens the camera directly |
 | FR-MOMENT-06 | Infinite scroll | Later | |
 | FR-MOMENT-07 | Comments | v2.5 | |
 
@@ -257,29 +246,23 @@ Sources: TMDB (films), Google Books or Open Library (books), IGDB (games, needs 
 
 ### 4.7 Admin (FR-ADMIN)
 
-v1 accepted every screen on a desktop browser. v1.5 accepts them on a phone; see Issue #50.
+A new screen is accepted on a desktop browser and on a phone, as the shipped ones are.
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-ADMIN-09 | Mobile rich-text toolbar | v1.5 | One-tap heading, bold, link, list, image, and code-block controls, in one row directly above the on-screen keyboard. The row scrolls sideways and rests at the bottom of the screen without a keyboard. A code block starts as plain text; its own header sets the language. Touch devices only: with a mouse the toolbar stays at the top of the editor |
-| FR-ADMIN-10 | Offline tolerance | v1.5 | Text typed in a post or a moment is also kept on the device. It survives a lost connection, a switch to another app, and a closed tab, and is saved after reconnect. When the server holds a newer version, the owner chooses which one to keep. The local copy is removed once it is saved. A moment and a published post are not sent automatically, because that publishes them. See ADR-0045. Opening the admin offline is deferred (2.7) |
 | FR-ADMIN-12 | Item entry with cover fetch | v2 | |
 | FR-ADMIN-13 | Batch photo upload with EXIF extraction | v2.5 | |
 | FR-ADMIN-14 | Comment and whisper moderation | v2.5 | |
-| FR-ADMIN-15 | Installable as a PWA | v1.5 | Add to home screen, with the icon from FR-HOME-10. The entry opens `/login`, which sends a signed-in owner on to the admin, because `/admin` answers 404 without a session. No other page offers it. No offline mode |
-| FR-ADMIN-31 | Admin on a phone | v1.5 | Navigation, post list, media library, Moments, settings, and the publish dialog work one-handed at 375px, without horizontal page scroll and with 44×44px touch targets. Below 768px the navigation is a tab bar at the bottom, hidden while a post is edited or previewed, and `View on site` moves to the row menu. Completes FR-ADMIN-02 |
-| FR-ADMIN-32 | Write a whole post on a phone | v1.5 | The owner opens a blank draft, writes a long post, adds images from the library or the camera, and publishes, without a desktop. On a touch device the editor header stays at the top while the keyboard is closed, so Publish is always in reach. The line being typed stays visible above the on-screen keyboard. Editing a published post works the same way. Verified on a real iPhone (Safari) and a real Android phone (Chrome). Completes FR-ADMIN-03 and FR-ADMIN-05 |
 | FR-ADMIN-33 | Scheduled publishing | Later | Split from FR-ADMIN-07 |
 
 ### 4.8 Two sites (FR-SITE)
 
-The professional page and the personal site are independent. See 3.2 and ADR-0044.
+The professional page and the personal site are independent. See 3.2 and ADR-0044. FR-SITE-01 to FR-SITE-03 are shipped.
+
+The owner shares no personal link before the personal site has its own domain (FR-SITE-04).
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-SITE-01 | Homepage has its own privacy notice | v1.5 | The homepage privacy link opens a notice that belongs to the professional page and does not lead to the personal site |
-| FR-SITE-02 | Personal site shows no owner identity | v1.5 | No personal page contains the owner's name, email, or professional profile links in its text, title, or metadata, and none links to the homepage. This covers the header, the footer, the privacy notice, and the error and not-found pages. The site shows its own name, set in one place. Links between personal pages are relative |
-| FR-SITE-03 | Personal site is not indexed | v1.5 | Every personal page and every image under `/media` tells search engines not to index it, until FR-SITE-04 ships. A new page is not indexed unless it opts in. The professional page and its privacy notice stay indexable |
 | FR-SITE-04 | Personal site on its own domain | Later | Personal pages, the admin, sign-in, the media source, and the mail sender use the new domain. The hidden entrance opens it. Old personal addresses on `fangmingluan.com` return not found, without a redirect. The owner signs in and adds the admin to the home screen once more |
 | FR-SITE-05 | Homepage without `Writing` | Later | The `Writing` section, its navigation label, and the recent posts are gone; this ends FR-HOME-06. The hidden entrance (3.3) is then the only link to the personal site |
 
