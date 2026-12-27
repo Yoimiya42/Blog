@@ -44,7 +44,7 @@ Expect `deletion`, `pull_request`, `required_status_checks`, and `non_fast_forwa
 
 ## Dependency updates
 
-Dependabot opens grouped pull requests once a month: editor, runtime, tooling, and GitHub Actions (`.github/dependabot.yml`). Minor and patch versions only. Major versions and `vinext` are planned work with their own Issue (#122).
+Dependabot opens grouped pull requests once a month: editor, runtime, tooling, and GitHub Actions (`.github/dependabot.yml`). For npm, minor and patch versions only: major versions and `vinext` are planned work with their own Issue (#122). Workflows name a major tag of each Action, so an Actions update is always a major version; read its release notes before merging.
 
 - Merge one when `check` passes. An update that reaches the Worker also needs a look at its Preview.
 - These pull requests need no Issue and keep their generated title and branch name.

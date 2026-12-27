@@ -1,5 +1,5 @@
 # Monthly version updates in a few grouped pull requests. Every one runs the
-# same `check` as any other change. Major versions are planned by hand.
+# same `check` as any other change. Major npm versions are planned by hand.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -30,6 +30,8 @@ updates:
       - dependency-name: vinext
       - dependency-name: "@vinext/cloudflare"
 
+  # Workflows name a major tag such as `v4`, which already follows its minor
+  # versions. Every update here is therefore a major version, on purpose.
   - package-ecosystem: github-actions
     directory: /
     schedule:
