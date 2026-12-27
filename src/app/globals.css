@@ -379,6 +379,20 @@
   overscroll-behavior: contain;
 }
 
+/*
+ * The editor header stays at the top while the keyboard is closed, so Publish
+ * is in reach at the end of a long post. While typing it gives up its room.
+ */
+:root[data-keyboard-layout] [data-glass="bar"] {
+  background-color: var(--muted);
+}
+
+:root[data-keyboard-layout]:not([data-keyboard-open]) [data-glass="bar"] {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
 /* The admin header scrolls away: the keyboard leaves too little room. */
 :root[data-keyboard-layout] [data-focus-hide] {
   position: static;

@@ -69,6 +69,7 @@ export function caretScroll(
 }
 
 const LAYOUT_ATTRIBUTE = "data-keyboard-layout";
+const OPEN_ATTRIBUTE = "data-keyboard-open";
 const SCROLL_BOX = `:root[${LAYOUT_ATTRIBUTE}] [data-admin-canvas]`;
 
 /**
@@ -109,6 +110,7 @@ export function attachKeyboardDock(
   function place(visible: VisualViewport) {
     const layoutHeight = Math.max(window.innerHeight, page.clientHeight);
     const open = keyboardTop(layoutHeight, visible) !== null;
+    page.toggleAttribute(OPEN_ATTRIBUTE, open);
     if (open) {
       page.style.setProperty("--visible-top", `${visible.offsetTop}px`);
       page.style.setProperty("--visible-height", `${visible.height}px`);
@@ -142,6 +144,7 @@ export function attachKeyboardDock(
     viewport.removeEventListener("scroll", schedule);
     panel.disconnect();
     page.removeAttribute(LAYOUT_ATTRIBUTE);
+    page.removeAttribute(OPEN_ATTRIBUTE);
     for (const name of ["--visible-top", "--visible-height", "--dock-height"]) {
       page.style.removeProperty(name);
     }
