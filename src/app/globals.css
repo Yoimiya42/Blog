@@ -344,16 +344,44 @@
   --admin-head: 3.5rem;
 }
 
-:root[data-focus-mode] {
-  --admin-head: 0rem;
+/* Not on a phone, where the toggle has no room and nothing to gain. */
+@media (min-width: 40rem) {
+  :root[data-focus-mode] {
+    --admin-head: 0rem;
+  }
+
+  :root[data-focus-mode] [data-focus-hide] {
+    display: none;
+  }
+
+  :root[data-focus-mode] [data-focus-layout] {
+    max-width: none;
+  }
 }
 
-:root[data-focus-mode] [data-focus-hide] {
-  display: none;
+/*
+ * Editor on a touch device (FR-ADMIN-09). The page stands still and the admin
+ * canvas scrolls inside the visible area, above the docked toolbar. The editor
+ * sets the attribute and the variables; see `keyboard-dock.ts`. The canvas
+ * must not get a transform: the fixed backdrop inside it covers the screen.
+ */
+:root[data-keyboard-layout] {
+  overflow: hidden;
 }
 
-:root[data-focus-mode] [data-focus-layout] {
-  max-width: none;
+:root[data-keyboard-layout] [data-admin-canvas] {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--visible-top, 0px);
+  height: calc(var(--visible-height, 100dvh) - var(--dock-height, 0px));
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The admin header scrolls away: the keyboard leaves too little room. */
+:root[data-keyboard-layout] [data-focus-hide] {
+  position: static;
 }
 
 /*

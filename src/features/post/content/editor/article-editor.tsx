@@ -8,6 +8,7 @@ import { ARTICLE_PROSE_CLASS } from "../prose";
 import type { ArticleDocument } from "../types";
 import { createArticleEditorExtensions } from "./extensions";
 import { ImagePanel, type ImageUploadStatus } from "./image-panel";
+import { scrollCaretIntoView } from "./keyboard-dock";
 import { normalizeEditorDocument } from "./normalize";
 import { EditorToolbar } from "./toolbar";
 import {
@@ -125,6 +126,7 @@ export default function ArticleEditor({
         "aria-multiline": "true",
         "aria-labelledby": labelledBy,
       },
+      handleScrollToSelection: scrollCaretIntoView,
       // The schema accepts only stored media, so a pasted or dropped image is
       // uploaded first and inserted as a media reference.
       handlePaste: (_view, event) => {

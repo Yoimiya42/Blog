@@ -234,7 +234,8 @@ function AltTextField({
       </p>
       <input
         aria-label="Alt text"
-        className="mt-2 h-9 w-full rounded-control border border-border bg-background px-3 text-sm outline-none placeholder:text-faint focus:border-ring"
+        // 16px on a phone: iOS zooms the page when a smaller field takes focus.
+        className="mt-2 h-9 w-full rounded-control border border-border bg-background px-3 text-base outline-none placeholder:text-faint focus:border-ring md:text-sm"
         maxLength={500}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {

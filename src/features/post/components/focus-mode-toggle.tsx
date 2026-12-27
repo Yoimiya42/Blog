@@ -78,7 +78,7 @@ export function FocusModeToggle() {
           <Button
             aria-label={label}
             aria-pressed={on}
-            className="text-muted-foreground"
+            className="text-muted-foreground max-sm:hidden"
             onClick={toggle}
             size="icon"
             type="button"

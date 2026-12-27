@@ -61,6 +61,17 @@ describe("task list (FR-ADMIN-25)", () => {
     });
   });
 
+  it("marks editor items for the shared prose styles", () => {
+    editor = new Editor({ extensions: articleEditorExtensions });
+    editor.commands.setContent(validArticleFixtures.taskList);
+    const items = [...editor.view.dom.querySelectorAll("ul > li")];
+
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.getAttribute("data-type")).toBe("taskItem");
+    }
+  });
+
   it("toggles a paragraph into a task list and back", () => {
     editor = new Editor({
       extensions: articleEditorExtensions,

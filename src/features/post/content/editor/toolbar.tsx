@@ -15,7 +15,8 @@ import {
   TextQuote,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import {
   Tooltip,
@@ -30,6 +31,7 @@ import {
 
 import type { HeadingLevel } from "../types";
 import { CodeLanguageMenuContent } from "./code-language-menu";
+import { attachKeyboardDock, useTouchInput } from "./keyboard-dock";
 import { LINK_PROMPT, type LinkPromptMeta } from "./link";
 import {
   LinkPopover,
@@ -49,7 +51,7 @@ const HEADING_ICONS: Record<HeadingLevel, LucideIcon> = {
 // 44px targets: the same controls must work with touch, and no action may
 // depend on hover.
 const BUTTON_CLASS =
-  "flex size-11 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:text-faint disabled:hover:bg-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground [&_svg]:size-[18px]";
+  "flex size-11 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:text-faint disabled:hover:bg-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground [&_svg]:size-[18px]";
 
 /**
  * A press on a toolbar control must not move focus out of the editor: the
@@ -123,6 +125,7 @@ export function EditorToolbar({
   /** Omitted when uploads are unavailable; the image control is hidden. */
   image?: ToolbarImageControl;
 }) {
+  const docked = useTouchInput();
   const linkPair = useLinkPair(editor);
   const openLinkPair = linkPair.open;
 
@@ -179,135 +182,204 @@ export function EditorToolbar({
     }),
   });
 
-  return (
-    // Sticks under the admin header so formatting stays in reach while writing.
-    <TooltipProvider>
-      <div
-        className="sticky top-(--admin-head) z-10 -mx-1 mb-4 border-b border-border bg-background/95 px-1 py-1 backdrop-blur"
-        data-glass="inset"
+  const controls = (
+    <>
+      {HEADING_LEVELS.map((level) => {
+        const Icon = HEADING_ICONS[level];
+        return (
+          <ToolbarButton
+            key={level}
+            label={`Heading ${level}`}
+            onPress={() =>
+              editor.chain().focus().toggleHeading({ level }).run()
+            }
+            pressed={state.headingLevel === level}
+          >
+            <Icon />
+          </ToolbarButton>
+        );
+      })}
+      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-foreground/5" />
+      <ToolbarButton
+        disabled={!state.canBold}
+        label="Bold"
+        onPress={() => editor.chain().focus().toggleBold().run()}
+        pressed={state.bold}
       >
-        <div
-          aria-label="Formatting"
-          className="flex flex-wrap items-center gap-0.5"
-          role="toolbar"
+        <Bold />
+      </ToolbarButton>
+      <ToolbarButton
+        disabled={!state.canLink}
+        label="Link"
+        onPress={() => openLinkPair(readLinkTarget(editor))}
+        pressed={state.link}
+        shortcut="Ctrl K"
+      >
+        <Link2 />
+      </ToolbarButton>
+      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-foreground/5" />
+      <ToolbarButton
+        label="Bulleted list"
+        onPress={() => editor.chain().focus().toggleBulletList().run()}
+        pressed={state.bulletList}
+      >
+        <List />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Numbered list"
+        onPress={() => editor.chain().focus().toggleOrderedList().run()}
+        pressed={state.orderedList}
+      >
+        <ListOrdered />
+      </ToolbarButton>
+      <ToolbarButton
+        disabled={!state.canTaskList}
+        label="Task list"
+        onPress={() => editor.chain().focus().toggleTaskList().run()}
+        pressed={state.taskList}
+      >
+        <ListTodo />
+      </ToolbarButton>
+      {/* Blocks set apart from prose: quote, code, image. */}
+      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-foreground/5" />
+      <ToolbarButton
+        disabled={!state.canQuote}
+        label="Quote"
+        onPress={() => editor.chain().focus().toggleBlockquote().run()}
+        pressed={state.blockquote}
+        shortcut="Ctrl Shift B"
+      >
+        <TextQuote />
+      </ToolbarButton>
+      {state.codeBlock ? (
+        // Inside a code block the control turns it back into a paragraph.
+        <ToolbarButton
+          label="Code block"
+          onPress={() => editor.chain().focus().toggleCodeBlock().run()}
+          pressed
         >
-          {HEADING_LEVELS.map((level) => {
-            const Icon = HEADING_ICONS[level];
-            return (
-              <ToolbarButton
-                key={level}
-                label={`Heading ${level}`}
-                onPress={() =>
-                  editor.chain().focus().toggleHeading({ level }).run()
-                }
-                pressed={state.headingLevel === level}
-              >
-                <Icon />
-              </ToolbarButton>
-            );
-          })}
-          <span aria-hidden className="mx-1 h-5 w-px bg-foreground/5" />
-          <ToolbarButton
-            disabled={!state.canBold}
-            label="Bold"
-            onPress={() => editor.chain().focus().toggleBold().run()}
-            pressed={state.bold}
-          >
-            <Bold />
-          </ToolbarButton>
-          <ToolbarButton
-            disabled={!state.canLink}
-            label="Link"
-            onPress={() => openLinkPair(readLinkTarget(editor))}
-            pressed={state.link}
-            shortcut="Ctrl K"
-          >
-            <Link2 />
-          </ToolbarButton>
-          <span aria-hidden className="mx-1 h-5 w-px bg-foreground/5" />
-          <ToolbarButton
-            label="Bulleted list"
-            onPress={() => editor.chain().focus().toggleBulletList().run()}
-            pressed={state.bulletList}
-          >
-            <List />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Numbered list"
-            onPress={() => editor.chain().focus().toggleOrderedList().run()}
-            pressed={state.orderedList}
-          >
-            <ListOrdered />
-          </ToolbarButton>
-          <ToolbarButton
-            disabled={!state.canTaskList}
-            label="Task list"
-            onPress={() => editor.chain().focus().toggleTaskList().run()}
-            pressed={state.taskList}
-          >
-            <ListTodo />
-          </ToolbarButton>
-          {/* Blocks set apart from prose: quote, code, image. */}
-          <span aria-hidden className="mx-1 h-5 w-px bg-foreground/5" />
-          <ToolbarButton
-            disabled={!state.canQuote}
-            label="Quote"
-            onPress={() => editor.chain().focus().toggleBlockquote().run()}
-            pressed={state.blockquote}
-            shortcut="Ctrl Shift B"
-          >
-            <TextQuote />
-          </ToolbarButton>
-          {state.codeBlock ? (
-            // Inside a code block the control turns it back into a paragraph.
-            <ToolbarButton
-              label="Code block"
-              onPress={() => editor.chain().focus().toggleCodeBlock().run()}
-              pressed
-            >
-              <Code />
-            </ToolbarButton>
-          ) : (
-            // Otherwise it asks for the language first, so a new block never
-            // needs a second step to set it.
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      aria-label="Code block"
-                      aria-pressed={false}
-                      className={BUTTON_CLASS}
-                      onMouseDown={keepEditorSelection}
-                      type="button"
-                    >
-                      <Code />
-                    </button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent>Code block</TooltipContent>
-              </Tooltip>
-              <CodeLanguageMenuContent
-                onPick={(language) =>
-                  editor.chain().focus().setCodeBlock({ language }).run()
-                }
-              />
-            </DropdownMenu>
-          )}
-          {image ? (
-            <ToolbarButton
-              label="Insert image"
-              onPress={image.onToggle}
-              pressed={image.open}
-            >
-              <ImagePlus />
-            </ToolbarButton>
-          ) : null}
-        </div>
+          <Code />
+        </ToolbarButton>
+      ) : docked ? (
+        // One tap on a phone: a menu would take focus and close the keyboard.
+        // The block's own header sets the language.
+        <ToolbarButton
+          label="Code block"
+          onPress={() =>
+            editor.chain().focus().setCodeBlock({ language: "plaintext" }).run()
+          }
+          pressed={false}
+        >
+          <Code />
+        </ToolbarButton>
+      ) : (
+        // Otherwise it asks for the language first, so a new block never
+        // needs a second step to set it.
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <button
+                  aria-label="Code block"
+                  aria-pressed={false}
+                  className={BUTTON_CLASS}
+                  onMouseDown={keepEditorSelection}
+                  type="button"
+                >
+                  <Code />
+                </button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>Code block</TooltipContent>
+          </Tooltip>
+          <CodeLanguageMenuContent
+            onPick={(language) =>
+              editor.chain().focus().setCodeBlock({ language }).run()
+            }
+          />
+        </DropdownMenu>
+      )}
+      {image ? (
+        <ToolbarButton
+          label="Insert image"
+          onPress={image.onToggle}
+          pressed={image.open}
+        >
+          <ImagePlus />
+        </ToolbarButton>
+      ) : null}
+    </>
+  );
 
-        {image?.open ? image.panel : null}
-      </div>
+  return (
+    <TooltipProvider>
+      {docked ? (
+        <KeyboardDock editor={editor} panel={image?.open ? image.panel : null}>
+          {controls}
+        </KeyboardDock>
+      ) : (
+        // Sticks under the admin header so formatting stays in reach while
+        // writing.
+        <div
+          className="sticky top-(--admin-head) z-10 -mx-1 mb-4 border-b border-border bg-background/95 px-1 py-1 backdrop-blur"
+          data-glass="inset"
+        >
+          <div
+            aria-label="Formatting"
+            className="flex flex-wrap items-center gap-0.5"
+            role="toolbar"
+          >
+            {controls}
+          </div>
+
+          {image?.open ? image.panel : null}
+        </div>
+      )}
       <LinkPopover editor={editor} pair={linkPair} />
     </TooltipProvider>
+  );
+}
+
+/**
+ * The toolbar on a touch device: one row that scrolls sideways, directly above
+ * the keyboard. It renders in the body, because a frosted panel around the
+ * editor would become the containing block of a fixed element.
+ */
+function KeyboardDock({
+  editor,
+  panel,
+  children,
+}: {
+  editor: Editor;
+  /** The image panel, above the row. */
+  panel: ReactNode;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(
+    () => (ref.current ? attachKeyboardDock(ref.current, editor) : undefined),
+    [editor],
+  );
+
+  return createPortal(
+    <div
+      className="fixed inset-x-0 top-[calc(var(--visible-top,0px)+var(--visible-height,100dvh))] z-20 -translate-y-full border-t border-border bg-background"
+      data-keyboard-dock
+      ref={ref}
+    >
+      {panel ? (
+        <div className="max-h-[calc(var(--visible-height,100dvh)-8rem)] overflow-y-auto overscroll-contain">
+          {panel}
+        </div>
+      ) : null}
+      <div
+        aria-label="Formatting"
+        className="flex touch-pan-x items-center gap-0.5 overflow-x-auto overscroll-x-contain px-2 py-1 [scrollbar-width:none]"
+        role="toolbar"
+      >
+        {children}
+      </div>
+    </div>,
+    document.body,
   );
 }
