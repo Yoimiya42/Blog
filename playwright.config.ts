@@ -24,7 +24,7 @@ export default defineConfig({
     { name: "public", testMatch: "public.spec.ts", use: browser },
     {
       name: "owner",
-      testMatch: "owner.spec.ts",
+      testMatch: ["owner.spec.ts", "early-typing.spec.ts"],
       dependencies: ["sign-in"],
       use: { ...browser, storageState: OWNER_SESSION },
     },
