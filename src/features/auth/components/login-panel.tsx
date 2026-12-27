@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { siteConfig } from "@/config/site";
+import { useEarlyInput } from "@/lib/use-early-input";
 
 import { authClient } from "../auth-client";
 
@@ -116,6 +117,8 @@ function EmailStep({
   onEmailChange,
   pending,
 }: EmailStepProps) {
+  const emailField = useEarlyInput<HTMLInputElement>(onEmailChange);
+
   return (
     <div className="mt-10">
       <p className="text-sm font-medium text-muted-foreground">Admin</p>
@@ -142,6 +145,7 @@ function EmailStep({
           name="email"
           onChange={(event) => onEmailChange(event.target.value)}
           placeholder="you@example.com"
+          ref={emailField}
           required
           type="email"
           value={email}

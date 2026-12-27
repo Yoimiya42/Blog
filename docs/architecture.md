@@ -94,6 +94,7 @@ src/
     auth.ts                   # Better Auth server configuration
     env.ts                    #   Centralised env validation
     local-copy.ts             #   Unsent admin text kept in the browser (ADR-0045)
+    use-early-input.ts        #   For fields that are visible before React takes over
   config/
     content-types.ts          # * Content type registry
     site.ts
@@ -250,7 +251,7 @@ Any failing row is an architectural defect.
 
 **Testing.**
 - Vitest for service-layer logic, utilities, zod schemas, authorisation. UI coverage is not a target.
-- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it, post a moment, and the phone layout. Cap at 10. `npm run test:e2e` serves the built Worker with an empty local database and a throwaway owner; no mail is sent. The sign-in code is recovered from its stored hash.
+- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it, post a moment, type while a page loads, and the phone layout. Cap at 10. `npm run test:e2e` serves the built Worker with an empty local database and a throwaway owner; no mail is sent. The sign-in code is recovered from its stored hash.
 - Database tests run against an isolated D1-compatible test database with a deterministic owner-safe seed path. `tests/helpers/d1.ts` starts an in-memory D1 from `tests/wrangler.test.jsonc` and replays every migration.
 - v1 covers authorisation and validation only. v1.5 adds key business logic and E2E smoke. Coverage percentage is not a goal.
 
