@@ -42,6 +42,7 @@ Thumbs.db
 
 # testing
 coverage/
+test-results/
 .vinext/
 .wrangler/
 

@@ -1,0 +1,85 @@
+import { expect, test } from "@playwright/test";
+
+import { waitForReact } from "./hydration";
+
+test("the owner publishes a post and a visitor reads it", async ({
+  page,
+  browser,
+}, testInfo) => {
+  // A retry meets the database of the failed attempt, and a slug is unique.
+  const title = `Smoke test post ${testInfo.retry}`;
+  const slug = `smoke-test-post-${testInfo.retry}`;
+
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "New post" }).click();
+  const body = page.getByRole("textbox", { name: "Content" });
+  await expect(body).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Title" }).fill(title);
+  await body.click();
+  await page.keyboard.type("Written by the smoke test.");
+
+  await page.getByRole("button", { name: "Publish post" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Engineering").click();
+  await dialog.getByText("English").click();
+  await dialog.getByRole("textbox", { name: "Slug" }).fill(slug);
+  await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+  // Publishing ends in the preview.
+  await page.waitForURL(/\/preview/);
+
+  const visitor = await browser.newContext({ storageState: undefined });
+  const reader = await visitor.newPage();
+  await reader.goto("/blog");
+  await reader.getByRole("link", { name: title }).click();
+  await expect(reader).toHaveURL(new RegExp(`/blog/${slug}$`));
+  await expect(reader.getByText("Written by the smoke test.")).toBeVisible();
+  // Personal pages stay out of search (FR-SITE-03).
+  await expect(reader.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await visitor.close();
+});
+
+test("the owner posts a moment", async ({ page }, testInfo) => {
+  const text = `Smoke test moment ${testInfo.retry}`;
+
+  await page.goto("/admin/moments");
+  const field = page.getByRole("textbox", { name: "Moment" });
+  await waitForReact(field);
+  await field.fill(text);
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByText("Moment posted.").first()).toBeVisible();
+
+  await page.goto("/moments");
+  await expect(page.getByText(text).first()).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+  test.use({
+    viewport: { width: 375, height: 667 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("the admin and the editor fit the screen", async ({ page }) => {
+    await page.goto("/admin");
+    const tabs = page.getByRole("navigation", { name: "Admin" });
+    await tabs.getByRole("link", { name: "Posts" }).tap();
+    await expect(page.getByRole("heading", { name: "Posts" })).toBeVisible();
+
+    await page.getByRole("link", { name: "New post" }).tap();
+    await expect(page.getByRole("textbox", { name: "Content" })).toBeVisible();
+    // The toolbar sits at the bottom (FR-ADMIN-09).
+    const toolbar = page.getByRole("toolbar", { name: "Formatting" });
+    await expect(toolbar).toBeInViewport();
+    const box = await toolbar.boundingBox();
+    expect(box!.y + box!.height).toBeGreaterThan(660);
+
+    const width = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(width).toBe(375);
+  });
+});
