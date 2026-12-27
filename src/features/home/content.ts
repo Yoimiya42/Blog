@@ -30,3 +30,12 @@ export const homeContent: HomeContent = {
   skills: [],
   placeholders: ["profile", "experience", "projects", "skills"],
 };
+
+/**
+ * What a shared homepage link shows (FR-HOME-12). The image holds the name,
+ * tagline, and location: run `npm run share-image` after changing them.
+ */
+export const homeShare = {
+  origin: "https://fangmingluan.com",
+  image: { path: "/share/home.png", width: 1200, height: 630 },
+} as const;

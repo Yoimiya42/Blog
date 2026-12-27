@@ -117,6 +117,7 @@ The six `*` entries are the project's only extension points.
 - Motion is progressive enhancement, respects `prefers-reduced-motion`, and never delays readable content.
 - Do not select a motion dependency until the personal visual direction is approved. Host routing is decided when the personal site gets its own domain (ADR-0044).
 - Personal routes and shells take their name from `src/config/site.ts` and never import `@/features/home`, which names the owner. `src/app/layout.tsx` blocks indexing for every page; the homepage and its privacy notice opt in. `tests/unit/site-separation.test.ts` enforces both.
+- Share metadata belongs to `src/app/(site)/page.tsx` only. A layout or an `opengraph-image` file would pass it on to personal pages. The image is `public/share/home.png`, rendered from the homepage content by `npm run share-image`.
 
 This boundary allows visual redesigns to remain inside layouts, public components, styles, and motion adapters. It does not promise zero presentation-layer changes.
 

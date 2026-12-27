@@ -1,15 +1,39 @@
 import type { Metadata } from "next";
 
-import { HomePage, homeContent, type HomePostSummary } from "@/features/home";
+import {
+  HomePage,
+  homeContent,
+  homeShare,
+  type HomePostSummary,
+} from "@/features/home";
 import { getPublicPostService, toCalendarDate } from "@/features/post";
 
 const RECENT_POST_COUNT = 3;
 
+const { image } = homeShare;
+
 // The root layout carries the personal site's name and blocks indexing.
+// Share metadata stays on this page: a layout or an `opengraph-image` file
+// would pass it on to the personal pages below (FR-SITE-02).
 export const metadata: Metadata = {
   title: homeContent.identity?.name,
   description: homeContent.identity?.tagline,
   robots: { index: true, follow: true },
+  metadataBase: new URL(homeShare.origin),
+  openGraph: {
+    type: "website",
+    url: "/",
+    title: homeContent.identity?.name,
+    description: homeContent.identity?.tagline,
+    images: [
+      {
+        url: image.path,
+        width: image.width,
+        height: image.height,
+        alt: homeContent.identity?.name,
+      },
+    ],
+  },
 };
 
 // Posts come from D1 on every request. Without this the build would prerender
