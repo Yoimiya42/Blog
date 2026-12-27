@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/tooltip";
 import {
   createLocalCopyKeeper,
+  isActionRedirect,
   isNetworkError,
   NOT_SENT,
   readLocalCopy,
@@ -102,7 +103,8 @@ function isMomentCopy(value: unknown): value is MomentCopy {
 
 function sameMoment(a: MomentCopy, b: MomentCopy): boolean {
   return (
-    a.body === b.body &&
+    // The server stores the text trimmed.
+    a.body.trim() === b.body.trim() &&
     a.images.map((image) => image.id).join() ===
       b.images.map((image) => image.id).join()
   );
@@ -126,11 +128,19 @@ export function MomentComposer({
   const action = moment
     ? updateMomentAction.bind(null, moment.id)
     : createMomentAction;
+  const copyKey = `moment:${moment?.id ?? "new"}`;
+  const [copy] = useState(() => createLocalCopyKeeper<MomentCopy>(copyKey));
   const [state, formAction, pending] = useActionState(
     async (previous: MomentFormState, formData: FormData) => {
       try {
-        return await action(previous, formData);
+        const next = (await action(previous, formData)) as
+          MomentFormState | undefined;
+        // An edit redirects: without a state, or by rejecting.
+        if (next) return next;
+        copy.clear();
+        return previous;
       } catch (error) {
+        if (isActionRedirect(error)) copy.clear();
         // Rethrown, a lost connection would replace the page with an error.
         if (!isNetworkError(error)) throw error;
         return { ...previous, fieldErrors: {}, formError: NOT_SENT };
@@ -147,13 +157,11 @@ export function MomentComposer({
   const form = useRef<HTMLFormElement>(null);
   const posted = useRef(state.posted);
 
-  const copyKey = `moment:${moment?.id ?? "new"}`;
   const version = moment?.version ?? "";
   const [stored] = useState<MomentCopy>(() => ({
     body: moment?.body ?? "",
     images: moment?.images ?? [],
   }));
-  const [copy] = useState(() => createLocalCopyKeeper<MomentCopy>(copyKey));
   const [choice, setChoice] = useState<LocalCopy<MomentCopy> | null>(null);
   const kept = useRef({ body, slots });
 

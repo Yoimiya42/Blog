@@ -99,3 +99,17 @@ export const NOT_SENT = "Not sent. Your text is kept on this device.";
 export function isNetworkError(error: unknown): boolean {
   return error instanceof TypeError;
 }
+
+/**
+ * A server action that ends in `redirect()` rejects in the browser with this
+ * digest. The action itself succeeded, so the text it carried is stored.
+ */
+export function isActionRedirect(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof error.digest === "string" &&
+    error.digest.startsWith("NEXT_REDIRECT;")
+  );
+}

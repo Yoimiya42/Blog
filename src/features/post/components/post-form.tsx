@@ -15,7 +15,7 @@ import {
 import { LocalCopyDialog } from "@/components/layout/local-copy-dialog";
 import { Button } from "@/components/ui/button";
 import { showFlash, toast } from "@/components/ui/toast";
-import { isNetworkError, NOT_SENT } from "@/lib/local-copy";
+import { isActionRedirect, isNetworkError, NOT_SENT } from "@/lib/local-copy";
 import { cn } from "@/lib/utils";
 // Type only: the category index also exports server modules.
 import type { Category } from "@/features/category";
@@ -414,6 +414,13 @@ export function PostForm({
             next = (await savePostAction(postId, previous, formData)) as
               PostFormState | undefined;
           } catch (error) {
+            if (isActionRedirect(error)) {
+              autosave.markSaved(
+                autosave.currentVersion(),
+                typeof content === "string" ? content : undefined,
+                typeof title === "string" ? title : undefined,
+              );
+            }
             // Rethrown, a lost connection would replace the editor with the
             // error page. React resets the title to the returned value.
             if (!isNetworkError(error)) throw error;
@@ -545,7 +552,7 @@ export function PostForm({
     if (!found) return;
 
     if (
-      found.title === initialValues.title &&
+      found.title.trim() === initialValues.title.trim() &&
       JSON.stringify(found.document) === JSON.stringify(initialDocument)
     ) {
       // The save arrived, only its answer was lost.

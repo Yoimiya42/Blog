@@ -6,7 +6,7 @@ import {
   readPostCopy,
   removePostCopy,
 } from "@/features/post/components/post-local-copy";
-import { isNetworkError } from "@/lib/local-copy";
+import { isActionRedirect, isNetworkError } from "@/lib/local-copy";
 
 const document_ = (text: string) =>
   JSON.stringify({
@@ -79,6 +79,15 @@ describe("copy of an unsent post (FR-ADMIN-10)", () => {
     keeper.keep("100", document_("one"), "Title");
 
     expect(() => vi.runAllTimers()).not.toThrow();
+  });
+
+  it("recognises an action that succeeded and redirects", () => {
+    const redirect = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;push;/admin/moments;307;",
+    });
+    expect(isActionRedirect(redirect)).toBe(true);
+    expect(isNetworkError(redirect)).toBe(false);
+    expect(isActionRedirect(new TypeError("Failed to fetch"))).toBe(false);
   });
 
   it("tells a lost connection from a server error", () => {

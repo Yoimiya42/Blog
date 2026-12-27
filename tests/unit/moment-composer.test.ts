@@ -9,7 +9,10 @@ vi.mock("@/features/moment/server/moment.actions", () => ({
 }));
 
 import { MomentComposer } from "@/features/moment/components/moment-composer";
-import { createMomentAction } from "@/features/moment/server/moment.actions";
+import {
+  createMomentAction,
+  updateMomentAction,
+} from "@/features/moment/server/moment.actions";
 
 const upload = { path: "/api/media", altHeader: "x-alt", maxBytes: 1000 };
 
@@ -116,6 +119,14 @@ describe("unsent moment text (FR-ADMIN-10)", () => {
       )!.set!.call(text(), value);
       text().dispatchEvent(new Event("input", { bubbles: true }));
     });
+  const submit = () =>
+    act(async () => {
+      container
+        .querySelector("form")!
+        .dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+    });
   const press = (label: string) =>
     act(async () => {
       [...document.querySelectorAll("button")]
@@ -173,6 +184,23 @@ describe("unsent moment text (FR-ADMIN-10)", () => {
     await render(moment);
     await press("Use this device’s");
     expect(text().value).toBe("Device");
+  });
+
+  it("is gone after an edit is saved, and kept when it is not", async () => {
+    vi.mocked(updateMomentAction).mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+    await render(moment);
+    await type("Edited ");
+    await act(async () => window.dispatchEvent(new Event("pagehide")));
+    await submit();
+    expect(localStorage.getItem("unsaved:moment:m1")).not.toBeNull();
+
+    vi.mocked(updateMomentAction).mockResolvedValueOnce(
+      undefined as unknown as Awaited<ReturnType<typeof updateMomentAction>>,
+    );
+    await submit();
+    expect(localStorage.getItem("unsaved:moment:m1")).toBeNull();
   });
 
   it("drops a copy the server already has", async () => {
