@@ -24,6 +24,12 @@ Dashboard-only settings for zone `fangmingluan.com`. None of them is in version 
 
 The `www` record must exist and be proxied before the rule deploys. Without the rule, `www` returns 522.
 
+## TLS and hosts
+
+- **SSL/TLS > Edge Certificates > Minimum TLS Version**: 1.2.
+- **SSL/TLS > Edge Certificates > HSTS**: off until the certificate renews (#143). Then `max-age` one month, without `includeSubDomains` or preload.
+- The production `workers.dev` route is off and Preview URLs are on. `workers_dev` and `preview_urls` in `wrangler.jsonc` set both on each deploy.
+
 ## Verification
 
 ```bash
@@ -42,6 +48,11 @@ Verified on 2026-11-14:
 - `http://fangmingluan.com/` returned 301 to HTTPS. Before Always Use HTTPS it returned 200 over plain HTTP.
 - `http://www.fangmingluan.com/` reached `https://fangmingluan.com/` in two redirects.
 - `www` and `life` lookups matched the table above. `_dmarc` was published as `p=none`, then tightened to `p=quarantine` after Gmail reported DMARC `PASS`.
+
+Verified on 2026-12-27:
+
+- TLS 1.0 and 1.1 handshakes with `fangmingluan.com` succeeded before the change and fail after it. TLS 1.2 and 1.3 succeed.
+- `https://personal-site.yoimiyacyy.workers.dev` no longer serves the site.
 
 Mail delivery, verified on 2026-11-14 after `main` commit `7f19d86` deployed:
 

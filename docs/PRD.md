@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.67 · 2026-12-27 · Draft
+> v0.68 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -379,7 +379,7 @@ Gallery growth will exceed the R2 free tier; overage is ~$0.015/GB/month.
 | Email | Resend | Current managed service | Confirmed | v1 requires verified code delivery to the owner mailbox. The release that opens login to visitors requires successful code delivery to QQ Mail and 163 Mail; see ADR-0016 |
 | Hosting | Cloudflare Workers | Current managed service | Confirmed | Use Workers for production and Worker Previews for branches; see ADR-0009 and ADR-0015 |
 | Next.js runtime adapter | vinext; OpenNext fallback | Current compatible | Confirmed | vinext passed Issue #29 compatibility, preview, and rollback checks; use OpenNext only for a documented blocker |
-| Analytics | None in v1 | — | Confirmed | Reconsider cookie-free analytics in v1.5 |
+| Analytics | None in v1 | — | Confirmed | Reconsider in v3 (OQ-13) |
 | Code quality | ESLint, Prettier, Husky, lint-staged | Current compatible | Confirmed | Run local checks before user commits |
 | CI | GitHub Actions | — | Confirmed | Run lint, type checks, tests, and a production build on every PR |
 | Motion | Motion | Current compatible | Provisional | Confirm after OQ-02 defines the visual direction |
@@ -404,5 +404,5 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-10 | Allow fully anonymous whispers | FR-SOCIAL-06 | Before v2.5 |
 | OQ-11 | Interface language of the life list. Proposed: Chinese. The address is settled: `/life` on the personal site (ADR-0044) | Routes, locale paths | Before v2 |
 | OQ-12 | Where visitor ratings and comments on an entry appear, now that entries have no page | FR-LIFE-11, FR-SOCIAL-01, FR-SOCIAL-05 | Before v2.5 |
-| OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, both privacy notices | Before v1.5 M2 closes |
+| OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, both privacy notices | Before v3. Deferred by the owner on 2026-12-27 |
 | OQ-14 | Resolved: the personal privacy notice shows its own contact mailbox, without the owner's name and different from the homepage's. It is set as `contactEmail` in `src/config/site.ts` | FR-SITE-02 | Closed 2026-12-27 |
