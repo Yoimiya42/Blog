@@ -1,3 +1,45 @@
-# Placeholder configuration. Add package ecosystems after their manifests exist.
+# Monthly version updates in a few grouped pull requests. Every one runs the
+# same `check` as any other change. Major npm versions are planned by hand.
 version: 2
-updates: []
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 4
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      # TipTap packages only work together at one version.
+      editor:
+        patterns:
+          - "@tiptap/*"
+      # Code that reaches the Worker or the browser.
+      runtime:
+        dependency-type: production
+        exclude-patterns:
+          - "@tiptap/*"
+      tooling:
+        dependency-type: development
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+      # The framework leaves its beta in a separate change (#122).
+      - dependency-name: vinext
+      - dependency-name: "@vinext/cloudflare"
+
+  # Workflows name a major tag such as `v4`, which already follows its minor
+  # versions. Every update here is therefore a major version, on purpose.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"

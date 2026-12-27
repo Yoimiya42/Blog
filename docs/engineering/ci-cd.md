@@ -42,6 +42,14 @@ gh api repos/Yoimiya42/Blog/rules/branches/main --jq '[.[].type]'
 
 Expect `deletion`, `pull_request`, `required_status_checks`, and `non_fast_forward`. Verified on 2026-11-14.
 
+## Dependency updates
+
+Dependabot opens grouped pull requests once a month: editor, runtime, tooling, and GitHub Actions (`.github/dependabot.yml`). For npm, minor and patch versions only: major versions and `vinext` are planned work with their own Issue (#122). Workflows name a major tag of each Action, so an Actions update is always a major version; read its release notes before merging.
+
+- Merge one when `check` passes. An update that reaches the Worker also needs a look at its Preview.
+- These pull requests need no Issue and keep their generated title and branch name.
+- Close one that fails and is not worth fixing now; Dependabot proposes the next version later.
+
 ## After a merge
 
 Confirm that `main` received a push event and that both checks ran on the merge commit. On 2026-11-13 GitHub returned 502 during a merge: the commit reached `main`, no push event fired, and neither `check` nor Workers Builds ran.
