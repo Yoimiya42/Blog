@@ -1,17 +1,21 @@
 import { expect, test } from "@playwright/test";
 
-const SLUG = "smoke-test-post";
+import { waitForReact } from "./hydration";
 
 test("the owner publishes a post and a visitor reads it", async ({
   page,
   browser,
-}) => {
+}, testInfo) => {
+  // A retry meets the database of the failed attempt, and a slug is unique.
+  const title = `Smoke test post ${testInfo.retry}`;
+  const slug = `smoke-test-post-${testInfo.retry}`;
+
   await page.goto("/admin");
   await page.getByRole("link", { name: "New post" }).click();
   const body = page.getByRole("textbox", { name: "Content" });
   await expect(body).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Title" }).fill("Smoke test post");
+  await page.getByRole("textbox", { name: "Title" }).fill(title);
   await body.click();
   await page.keyboard.type("Written by the smoke test.");
 
@@ -19,7 +23,7 @@ test("the owner publishes a post and a visitor reads it", async ({
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Engineering").click();
   await dialog.getByText("English").click();
-  await dialog.getByRole("textbox", { name: "Slug" }).fill(SLUG);
+  await dialog.getByRole("textbox", { name: "Slug" }).fill(slug);
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   // Publishing ends in the preview.
   await page.waitForURL(/\/preview/);
@@ -27,8 +31,8 @@ test("the owner publishes a post and a visitor reads it", async ({
   const visitor = await browser.newContext({ storageState: undefined });
   const reader = await visitor.newPage();
   await reader.goto("/blog");
-  await reader.getByRole("link", { name: /Smoke test post/ }).click();
-  await expect(reader).toHaveURL(new RegExp(`/blog/${SLUG}$`));
+  await reader.getByRole("link", { name: title }).click();
+  await expect(reader).toHaveURL(new RegExp(`/blog/${slug}$`));
   await expect(reader.getByText("Written by the smoke test.")).toBeVisible();
   // Personal pages stay out of search (FR-SITE-03).
   await expect(reader.locator('meta[name="robots"]')).toHaveAttribute(
@@ -38,14 +42,18 @@ test("the owner publishes a post and a visitor reads it", async ({
   await visitor.close();
 });
 
-test("the owner posts a moment", async ({ page }) => {
+test("the owner posts a moment", async ({ page }, testInfo) => {
+  const text = `Smoke test moment ${testInfo.retry}`;
+
   await page.goto("/admin/moments");
-  await page.getByRole("textbox", { name: "Moment" }).fill("Smoke test moment");
+  const field = page.getByRole("textbox", { name: "Moment" });
+  await waitForReact(field);
+  await field.fill(text);
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByText("Moment posted.").first()).toBeVisible();
 
   await page.goto("/moments");
-  await expect(page.getByText("Smoke test moment")).toBeVisible();
+  await expect(page.getByText(text).first()).toBeVisible();
 });
 
 test.describe("on a phone", () => {
