@@ -60,3 +60,4 @@ Template: `template.md`.
 | [0042](0042-reactive-workers-plan-change.md) | Workers plan change is reactive | Only an exceeded-CPU outcome triggers Paid or cached HTML; #58 leaves the v1 release gates | Accepted | 2026-12-21 |
 | [0043](0043-daily-retention-purge.md) | Daily retention purge | A daily cron deletes rate-limit rows older than a day and expired codes and sessions | Accepted | 2026-12-21 |
 | [0044](0044-separate-professional-and-personal-sites.md) | Separate professional and personal sites | `fangmingluan.com` serves the professional page only; the personal site moves to its own domain; until then it names no owner, does not link to the homepage, and is not indexed | Accepted | 2026-12-27 |
+| [0045](0045-local-copy-of-unsent-text.md) | Local copy of unsent text | Keep unsent admin text in `localStorage` with its base version; restore it, or let the owner choose when the server is newer; never publish it automatically | Accepted | 2026-12-27 |

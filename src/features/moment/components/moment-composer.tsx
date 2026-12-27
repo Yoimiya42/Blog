@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { LocalCopyDialog } from "@/components/layout/local-copy-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import {
@@ -18,6 +19,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  createLocalCopyKeeper,
+  isActionRedirect,
+  isNetworkError,
+  NOT_SENT,
+  readLocalCopy,
+  type LocalCopy,
+} from "@/lib/local-copy";
 
 import { MOMENT_BODY_MAX_LENGTH, MOMENT_MAX_IMAGES } from "../schema";
 import {
@@ -47,7 +56,13 @@ export interface ComposerMoment {
 
 type Slot =
   | { key: number; state: "uploading"; preview: string }
-  | { key: number; state: "ready"; preview: string; mediaId: string };
+  | {
+      key: number;
+      state: "ready";
+      preview: string;
+      mediaId: string;
+      url: string;
+    };
 
 const INITIAL_STATE: MomentFormState = { fieldErrors: {} };
 // The counter appears only near the limit, to keep the composer quiet.
@@ -61,7 +76,38 @@ function toSlots(images: ComposerImage[]): Slot[] {
     state: "ready",
     preview: image.thumbnailUrl,
     mediaId: image.id,
+    url: image.thumbnailUrl,
   }));
+}
+
+/** What stays on this device until it is sent (ADR-0045). */
+interface MomentCopy {
+  body: string;
+  images: ComposerImage[];
+}
+
+function isMomentCopy(value: unknown): value is MomentCopy {
+  if (typeof value !== "object" || value === null) return false;
+  const { body, images } = value as { body?: unknown; images?: unknown };
+
+  return (
+    typeof body === "string" &&
+    Array.isArray(images) &&
+    images.every(
+      (image) =>
+        typeof image?.id === "string" &&
+        typeof image?.thumbnailUrl === "string",
+    )
+  );
+}
+
+function sameMoment(a: MomentCopy, b: MomentCopy): boolean {
+  return (
+    // The server stores the text trimmed.
+    a.body.trim() === b.body.trim() &&
+    a.images.map((image) => image.id).join() ===
+      b.images.map((image) => image.id).join()
+  );
 }
 
 /**
@@ -82,7 +128,26 @@ export function MomentComposer({
   const action = moment
     ? updateMomentAction.bind(null, moment.id)
     : createMomentAction;
-  const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
+  const copyKey = `moment:${moment?.id ?? "new"}`;
+  const [copy] = useState(() => createLocalCopyKeeper<MomentCopy>(copyKey));
+  const [state, formAction, pending] = useActionState(
+    async (previous: MomentFormState, formData: FormData) => {
+      try {
+        const next = (await action(previous, formData)) as
+          MomentFormState | undefined;
+        // An edit redirects: without a state, or by rejecting.
+        if (next) return next;
+        copy.clear();
+        return previous;
+      } catch (error) {
+        if (isActionRedirect(error)) copy.clear();
+        // Rethrown, a lost connection would replace the page with an error.
+        if (!isNetworkError(error)) throw error;
+        return { ...previous, fieldErrors: {}, formError: NOT_SENT };
+      }
+    },
+    INITIAL_STATE,
+  );
   const [body, setBody] = useState(moment?.body ?? "");
   const [slots, setSlots] = useState<Slot[]>(() =>
     toSlots(moment?.images ?? []),
@@ -91,6 +156,57 @@ export function MomentComposer({
   const cameraInput = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const posted = useRef(state.posted);
+
+  const version = moment?.version ?? "";
+  const [stored] = useState<MomentCopy>(() => ({
+    body: moment?.body ?? "",
+    images: moment?.images ?? [],
+  }));
+  const [choice, setChoice] = useState<LocalCopy<MomentCopy> | null>(null);
+  const kept = useRef({ body, slots });
+
+  function restore(found: MomentCopy) {
+    setBody(found.body);
+    setSlots(toSlots(found.images));
+    setChoice(null);
+  }
+
+  useEffect(() => copy.start(), [copy]);
+
+  // Only a change is kept or cleared: the first render must not remove a copy
+  // that is still to be restored.
+  useEffect(() => {
+    if (kept.current.body === body && kept.current.slots === slots) return;
+    kept.current = { body, slots };
+    const current: MomentCopy = {
+      body,
+      images: slots.flatMap((slot) =>
+        slot.state === "ready"
+          ? [{ id: slot.mediaId, thumbnailUrl: slot.url }]
+          : [],
+      ),
+    };
+    if (sameMoment(current, stored)) copy.clear();
+    else copy.keep(version, current);
+  }, [body, copy, slots, stored, version]);
+
+  useEffect(() => {
+    const found = readLocalCopy(copyKey, isMomentCopy);
+    if (!found) return;
+
+    if (sameMoment(found.data, stored)) {
+      // The save arrived, only its answer was lost.
+      copy.clear();
+    } else if (found.version === version) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      restore(found.data);
+      toast("Unsent text restored");
+    } else {
+      setChoice(found);
+    }
+    // Once per opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // A successful post resets the composer for the next moment.
   useEffect(() => {
@@ -137,7 +253,12 @@ export function MomentComposer({
           result.ok
             ? current.map((slot) =>
                 slot.key === key
-                  ? { ...slot, state: "ready", mediaId: result.mediaId }
+                  ? {
+                      ...slot,
+                      state: "ready",
+                      mediaId: result.mediaId,
+                      url: result.url,
+                    }
                   : slot,
               )
             : current.filter((slot) => slot.key !== key),
@@ -172,6 +293,15 @@ export function MomentComposer({
 
   return (
     <TooltipProvider>
+      <LocalCopyDialog
+        device={choice && { at: choice.at, text: choice.data.body }}
+        onUseDevice={() => choice && restore(choice.data)}
+        onUseServer={() => {
+          copy.clear();
+          setChoice(null);
+        }}
+        server={{ at: Number(version), text: stored.body }}
+      />
       <form
         action={formAction}
         className="rounded-card border border-border bg-card p-3 shadow-sm"
@@ -195,6 +325,9 @@ export function MomentComposer({
           onChange={(event) => setBody(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder="What's happening?"
+          // Success clears the field and the copy, so nothing may change
+          // between sending and the answer.
+          readOnly={pending}
           value={body}
         />
 
@@ -219,6 +352,7 @@ export function MomentComposer({
                 <Button
                   aria-label={`Remove image ${at + 1}`}
                   className="absolute top-1 right-1 size-7 rounded-full bg-background/80 after:absolute after:-inset-2 pointer-coarse:size-7"
+                  disabled={pending}
                   onClick={() => removeSlot(slot.key)}
                   size="icon"
                   type="button"
@@ -263,7 +397,7 @@ export function MomentComposer({
           <Button
             aria-label="Take a photo"
             className="hidden size-11 pointer-coarse:inline-flex"
-            disabled={remaining <= 0}
+            disabled={remaining <= 0 || pending}
             onClick={() => cameraInput.current?.click()}
             size="icon"
             type="button"
@@ -276,7 +410,7 @@ export function MomentComposer({
               <Button
                 aria-label="Add images"
                 className="size-11"
-                disabled={remaining <= 0}
+                disabled={remaining <= 0 || pending}
                 onClick={() => fileInput.current?.click()}
                 size="icon"
                 type="button"

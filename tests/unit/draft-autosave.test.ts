@@ -275,3 +275,50 @@ describe("syncVersion", () => {
     expect(await autosave.runExclusive(async (version) => version)).toBe("300");
   });
 });
+
+describe("unsaved text for the copy on this device", () => {
+  it("reports each change until the server has everything", async () => {
+    const onUnsaved = vi.fn();
+    const draft = createDraftAutosave({
+      initialContent: "v0",
+      initialTitle: "Draft",
+      initialVersion: "100",
+      save,
+      onStatus: () => {},
+      onUnsaved,
+    });
+    draft.setEnabled(true);
+
+    draft.change("v1");
+    expect(onUnsaved).toHaveBeenLastCalledWith({
+      version: "100",
+      content: "v1",
+      title: "Draft",
+    });
+
+    save.mockRejectedValueOnce(new TypeError("offline"));
+    await draft.flush();
+    expect(onUnsaved).not.toHaveBeenCalledWith(null);
+
+    save.mockResolvedValueOnce({ ok: true, version: "200" });
+    await draft.flush();
+    expect(onUnsaved).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps the text when the server holds a newer version", async () => {
+    const onUnsaved = vi.fn();
+    const draft = createDraftAutosave({
+      initialContent: "v0",
+      initialVersion: "100",
+      save,
+      onStatus: () => {},
+      onUnsaved,
+    });
+    draft.setEnabled(true);
+    save.mockResolvedValueOnce({ ok: false, reason: "conflict" });
+    draft.change("v1");
+    await draft.flush();
+
+    expect(onUnsaved).not.toHaveBeenCalledWith(null);
+  });
+});

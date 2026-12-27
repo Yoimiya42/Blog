@@ -12,8 +12,10 @@ import {
   type ReactNode,
 } from "react";
 
+import { LocalCopyDialog } from "@/components/layout/local-copy-dialog";
 import { Button } from "@/components/ui/button";
 import { showFlash, toast } from "@/components/ui/toast";
+import { isActionRedirect, isNetworkError, NOT_SENT } from "@/lib/local-copy";
 import { cn } from "@/lib/utils";
 // Type only: the category index also exports server modules.
 import type { Category } from "@/features/category";
@@ -38,6 +40,12 @@ import {
   type EditorBackgroundConfig,
 } from "./editor-background";
 import { PostEditorHeader } from "./post-editor-header";
+import {
+  createPostCopyKeeper,
+  postCopyText,
+  readPostCopy,
+  type PostCopy,
+} from "./post-local-copy";
 import {
   FieldError,
   PublishDialog,
@@ -211,6 +219,10 @@ export function PostForm({
   const [autosaveStatus, setAutosaveStatus] = useState<AutosaveStatus>({
     kind: "idle",
   });
+  // Text the server does not have yet stays on this device (ADR-0045).
+  const [copy] = useState(() =>
+    postId === null ? null : createPostCopyKeeper(postId, initialMediaUrls),
+  );
   // Created once: it owns the version token for the life of the form.
   const [autosave] = useState(() =>
     createDraftAutosave({
@@ -220,6 +232,10 @@ export function PostForm({
       save: (current, content, title) =>
         autosavePostAction(postId ?? "", current, content, title),
       onStatus: setAutosaveStatus,
+      onUnsaved: (unsaved) =>
+        unsaved
+          ? copy?.keep(unsaved.version, unsaved.content, unsaved.title)
+          : copy?.clear(),
     }),
   );
 
@@ -251,8 +267,28 @@ export function PostForm({
       AUTOSAVE_INTERVAL_MS,
     );
 
-    return () => clearInterval(timer);
+    // Back online or back in the app: send what waited, without the interval.
+    const flush = () => {
+      if (document.visibilityState === "visible") void autosave.flush();
+    };
+    window.addEventListener("online", flush);
+    document.addEventListener("visibilitychange", flush);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", flush);
+      document.removeEventListener("visibilitychange", flush);
+    };
   }, [autosave, autosaveEnabled]);
+
+  // The indicator is only a dot on a phone, so the first failure is said once.
+  const warned = useRef(false);
+  useEffect(() => {
+    if (autosaveStatus.kind === "saved") warned.current = false;
+    if (autosaveStatus.kind !== "error" || warned.current) return;
+    warned.current = true;
+    toast(NOT_SENT, "error");
+  }, [autosaveStatus]);
 
   const saveOnBlur = useCallback(() => void autosave.flush(), [autosave]);
 
@@ -371,10 +407,33 @@ export function PostForm({
           if (formData.has("content")) formData.set("content", latestContent);
 
           // A redirecting action may settle without a state; keep the last one.
-          const next = (await savePostAction(postId, previous, formData)) as
-            PostFormState | undefined;
           const content = formData.get("content");
           const title = formData.get("title");
+          let next: PostFormState | undefined;
+          try {
+            next = (await savePostAction(postId, previous, formData)) as
+              PostFormState | undefined;
+          } catch (error) {
+            if (isActionRedirect(error)) {
+              autosave.markSaved(
+                autosave.currentVersion(),
+                typeof content === "string" ? content : undefined,
+                typeof title === "string" ? title : undefined,
+              );
+            }
+            // Rethrown, a lost connection would replace the editor with the
+            // error page. React resets the title to the returned value.
+            if (!isNetworkError(error)) throw error;
+            return {
+              ...previous,
+              values: {
+                ...previous.values,
+                ...(typeof title === "string" ? { title } : {}),
+              },
+              saved: false,
+              formError: NOT_SENT,
+            };
+          }
           // No state means the action redirected, which it does only after
           // a successful write; the fresh render brings the new token.
           const savedVersion =
@@ -458,6 +517,58 @@ export function PostForm({
     checkDirty();
   }, [checkDirty, settings]);
 
+  // Text found on this device when the post opens. A new key remounts the
+  // editor: it reads its document once.
+  const [opened, setOpened] = useState({
+    key: 0,
+    document: initialDocument,
+    mediaUrls: initialMediaUrls,
+  });
+  const [choice, setChoice] = useState<PostCopy | null>(null);
+
+  function restore(found: PostCopy) {
+    const content = JSON.stringify(found.document);
+    copy?.addMediaUrls(found.mediaUrls);
+    setOpened((current) => ({
+      key: current.key + 1,
+      document: found.document,
+      mediaUrls: { ...initialMediaUrls, ...found.mediaUrls },
+    }));
+    if (titleRef.current) {
+      titleRef.current.value = found.title;
+      fitHeight(titleRef.current);
+    }
+    autosave.changeTitle(found.title);
+    setChoice(null);
+    onContentChange(content);
+    void autosave.flush();
+  }
+
+  useEffect(() => copy?.start(), [copy]);
+
+  useEffect(() => {
+    if (postId === null || initialDocument === null) return;
+    const found = readPostCopy(postId);
+    if (!found) return;
+
+    if (
+      found.title.trim() === initialValues.title.trim() &&
+      JSON.stringify(found.document) === JSON.stringify(initialDocument)
+    ) {
+      // The save arrived, only its answer was lost.
+      copy?.clear();
+    } else if (found.version === version) {
+      // Browser storage can only be read after the first render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      restore(found);
+      toast("Unsent text restored");
+    } else {
+      setChoice(found);
+    }
+    // Once per opening: later server renders carry this form's own saves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const saveView = describeSave({
     autosave: autosaveStatus,
     saving: manualSaving || autosaveStatus.kind === "saving",
@@ -522,6 +633,7 @@ export function PostForm({
       >
         <UnsavedChangesGuard
           isDirty={isDirty}
+          onDiscard={() => copy?.clear()}
           save={postId !== null ? saveBeforeLeaving : undefined}
           saveOnLeave={status === "DRAFT"}
         />
@@ -601,12 +713,16 @@ export function PostForm({
           <p className="sr-only" id="post-content-label">
             Content
           </p>
-          {initialDocument ? (
+          {opened.document ? (
             <ArticleEditor
               imageUpload={imageUpload}
-              initialDocument={initialDocument}
+              initialDocument={opened.document}
               deletedMediaIds={deletedMediaIds}
-              initialMediaUrls={initialMediaUrls}
+              initialMediaUrls={opened.mediaUrls}
+              key={opened.key}
+              onMediaUrl={(mediaId, url) =>
+                copy?.addMediaUrls({ [mediaId]: url })
+              }
               labelledBy="post-content-label"
               name="content"
               onBlur={saveOnBlur}
@@ -621,6 +737,26 @@ export function PostForm({
           <FieldError id="post-content-error" message={fieldErrors.content} />
         </div>
       </form>
+
+      {initialDocument ? (
+        <LocalCopyDialog
+          device={
+            choice && {
+              at: choice.at,
+              text: postCopyText(choice.title, choice.document),
+            }
+          }
+          onUseDevice={() => choice && restore(choice)}
+          onUseServer={() => {
+            copy?.clear();
+            setChoice(null);
+          }}
+          server={{
+            at: Number(version),
+            text: postCopyText(initialValues.title, initialDocument),
+          }}
+        />
+      ) : null}
 
       {status !== null ? (
         <PublishDialog
@@ -686,8 +822,8 @@ function describeSave({
   if (autosave.kind === "error") {
     return {
       tone: "bg-destructive",
-      label: "Retrying…",
-      detail: "Autosave failed. Retrying.",
+      label: "On this device",
+      detail: "Not sent yet. Kept on this device; retrying.",
     };
   }
   if (dirty) {

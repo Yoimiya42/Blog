@@ -24,6 +24,13 @@ interface DraftAutosaveOptions {
     title?: string,
   ) => Promise<AutosaveOutcome>;
   onStatus: (status: AutosaveStatus) => void;
+  /**
+   * Text the server does not have, after each change and each save; null when
+   * it has everything. Feeds the copy on this device (ADR-0045).
+   */
+  onUnsaved?: (
+    unsaved: { version: string; content: string; title: string } | null,
+  ) => void;
   now?: () => Date;
 }
 
@@ -39,6 +46,7 @@ export function createDraftAutosave({
   initialVersion,
   save,
   onStatus,
+  onUnsaved = () => {},
   now = () => new Date(),
 }: DraftAutosaveOptions) {
   let content = initialContent;
@@ -49,6 +57,11 @@ export function createDraftAutosave({
   let enabled = false;
   let stopped = false;
   let queue: Promise<unknown> = Promise.resolve();
+
+  function reportUnsaved(): void {
+    const unsaved = content !== savedContent || title !== savedTitle;
+    onUnsaved(unsaved ? { version, content, title } : null);
+  }
 
   function enqueue<T>(task: () => Promise<T>): Promise<T> {
     const run = queue.then(task);
@@ -87,6 +100,7 @@ export function createDraftAutosave({
       version = outcome.version;
       savedContent = attempt;
       savedTitle = attemptTitle;
+      reportUnsaved();
       onStatus({ kind: "saved", at: now() });
     } else if (
       outcome.reason === "conflict" ||
@@ -113,11 +127,13 @@ export function createDraftAutosave({
     /** Records the latest editor document. Does not save. */
     change(next: string): void {
       content = next;
+      reportUnsaved();
     },
 
     /** Records the latest title. Does not save. */
     changeTitle(next: string): void {
       title = next;
+      reportUnsaved();
     },
 
     setEnabled(next: boolean): void {
@@ -155,6 +171,7 @@ export function createDraftAutosave({
       version = nextVersion;
       if (saved !== undefined) savedContent = saved;
       if (savedTitleNow !== undefined) savedTitle = savedTitleNow;
+      reportUnsaved();
     },
 
     /**
