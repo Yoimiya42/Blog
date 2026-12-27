@@ -519,3 +519,70 @@
 .formal button.action--primary {
   background: var(--foreground);
 }
+
+/* ---- privacy notices of both sites (PRD 6.5) ---- */
+
+.formal .notice-main {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 2rem var(--gutter) 0;
+}
+
+@media (min-width: 62.5rem) {
+  .formal .notice-main {
+    padding-top: 3rem;
+  }
+}
+
+.formal .notice {
+  max-width: 44rem;
+}
+
+.formal .notice__updated {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.formal .notice__title {
+  margin-bottom: 2rem;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.formal .notice__body {
+  line-height: 1.7;
+}
+
+.formal .notice__body h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.formal .notice__body p,
+.formal .notice__body ul {
+  margin: 0.75rem 0;
+}
+
+.formal .notice__body ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.formal .notice__body li + li {
+  margin-top: 0.5rem;
+}
+
+.formal .notice__body code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9em;
+}
+
+.formal .notice__body a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

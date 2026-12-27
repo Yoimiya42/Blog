@@ -8,10 +8,11 @@ export const metadata: Metadata = {
   description: "What this site collects, why, and for how long.",
 };
 
-const UPDATED = "2026-12-21";
+const UPDATED = "2026-12-27";
 
 /**
- * PRD 6.5 privacy notice. Every period here is enforced in code: cookie
+ * PRD 6.5 privacy notice of the personal site; the homepage has its own
+ * (FR-SITE-01). Every period here is enforced in code: cookie
  * lifetimes in their options, deletions by the daily purge (ADR-0043). Change
  * both together.
  */
@@ -20,10 +21,10 @@ export default function PrivacyPage() {
   const email = homeContent.contact?.email;
 
   return (
-    <article className="blog-page">
-      <p className="blog-page__eyebrow">Last updated {UPDATED}</p>
-      <h1 className="blog-page__title">Privacy</h1>
-      <div className="privacy">
+    <article className="notice">
+      <p className="notice__updated">Last updated {UPDATED}</p>
+      <h1 className="notice__title">Privacy</h1>
+      <div className="notice__body">
         <p>
           This is the personal site of {owner}, who decides what it collects. It
           has no analytics, advertising, tracking, or third-party scripts and
@@ -63,7 +64,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Server logs.</strong> The site runs on Cloudflare Workers.
             Cloudflare logs each request, which can include your IP address and
-            browser, and keeps those logs for three days.
+            browser, and keeps those logs for up to seven days.
           </li>
           <li>
             <strong>Photos.</strong> Location data is removed from every

@@ -369,6 +369,17 @@ describe("create", () => {
     },
   );
 
+  it("rejects the address of the privacy notice", async () => {
+    const result = await service.create(OWNER, input({ slug: "privacy" }));
+
+    expect(result).toMatchObject({
+      ok: false,
+      reason: "invalid",
+      fieldErrors: { slug: "This address belongs to another page" },
+    });
+    expect(await countRows()).toBe(0);
+  });
+
   it("rejects non-string fields from a forged request", async () => {
     const result = await service.create(OWNER, {
       title: ["a"],
