@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.68 · 2026-12-27 · Draft
+> v0.69 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -261,7 +261,7 @@ v1 accepted every screen on a desktop browser. v1.5 accepts them on a phone; see
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-ADMIN-09 | Mobile rich-text toolbar | v1.5 | One-tap heading, bold, link, list, image, and code-block controls, in one row directly above the on-screen keyboard. The row scrolls sideways |
+| FR-ADMIN-09 | Mobile rich-text toolbar | v1.5 | One-tap heading, bold, link, list, image, and code-block controls, in one row directly above the on-screen keyboard. The row scrolls sideways and rests at the bottom of the screen without a keyboard. A code block starts as plain text; its own header sets the language. Touch devices only: with a mouse the toolbar stays at the top of the editor |
 | FR-ADMIN-10 | Offline tolerance | v1.5 | Text typed in a post or a moment is also kept on the device. It survives a lost connection, a switch to another app, and a closed tab, and is saved after reconnect. When the server holds a newer version, the owner chooses which one to keep. The local copy is removed once it is saved. Opening the admin offline is deferred (2.7) |
 | FR-ADMIN-12 | Item entry with cover fetch | v2 | |
 | FR-ADMIN-13 | Batch photo upload with EXIF extraction | v2.5 | |

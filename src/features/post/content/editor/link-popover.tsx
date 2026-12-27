@@ -101,8 +101,9 @@ export function applyLinkTarget(
   chain.unsetMark("link").run();
 }
 
+// 16px on a phone: iOS zooms the page when a smaller field takes focus.
 const FIELD_CLASS =
-  "h-9 min-w-0 rounded-control border border-border bg-background px-2.5 text-sm outline-none focus:border-faint aria-invalid:border-destructive";
+  "h-9 min-w-0 rounded-control border border-border bg-background px-2.5 text-base outline-none focus:border-faint md:text-sm aria-invalid:border-destructive";
 const BRACKET_CLASS = "font-mono text-sm text-faint select-none";
 const ICON_BUTTON_CLASS =
   "flex size-9 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_svg]:size-4";
