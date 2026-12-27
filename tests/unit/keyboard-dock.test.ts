@@ -9,6 +9,7 @@ import {
   attachKeyboardDock,
   caretScroll,
   keyboardTop,
+  scrollCaretIntoView,
 } from "@/features/post/content/editor/keyboard-dock";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -46,44 +47,75 @@ describe("caret scrolling", () => {
   });
 });
 
-describe("docked element", () => {
-  it("follows the keyboard and returns to the bottom", () => {
-    const viewport = Object.assign(new EventTarget(), {
-      height: 800,
-      offsetTop: 0,
-      scale: 1,
-    });
+describe("keyboard layout", () => {
+  const page = document.documentElement;
+  const variable = (name: string) => page.style.getPropertyValue(name);
+  const viewport = Object.assign(new EventTarget(), {
+    height: 800,
+    offsetTop: 0,
+    scale: 1,
+  });
+
+  function resize(change: { height: number; offsetTop?: number }) {
+    Object.assign(viewport, { offsetTop: 0 }, change);
+    viewport.dispatchEvent(new Event("resize"));
+  }
+
+  beforeEach(() => {
+    Object.assign(viewport, { height: 800, offsetTop: 0 });
     vi.stubGlobal("visualViewport", viewport);
     vi.stubGlobal("innerHeight", 800);
     vi.stubGlobal("requestAnimationFrame", (run: () => void) => {
       run();
       return 1;
     });
-    const dock = document.createElement("div");
-    const stop = attachKeyboardDock(dock, {
+  });
+
+  it("follows the keyboard and ignores a stale offset once it closes", () => {
+    const stop = attachKeyboardDock(document.createElement("div"), {
       isFocused: false,
     } as unknown as Editor);
-    expect(dock.style.transform).toBe("");
+    expect(page.hasAttribute("data-keyboard-layout")).toBe(true);
+    expect(variable("--visible-height")).toBe("");
 
-    Object.assign(viewport, { height: 460, offsetTop: 100 });
-    viewport.dispatchEvent(new Event("resize"));
-    expect(dock.style.transform).toBe("translateY(calc(560px - 100%))");
-    expect(parseFloat(dock.style.top)).toBe(0);
-    const room = () =>
-      document.documentElement.style.getPropertyValue("--keyboard-height");
-    expect(room()).toBe("340px");
+    resize({ height: 460, offsetTop: 100 });
+    expect(variable("--visible-height")).toBe("460px");
+    expect(variable("--visible-top")).toBe("100px");
 
-    Object.assign(viewport, { height: 800, offsetTop: 24 });
-    viewport.dispatchEvent(new Event("resize"));
-    expect(dock.style.transform).toBe("");
-    expect(dock.style.top).toBe("");
-    expect(room()).toBe("0px");
+    resize({ height: 800, offsetTop: 24 });
+    expect(variable("--visible-height")).toBe("");
+    expect(variable("--visible-top")).toBe("");
 
     stop();
-    expect(room()).toBe("");
-    Object.assign(viewport, { height: 460 });
-    viewport.dispatchEvent(new Event("resize"));
-    expect(dock.style.transform).toBe("");
+    resize({ height: 460 });
+    expect(page.hasAttribute("data-keyboard-layout")).toBe(false);
+    expect(variable("--visible-height")).toBe("");
+    expect(variable("--dock-height")).toBe("");
+  });
+
+  it("scrolls the canvas for the caret, never the page", () => {
+    const canvas = document.createElement("div");
+    canvas.dataset.adminCanvas = "";
+    document.body.appendChild(canvas);
+    canvas.getBoundingClientRect = () => new DOMRect(0, 0, 375, 400);
+    const scrollBy = vi.fn();
+    vi.stubGlobal("scrollBy", scrollBy);
+    const view = {
+      state: { selection: { head: 1 } },
+      coordsAtPos: () => ({ top: 390, bottom: 410, left: 0, right: 0 }),
+    } as unknown as Editor["view"];
+
+    expect(scrollCaretIntoView(view)).toBe(false);
+
+    const stop = attachKeyboardDock(document.createElement("div"), {
+      isFocused: false,
+    } as unknown as Editor);
+    expect(scrollCaretIntoView(view)).toBe(true);
+    expect(canvas.scrollTop).toBe(22);
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    stop();
+    canvas.remove();
   });
 });
 

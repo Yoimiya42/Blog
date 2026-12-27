@@ -4,9 +4,14 @@ import type { Editor } from "@tiptap/react";
 import { useSyncExternalStore } from "react";
 
 /**
- * Keeps the editor toolbar above the on-screen keyboard (FR-ADMIN-09). iOS
- * Safari never resizes the page for the keyboard, so an element fixed to the
- * bottom hides behind it. Only the visual viewport reports the visible part.
+ * Keeps the editor toolbar above the on-screen keyboard (FR-ADMIN-09).
+ *
+ * iOS Safari never resizes the page for the keyboard, and reports a page
+ * scroll only after it has painted it. A toolbar that follows the page
+ * therefore jumps, and scrolling the page for the caret fights Safari's own
+ * scrolling. So on a touch device the page does not scroll at all: the admin
+ * canvas becomes a scroll box that ends at the toolbar (`data-keyboard-layout`
+ * in globals.css), and only opening or closing the keyboard moves anything.
  */
 
 const TOUCH_QUERY = "(pointer: coarse)";
@@ -63,31 +68,32 @@ export function caretScroll(
   return 0;
 }
 
-const DOCK_SELECTOR = "[data-keyboard-dock]";
+const LAYOUT_ATTRIBUTE = "data-keyboard-layout";
+const SCROLL_BOX = `:root[${LAYOUT_ATTRIBUTE}] [data-admin-canvas]`;
 
 /**
- * ProseMirror measures the visible area from the top of the layout viewport
- * and does not know about the toolbar, so on touch devices the caret is
- * scrolled here. Returns false when there is no docked toolbar.
+ * Scrolls the canvas, never the page, until the caret is visible. Both
+ * rectangles share one origin, so the visual viewport does not matter here.
+ * Returns false without the keyboard layout: ProseMirror then scrolls.
  */
 export function scrollCaretIntoView(view: Editor["view"]): boolean {
-  const dock = document.querySelector(DOCK_SELECTOR);
-  const viewport = window.visualViewport;
-  if (!dock || !viewport) return false;
+  const box = document.querySelector(SCROLL_BOX);
+  if (!box) return false;
 
+  const { top, bottom } = box.getBoundingClientRect();
   const distance = caretScroll(
     view.coordsAtPos(view.state.selection.head),
-    Math.max(viewport.offsetTop, 0),
-    dock.getBoundingClientRect().top,
+    top,
+    bottom,
   );
-  if (distance !== 0) window.scrollBy(0, distance);
+  if (distance !== 0) box.scrollTop += distance;
 
   return true;
 }
 
 /**
- * Holds `dock` directly above the keyboard, or at the bottom of the screen
- * without one. Returns the function that stops it.
+ * Turns the keyboard layout on, with `dock` directly above the keyboard or at
+ * the bottom of the screen. Returns the function that turns it off.
  */
 export function attachKeyboardDock(
   dock: HTMLElement,
@@ -98,32 +104,25 @@ export function attachKeyboardDock(
 
   const page = document.documentElement;
   let frame = 0;
-  let open = false;
-  let height = viewport.height;
+  let room = Infinity;
 
   function place(visible: VisualViewport) {
     const layoutHeight = Math.max(window.innerHeight, page.clientHeight);
-    const top = keyboardTop(layoutHeight, visible);
-    dock.style.setProperty("--visible-height", `${visible.height}px`);
-    // From the top, not the bottom: the bottom edge of the layout viewport
-    // moves with Safari's own bars.
-    dock.style.top = top === null ? "" : "0";
-    dock.style.bottom = top === null ? "" : "auto";
-    dock.style.transform =
-      top === null ? "" : `translateY(calc(${top}px - 100%))`;
+    const open = keyboardTop(layoutHeight, visible) !== null;
+    if (open) {
+      page.style.setProperty("--visible-top", `${visible.offsetTop}px`);
+      page.style.setProperty("--visible-height", `${visible.height}px`);
+    } else {
+      page.style.removeProperty("--visible-top");
+      page.style.removeProperty("--visible-height");
+    }
+    page.style.setProperty("--dock-height", `${dock.offsetHeight}px`);
 
-    // Scroll room for the last lines, which the keyboard would cover: the page
-    // itself ends below it.
-    page.style.setProperty(
-      "--keyboard-height",
-      top === null ? "0px" : `${layoutHeight - visible.height}px`,
-    );
-
-    // The keyboard just opened or grew over the line being typed.
-    const covered = top !== null && (!open || visible.height < height);
-    open = top !== null;
-    height = visible.height;
-    if (covered && editor.isFocused) scrollCaretIntoView(editor.view);
+    // The keyboard or the image panel just covered the line being typed.
+    const next = (open ? visible.height : layoutHeight) - dock.offsetHeight;
+    const shrank = next < room;
+    room = next;
+    if (shrank && editor.isFocused) scrollCaretIntoView(editor.view);
   }
 
   function schedule() {
@@ -131,13 +130,20 @@ export function attachKeyboardDock(
     frame = requestAnimationFrame(() => viewport && place(viewport));
   }
 
+  page.setAttribute(LAYOUT_ATTRIBUTE, "");
   place(viewport);
   viewport.addEventListener("resize", schedule);
   viewport.addEventListener("scroll", schedule);
+  const panel = new ResizeObserver(schedule);
+  panel.observe(dock);
   return () => {
     cancelAnimationFrame(frame);
     viewport.removeEventListener("resize", schedule);
     viewport.removeEventListener("scroll", schedule);
-    page.style.removeProperty("--keyboard-height");
+    panel.disconnect();
+    page.removeAttribute(LAYOUT_ATTRIBUTE);
+    for (const name of ["--visible-top", "--visible-height", "--dock-height"]) {
+      page.style.removeProperty(name);
+    }
   };
 }

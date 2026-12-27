@@ -43,7 +43,8 @@ const MODES: {
  * back, status, and save state on the left; the mode toggle in the centre;
  * page actions on the right, with focus mode always last. The equal outer
  * columns keep the toggle centred whatever the sides hold, so switching modes
- * never moves it under the pointer.
+ * never moves it under the pointer. A phone has no room for equal columns or
+ * focus mode: the sides take what they need.
  */
 export function PostEditorHeader({
   postId,
@@ -64,7 +65,7 @@ export function PostEditorHeader({
 }) {
   return (
     <div
-      className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
       data-glass="bar"
     >
       <div className="flex min-w-0 items-center gap-1">
@@ -104,7 +105,7 @@ export function PostEditorHeader({
 
       <nav
         aria-label="Post view"
-        className="flex items-center rounded-control bg-foreground/5 p-0.5"
+        className="flex items-center justify-self-center rounded-control bg-foreground/5 p-0.5"
       >
         {MODES.map((item) => {
           const active = item.mode === mode;

@@ -8,7 +8,7 @@ import { ARTICLE_PROSE_CLASS } from "../prose";
 import type { ArticleDocument } from "../types";
 import { createArticleEditorExtensions } from "./extensions";
 import { ImagePanel, type ImageUploadStatus } from "./image-panel";
-import { scrollCaretIntoView, useTouchInput } from "./keyboard-dock";
+import { scrollCaretIntoView } from "./keyboard-dock";
 import { normalizeEditorDocument } from "./normalize";
 import { EditorToolbar } from "./toolbar";
 import {
@@ -112,7 +112,6 @@ export default function ArticleEditor({
   // the current upload function through this ref.
   const uploadRef = useRef<(file: File) => void>(() => {});
   const uploading = useRef(false);
-  const touch = useTouchInput();
 
   const editor = useEditor({
     extensions,
@@ -226,12 +225,7 @@ export default function ArticleEditor({
   }
 
   return (
-    // Room to scroll the last line above the docked toolbar and the keyboard.
-    <div
-      className={
-        touch ? "pb-[calc(3.5rem+var(--keyboard-height,0px))]" : undefined
-      }
-    >
+    <div>
       {editor ? (
         <EditorToolbar
           editor={editor}
