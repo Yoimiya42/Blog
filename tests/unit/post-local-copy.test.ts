@@ -22,7 +22,7 @@ describe("copy of an unsent post (FR-ADMIN-10)", () => {
   });
 
   it("writes the latest text after a pause, with its version", () => {
-    const keeper = createPostCopyKeeper("p1");
+    const keeper = createPostCopyKeeper("p1", { m0: "/media/0.jpg" });
     keeper.addMediaUrls({ m1: "/media/1.jpg" });
     keeper.keep("100", document_("one"), "Title");
     keeper.keep("100", document_("two"), "Title");
@@ -33,7 +33,7 @@ describe("copy of an unsent post (FR-ADMIN-10)", () => {
       version: "100",
       title: "Title",
       document: { content: [{ content: [{ text: "two" }] }] },
-      mediaUrls: { m1: "/media/1.jpg" },
+      mediaUrls: { m0: "/media/0.jpg", m1: "/media/1.jpg" },
     });
   });
 

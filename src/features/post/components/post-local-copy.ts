@@ -13,7 +13,7 @@ interface StoredPostCopy {
   /** Serialised document. */
   content: string;
   schemaVersion: number;
-  /** Display URLs of images added since the page was loaded. */
+  /** Display URLs of the images: the server may no longer list them. */
   mediaUrls: Record<string, string>;
 }
 
@@ -73,9 +73,13 @@ export function postCopyText(title: string, document: ArticleDocument): string {
   return `${title} ${deriveArticleContent(document).plainText}`;
 }
 
-export function createPostCopyKeeper(postId: string) {
+export function createPostCopyKeeper(
+  postId: string,
+  /** Display URLs of the images the post opened with. */
+  initialMediaUrls: Readonly<Record<string, string>> = {},
+) {
   const keeper = createLocalCopyKeeper<StoredPostCopy>(copyKey(postId));
-  const mediaUrls: Record<string, string> = {};
+  const mediaUrls: Record<string, string> = { ...initialMediaUrls };
 
   return {
     start: keeper.start,

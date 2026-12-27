@@ -221,7 +221,7 @@ export function PostForm({
   });
   // Text the server does not have yet stays on this device (ADR-0045).
   const [copy] = useState(() =>
-    postId === null ? null : createPostCopyKeeper(postId),
+    postId === null ? null : createPostCopyKeeper(postId, initialMediaUrls),
   );
   // Created once: it owns the version token for the life of the form.
   const [autosave] = useState(() =>
