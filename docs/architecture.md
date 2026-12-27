@@ -56,10 +56,12 @@ src/
   app/                        # Next.js routes, assembly only
     (site)/                   # Public group
       page.tsx
+      privacy/page.tsx        # Homepage privacy notice (FR-SITE-01)
       (blog)/                 # Blog shell: index, post, tag archive
         blog/page.tsx         #   ?page=N, 10 per page
         blog/[slug]/page.tsx  #   Draft at this URL is the owner-only preview
         blog/tags/[slug]/page.tsx
+        blog/privacy/page.tsx #   Personal site privacy notice; `privacy` is a reserved slug
         moments/page.tsx      #   Blog shell until OQ-02 (ADR-0036)
       life/[type]/page.tsx
       gallery/page.tsx

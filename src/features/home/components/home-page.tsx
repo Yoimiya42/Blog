@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { EntranceGlyph } from "@/components/layout/entrance";
 
 import { navItems, recentPosts, visibleSections } from "../sections";
@@ -9,6 +7,7 @@ import type {
   HomeIdentity,
   HomePostSummary,
 } from "../types";
+import { HomeShell } from "./home-shell";
 import {
   ContactSection,
   EducationSection,
@@ -77,69 +76,41 @@ export function HomePage({
   const shows = (id: (typeof sections)[number]) => sections.includes(id);
 
   return (
-    <div className="home">
-      <a className="skip-link" href="#content">
-        Skip to content
-      </a>
+    <HomeShell
+      identity={identity}
+      mainClassName="home-grid"
+      nav={
+        nav.length > 0
+          ? nav.map((item) => (
+              <li key={item.id}>
+                <a href={`#${item.id}`}>{item.label}</a>
+              </li>
+            ))
+          : null
+      }
+      footerEnd={<EntranceGlyph />}
+    >
+      {identity ? <Lead identity={identity} contact={contact} /> : null}
 
-      <header className="site-head">
-        <div className="site-head__in">
-          {identity ? (
-            <Link className="site-head__brand" href="/">
-              {identity.name}
-            </Link>
-          ) : null}
-          {nav.length > 0 ? (
-            <nav aria-label="Primary">
-              <ul className="site-head__nav">
-                {nav.map((item) => (
-                  <li key={item.id}>
-                    <a href={`#${item.id}`}>{item.label}</a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-        </div>
-      </header>
-
-      <main id="content" className="home-grid">
-        {identity ? <Lead identity={identity} contact={contact} /> : null}
-
-        <div className="home-body">
-          {shows("profile") ? (
-            <ProfileSection paragraphs={content.profile} />
-          ) : null}
-          {shows("education") ? (
-            <EducationSection entries={content.education} />
-          ) : null}
-          {shows("experience") ? (
-            <ExperienceSection entries={content.experience} />
-          ) : null}
-          {shows("projects") ? (
-            <ProjectsSection entries={content.projects} />
-          ) : null}
-          {shows("skills") ? <SkillsSection groups={content.skills} /> : null}
-          {shows("writing") ? <WritingSection posts={latest} /> : null}
-          {shows("contact") && contact ? (
-            <ContactSection contact={contact} />
-          ) : null}
-        </div>
-      </main>
-
-      {identity ? (
-        <footer className="site-foot">
-          <div className="site-foot__in site-foot__in--split">
-            <span>
-              © {identity.name}
-              <Link className="site-foot__link" href="/privacy">
-                Privacy
-              </Link>
-            </span>
-            <EntranceGlyph />
-          </div>
-        </footer>
-      ) : null}
-    </div>
+      <div className="home-body">
+        {shows("profile") ? (
+          <ProfileSection paragraphs={content.profile} />
+        ) : null}
+        {shows("education") ? (
+          <EducationSection entries={content.education} />
+        ) : null}
+        {shows("experience") ? (
+          <ExperienceSection entries={content.experience} />
+        ) : null}
+        {shows("projects") ? (
+          <ProjectsSection entries={content.projects} />
+        ) : null}
+        {shows("skills") ? <SkillsSection groups={content.skills} /> : null}
+        {shows("writing") ? <WritingSection posts={latest} /> : null}
+        {shows("contact") && contact ? (
+          <ContactSection contact={contact} />
+        ) : null}
+      </div>
+    </HomeShell>
   );
 }

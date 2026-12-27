@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.64 · 2026-12-27 · Draft
+> v0.65 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -123,7 +123,8 @@ Not planned for a release. Each item returns through a PRD change when its condi
 | `/gallery/[category]` | Category gallery | v2.5 | landscape / portrait / documentary |
 | `/gallery/[id]` | Single photo | v2.5 | Large view, EXIF, story |
 | `/whisper` | Whisper form | v2.5 | |
-| `/privacy` | Privacy notice | v1 | PRD 6.5; linked from every public footer. One notice per site from v1.5 (FR-SITE-01, FR-SITE-02) |
+| `/privacy` | Homepage privacy notice | v1.5 | PRD 6.5, FR-SITE-01. Linked from the homepage only |
+| `/blog/privacy` | Personal site privacy notice | v1.5 | PRD 6.5. Linked from every personal page's footer. It was at `/privacy` in v1 |
 | `/login` | Login | v1 | Owner only until v2.5, which opens it to visitors |
 | `/api/*` | API routes | v1 | |
 | `/rss.xml` `/sitemap.xml` | Feed and index | Later | On the personal domain only |
@@ -338,7 +339,7 @@ Cloudflare Workers is the production platform (ADR-0009). Provider domains are d
 - Each site's privacy notice states what is collected, why, for how long, and how to delete it. Every stated period is enforced in code: cookie lifetimes, and a daily purge of rate-limit rows older than a day and expired sign-in codes and sessions (ADR-0043).
 - Users can delete their account and all data themselves.
 - Analytics MUST be cookie-free, so no consent banner is required. View counts (FR-BLOG-19) store no visitor data.
-- The `visitor_id` cookie (FR-BLOG-20) is a random identifier set only when a visitor likes a post, kept for one year, and used only to remember that visitor's likes. It is strictly necessary for the feature the visitor uses, so it needs no consent banner. `/privacy` lists it.
+- The `visitor_id` cookie (FR-BLOG-20) is a random identifier set only when a visitor likes a post, kept for one year, and used only to remember that visitor's likes. It is strictly necessary for the feature the visitor uses, so it needs no consent banner. The personal site's notice lists it.
 - Identifiable people in photographs require usage permission.
 
 ### 6.6 Budget
@@ -403,5 +404,5 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-10 | Allow fully anonymous whispers | FR-SOCIAL-06 | Before v2.5 |
 | OQ-11 | Interface language of the life list. Proposed: Chinese. The address is settled: `/life` on the personal site (ADR-0044) | Routes, locale paths | Before v2 |
 | OQ-12 | Where visitor ratings and comments on an entry appear, now that entries have no page | FR-LIFE-11, FR-SOCIAL-01, FR-SOCIAL-05 | Before v2.5 |
-| OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, `/privacy` | Before v1.5 M2 closes |
+| OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, both privacy notices | Before v1.5 M2 closes |
 | OQ-14 | Contact on the personal privacy notice once the owner's name and email are gone. GDPR asks for a controller and a contact. Proposed: a separate mailbox that does not contain the name | FR-SITE-02 | Before v1.5 M1 closes |

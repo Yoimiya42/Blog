@@ -141,6 +141,9 @@ export const POST_SUMMARY_MAX_LENGTH = 300;
 /** Slugs become URL path segments: lowercase ASCII words joined by hyphens. */
 const POST_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Fixed routes directly under `/blog`; a post there would be unreachable. */
+const RESERVED_POST_SLUGS: readonly string[] = ["privacy"];
+
 /**
  * Owner-editable post fields. `content` is checked separately against the
  * article schema, so its issues can be reported with document paths.
@@ -162,6 +165,9 @@ export const postInputSchema = z.object({
     })
     .regex(POST_SLUG_PATTERN, {
       error: "Use a–z, 0–9, and single hyphens",
+    })
+    .refine((slug) => !RESERVED_POST_SLUGS.includes(slug), {
+      error: "This address belongs to another page",
     }),
   summary: z
     .string()

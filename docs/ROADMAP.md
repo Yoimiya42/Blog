@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v4.2 · 2026-12-27
+> v4.3 · 2026-12-27
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -54,7 +54,6 @@ Each Cloudflare change needs the owner's approval first and is recorded in `runb
 
 - Disable the production `workers.dev` route (#131).
 - Raise the minimum TLS version from 1.0 to 1.2.
-- Correct the log retention period on `/privacy`.
 - Enable HSTS with a one-month `max-age` after the certificate renews. Certificate renewal does not block M3.
 - Unpublish the `imagetest1` test post, with the owner's approval.
 
