@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v3.2 · 2026-12-21
+> v4.2 · 2026-12-27
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -15,89 +15,77 @@
 - A feature is cut into slices that each reach production. A decision Issue fixes only what is hard to reverse.
 - Each pull request verifies its own change against the per-change gates in the PR template. The release audit confirms; it is not the first check.
 
-## v1 — Initial Launch
+## v1 — Shipped
 
-**Outcome**: Ship a credible public identity, a readable technical blog, and an owner publishing workflow on a custom domain reachable from mainland China.
+Validation closed 2026-12-22 (#19). Milestones, scope, and release gates: [engineering/v1-roadmap.md](engineering/v1-roadmap.md). Follow-ups that v1.5 takes over are listed below.
 
-### Success conditions
-
-- A recruiter or professor can identify the owner, background, work, and contact path within 30 seconds.
-- A public visitor can browse posts and tags without an account.
-- The owner can sign in, write, upload an image, preview, and publish on a desktop browser in under five minutes.
-- The production site passes the UK, performance, security, privacy, and accessibility release gates. Mainland China results are recorded (ADR-0020).
-
-### Committed scope
-
-- Homepage identity, education, experience, projects, skills, contact links, recent posts, and hidden entrance.
-- Blog list, post detail, tags, pagination, code highlighting, table of contents, responsive images, drafts, and protected previews.
-- Owner-only email OTP authentication.
-- Post management, TipTap editing, autosave, publishing, media upload, and media library.
-- Moments feed and composer (#102), added at the owner's request.
-- Custom-domain application delivery on Cloudflare Workers and image delivery through the approved pipeline.
-- GitHub Actions, local quality gates, versioned database migrations, and release validation.
-
-### Non-goals
-
-- The visual identity: v3, after v2.5 (#66, #68).
-- Moments light Markdown, place and mood, and infinite scroll; life list, gallery, comments, visitor accounts, ratings, whispers, and subscriptions.
-- GitHub or Google login.
-- Search, RSS, math, post series, offline editing, PWA installation, dark mode, and i18n.
-- Traffic analytics.
-- ICP filing, mainland hosting, or a native application.
-
-## Milestones
-
-Milestones run in order. Each is a GitHub Milestone with the same name, prefixed `v1`.
-
-| Milestone | Exit condition | Issues |
-|---|---|---|
-| M0 — Close in-flight work | Owner authentication is merged with `/admin` protected; no other branch is in flight; the Post field contract is recorded | #45, #8 |
-| M1 — Identity live | The real homepage is live on `fangmingluan.com`; `www` redirects; a login code reaches the owner mailbox with SPF, DKIM, and DMARC passing; a mainland tester loads the homepage | #11, #18 |
-| M2 — Text blog | The owner writes and publishes a post with code blocks on a desktop browser; visitors read it on the public blog | #38, #12, #13, #15, #10, #16 |
-| M3 — Media | The owner publishes a post with a phone-taken photo uploaded from a desktop browser; the image loads from the project domain with no GPS in the served file; a mainland load result is recorded | #4, #62, #14, #63, #64 |
-| M4 — Covers and Moments | Post covers, list views, pinned posts, and the Moments feed are live on production | #94, #102 |
-| M5 — Release gates | Every release gate below passes | #67, #17, #19 |
-
-### Scope notes
-
-- **M4**: #94 adds post covers, list views, and pinned posts. #102 adds Moments in the blog shell.
-- **M5**: #67 moves the performance budgets into CI. #17 audits the current public pages; the v3 visual release repeats the appearance checks. Per-change checks live in the PR template.
-
-### Settled scope moves
+### Settled scope moves from v1
 
 Closed-milestone notes live in their Issues and in Git history. These moves still bind:
 
 - Admin phone acceptance moves to v1.5 (#50). v1 accepts the admin on a desktop browser; layouts stay fluid and uploads stay server-processed.
-- Scheduled publishing moves to v1.5.
+- Scheduled publishing moved to v1.5, then out of it on 2026-12-27 (PRD section 2.7).
 - QQ Mail and 163 Mail delivery tests block v2.5, the release that opens login to visitors (ADR-0016, ADR-0017).
 - HEIC input is not planned (#65): the iOS photo picker converts HEIF to JPEG.
 - Pinned posts (#94) and the Moments feed and composer (#102) moved into v1 at the owner's request.
 - #58 (Workers CPU) left the v1 release gates (#119, ADR-0042): it starts only on an exceeded-CPU outcome in production.
 - The visual identity (#66, #68) moved from v1 M4 to v3, after v2.5, at the owner's request (#113): the direction is set once, against every content type.
 
-## Release gates
+## v1.5 — Two sites and the phone admin
 
-v1 ships only when:
+**Outcome**: The personal site no longer identifies the owner, and the owner publishes from a phone without a desktop.
 
-- Every Milestone Issue is `Done`, or removed through an explicit PRD version change.
-- An accepted ADR confirms production hosting and image processing before launch.
+Scope: PRD section 2.2. Milestones run in order. Each is a GitHub Milestone with the same name, prefixed `v1.5`. Issues are created when their milestone starts.
+
+| Milestone | Exit condition | Requirements and Issues |
+|---|---|---|
+| M1 — Two sites | The homepage has its own privacy notice; no personal page shows the owner's name or email, links to the homepage, or is indexable | FR-SITE-01, FR-SITE-02, FR-SITE-03, OQ-14 |
+| M2 — Homepage sharing and leftovers | A shared homepage link shows a title, a description, and an image; the browser tab shows the temporary icon; every launch leftover below is closed or recorded | FR-HOME-12, FR-HOME-10, FR-ADMIN-15, OQ-13, #131 |
+| M3 — Phone admin | On a real phone, the owner posts a moment with a photo in 5 interactions or fewer, and takes a long post from blank draft to published; text typed offline is not lost | FR-ADMIN-31, FR-MOMENT-05, FR-ADMIN-32, FR-ADMIN-09, FR-ADMIN-10, #50 |
+
+### Slices (M1)
+
+1. Professional page: its own privacy notice. `Writing` and the recent posts stay for now (FR-SITE-05).
+2. Personal site: its own name in the header and footer, no owner identity, no link to the homepage, and no indexing.
+
+### Launch leftovers (M2)
+
+Each Cloudflare change needs the owner's approval first and is recorded in `runbooks/production-domain.md`.
+
+- Disable the production `workers.dev` route (#131).
+- Raise the minimum TLS version from 1.0 to 1.2.
+- Correct the log retention period on `/privacy`.
+- Enable HSTS with a one-month `max-age` after the certificate renews. Certificate renewal does not block M3.
+- Unpublish the `imagetest1` test post, with the owner's approval.
+
+### Slices (M3)
+
+1. Trial: a toolbar above the on-screen keyboard on a real iPhone and a real Android phone. It is the riskiest part, so it runs first.
+2. Admin shell, lists, media, and settings at 375px.
+3. Moments from a phone.
+4. The post editor and the publish dialog on a phone.
+5. Local copies of unsent text.
+6. Owner check on real phones: the exit condition, and one post with an image published in under five minutes (PRD 1.2).
+
+### Release gates
+
+- Every milestone meets its exit condition.
+- The admin passes keyboard, contrast, and touch-target checks at 375px and 768px (PRD 6.3).
 - All required CI checks pass on `main`.
-- The owner publishing flow completes on supported desktop browsers in under five minutes.
-- The production application and image domains pass UK tests. Mainland China results are recorded, not required to pass (ADR-0020, TD-003).
-- No first paint or primary action depends on a blocked third-party resource.
-- Known accepted compromises are recorded in `tech-debt.md`.
+- Accepted compromises are recorded in `tech-debt.md`.
 
-## After v1
+## After v1.5
 
 Order only. Scope is defined in PRD section 2. Each release is planned when the previous one ships.
 
-1. v1.5 — Owner publishing: phone-optimised admin (#50), scheduled publishing, the rest of Moments, RSS, math, offline tolerance, PWA, editable homepage.
-2. v2 — Owner life list, metadata fetch.
-3. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
-4. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68).
+1. v2 — Owner life list, metadata fetch. OQ-11 is decided first.
+2. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
+3. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68). The owner writes the final homepage copy and supplies the site icon (#130).
+
+Items outside every release: PRD section 2.7. The personal site moves to its own domain when the owner buys one (FR-SITE-04); the move may start between any two milestones.
 
 Visitor accounts and every visitor-written feature ship in v2.5; see ADR-0017.
 
 ## History
 
-Version 2.0 replaced the missed dated plan (target 2026-09-30) with ordered milestones. Version 3.0 moved live status and the Issue table to the GitHub Project. Earlier versions: `git log -- docs/ROADMAP.md`.
+Version 2.0 replaced the missed dated plan (target 2026-09-30) with ordered milestones. Version 3.0 moved live status and the Issue table to the GitHub Project. Version 4.0 moved the finished v1 plan to `engineering/v1-roadmap.md`. Earlier versions: `git log -- docs/ROADMAP.md`.

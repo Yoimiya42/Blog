@@ -1,0 +1,172 @@
+# Data Model
+
+> Moved from `PRD.md` section 5 on 2026-12-27. References to PRD section 5 mean this file; section 5.1 is "Implemented tables".
+> `migrations/` defines the implemented tables. Requirements: [PRD.md](PRD.md), [shipped-requirements.md](shipped-requirements.md).
+
+## Implemented tables
+
+Issue #38 implements only these tables. Every other field in the logical model is deferred and added by a later migration.
+
+| Table | Fields |
+|---|---|
+| `Post` | `id`, `slug`, `title`, `summary`, `content`, `contentSchemaVersion`, `coverId`, `pinnedAt`, `categoryId`, `language`, `translationOf`, `status`, `publishedAt`, `createdAt`, `updatedAt`, `deletedAt` |
+| `Tag` | `id`, `slug`, `name` |
+| `Category` | `id`, `name`, `createdAt` |
+| `PostTag` | `postId`, `tagId` |
+| `Media` | `id`, `storageKey`, `mimeType`, `width`, `height`, `sizeBytes`, `alt`, `gpsLatitude`, `gpsLongitude`, `createdAt`, `updatedAt`, `deletedAt` |
+| `EditorBackground` | `userId`, `mediaId`, `opacity`, `updatedAt` |
+| `PostEditorBackground` | `postId`, `mediaId`, `opacity`, `updatedAt` |
+| `Moment` | `id`, `body`, `createdAt`, `updatedAt`, `deletedAt` |
+| `MomentMedia` | `momentId`, `mediaId`, `position` |
+| `PostView` | `postId`, `count` |
+| `Reaction` | `targetType`, `targetId`, `visitorId`, `kind`, `createdAt` |
+
+- `status` accepts `DRAFT` and `PUBLISHED` only. `SCHEDULED` and `ARCHIVED` are deferred with FR-ADMIN-07 scheduling.
+- `publishedAt` is set on first publication and survives unpublishing. `slug` is immutable once `publishedAt` is set.
+- `updatedAt` is the optimistic concurrency token. It increases strictly on every write; a write that carries a stale token is rejected.
+- `Post` deletion is soft through `deletedAt`. A deleted post is hidden from every read and releases its slug.
+- `Tag` is a lookup table: no timestamps and no soft delete. Deleting a tag removes it from every post.
+- `coverId` references `Media` and is null for no cover (FR-BLOG-14). Unlike an image in the content, a deleted cover does not block publishing; the post renders without a cover.
+- `pinnedAt` is set when the owner pins the post and null otherwise. It orders pinned posts, most recent first. At most 3 non-deleted posts carry it (FR-BLOG-17).
+- `categoryId` references `Category` and is null for a post that has never been published with one (FR-BLOG-18). `Category` is a lookup table without soft delete; a category used by a non-deleted post cannot be deleted (FR-ADMIN-30).
+- `language` is a content language code from FR-BLOG-22, or null for a post that has never been published with one. `translationOf` references the original `Post` and is null for an original. An original is never itself a translation, and a group holds at most one non-deleted post per language. See ADR-0038.
+- Deferred `Post` fields: `visibility`, `readingMin`, `seriesId`. Reading time is derived at render. The view count lives in `PostView`, not on `Post` (ADR-0037).
+- `PostView` holds one row per viewed post, created by the first view. Writes never change `Post.updatedAt`.
+- `Reaction` holds one row per like: `targetType` is `POST` and `kind` is `LIKE` in v1; `visitorId` is the anonymous `visitor_id` cookie value. Like counts are derived. It has no foreign key, so moments can reuse it (FR-MOMENT-08).
+- `Media.width` and `height` are the displayed dimensions after EXIF orientation. `alt` is empty for a decorative image. Coordinates are owner-only. Deletion is soft through `deletedAt`; a deleted image no longer resolves and blocks publishing a post that references it.
+- Deferred `Media` fields: `blurhash`, `exif`. `url` is derived from `storageKey`, not stored.
+- `EditorBackground` holds one row per owner (FR-ADMIN-26). `mediaId` is null for no background; `opacity` is `0`, `25`, `50`, `75`, or `100`. A deleted `Media` row stays referenced and no longer resolves.
+- `Moment` has no status: saving publishes. `body` is plain text, empty only when the moment has images. `createdAt` is the displayed date. `updatedAt` is the concurrency token, as for `Post`. Deletion is soft through `deletedAt`. Deferred `Moment` fields: `place`, `mood`, `visibility`.
+- `MomentMedia` orders a moment's images by `position`, `0` to `8`. Each image appears at most once per moment. A deleted `Media` row stays referenced and is left out of the feed.
+- `EditorBackground` is the owner default. `PostEditorBackground` holds a post's own choice and overrides the default; deleting the row returns the post to the default. It lives outside `Post`, so it never changes `Post.updatedAt`.
+
+## Planned entities (draft)
+
+The compact notation below covers only entities not yet migrated; it is a logical model, not executable SQL. Fields are cheap to add; relations are not — review those first.
+
+1. All life-list categories share one `Item` table, discriminated by `type`, category-specific fields in `meta`. See ADR-0002.
+2. Comments are polymorphic (`targetType` + `targetId`), serving posts, moments, items, photos.
+3. All images go through `Media`. Business tables store a Media id, so compression, CDN, and cleanup live in one place.
+
+```text
+// ---------- Existing tables, future fields ----------
+// User (Better Auth, with role and lastSeenAt; migrations 0001-0005) gains
+//   comments, itemRatings, whispers, and subscription relations in v2.5.
+enum Visibility { PUBLIC MEMBER FRIEND PRIVATE }   // reserved; deferred Post, Moment, Item field
+// Tag gains the ItemTags relation in v2.
+
+// ---------- Life list ----------
+model Item {
+  id            String     @id @default(cuid())
+  type          ItemType
+  title         String
+  originalTitle String?
+  year          Int?
+  creator       String?                     // director / author / studio / country
+  coverId       String?
+  cover         Media?     @relation(fields: [coverId], references: [id])
+  externalId    String?                     // TMDB / IGDB / OpenLibrary
+  externalUrl   String?
+  status        ItemStatus @default(WISHLIST)
+  myRating      Float?                      // 0.5-5.0, half steps
+  myShort       String?                     // shown on the card
+  myReview      String?                     // Markdown, detail page
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  meta          Json?                       // runtime, pages, platform, coordinates
+  tags          Tag[]      @relation("ItemTags")
+  photos        Media[]    @relation("ItemPhotos")
+  visitorRatings ItemRating[]
+  visibility    Visibility @default(PUBLIC)
+  sortWeight    Int        @default(0)
+  createdAt     DateTime   @default(now())
+}
+
+enum ItemType   { MOVIE BOOK GAME PLACE }
+enum ItemStatus { DONE DOING WISHLIST }
+
+model ItemRating {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score     Float
+  comment   String?
+  createdAt DateTime @default(now())
+  @@unique([itemId, userId])   // one editable rating per user per item
+}
+
+// ---------- Gallery ----------
+model Photo {
+  id         String   @id @default(cuid())
+  mediaId    String   @unique
+  media      Media    @relation(fields: [mediaId], references: [id])
+  title      String?
+  story      String?
+  category   PhotoCat
+  albumId    String?
+  album      Album?   @relation(fields: [albumId], references: [id])
+  shotAt     DateTime?
+  place      String?
+  featured   Boolean  @default(false)
+  sortWeight Int      @default(0)
+}
+
+enum PhotoCat { LANDSCAPE PORTRAIT DOCUMENTARY STREET OTHER }
+
+model Album {
+  id       String  @id @default(cuid())
+  slug     String  @unique
+  title    String
+  intro    String?
+  coverId  String?
+  photos   Photo[]
+}
+
+// ---------- Interaction ----------
+model Comment {
+  id         String        @id @default(cuid())
+  targetType CommentTarget
+  targetId   String                        // polymorphic: no FK, enforced in the app layer
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId   String?                       // one level of threading
+  content    String
+  status     CommentStatus @default(VISIBLE)
+  createdAt  DateTime      @default(now())
+  @@index([targetType, targetId])
+}
+
+enum CommentTarget { POST MOMENT ITEM PHOTO }
+enum CommentStatus { VISIBLE HIDDEN PENDING }
+
+model Whisper {
+  id        String   @id @default(cuid())
+  userId    String?                         // anonymous allowed
+  user      User?    @relation(fields: [userId], references: [id])
+  content   String
+  contact   String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  byEmail   Boolean  @default(true)
+  token     String   @unique                // one-click unsubscribe
+  createdAt DateTime @default(now())
+}
+
+```
+
+### Decisions newer than the draft
+
+The `Item` sketch predates these owner decisions. An ADR defines the v2 tables before any migration; do not implement the sketch as written.
+
+- `myRating` is an integer from 1 to 10 (FR-LIFE-04).
+- `PLACE` is dropped (FR-LIFE-09). Songs and collections are added (FR-LIFE-12, FR-LIFE-13).
+- Each viewing, reading, or playthrough is its own row with a date and a city (FR-LIFE-14). A single `finishedAt` cannot hold them.
+- `myReview` has no detail page to appear on (FR-LIFE-03, FR-LIFE-05).

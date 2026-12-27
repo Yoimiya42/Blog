@@ -45,7 +45,7 @@ Revise a settled decision with a new ADR, never by editing an old one.
 ### 5.1 Responsibilities
 
 - **Claude Code** is the only implementation agent. It owns application code and may edit documentation.
-- **Codex** is the reviewer. It reviews code and MAY edit documentation, including notes addressed to Claude Code. It MUST NOT edit application code.
+- **Codex** is the reviewer. It reviews code and MAY edit documentation, including notes addressed to Claude Code. It CAN edit files under `/local`. It MUST NOT edit application code.
 - **Claude Chat / Cowork** may inspect code, plan, and edit `docs/`. It MUST NOT edit application code.
 
 Application code is everything outside `docs/` and the root Markdown files.
@@ -56,7 +56,7 @@ Branch names follow `CONTRIBUTING.md` and MUST NOT contain actor identity. AI MU
 
 ### 5.2 Serial execution
 
-1. Run `git status` before starting. Unrelated uncommitted changes: stop and notify the user.
+1. Run `git status` before starting. 
 2. AI commits, pulls, and creates and switches branches under 5.6. Before switching, the worktree MUST be clean: commit or stop, never discard.
 3. The worktree MUST be clean before handing off to another AI.
 4. No concurrent AI work sessions.

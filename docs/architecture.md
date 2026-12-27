@@ -97,7 +97,8 @@ src/
   styles/
 migrations/                   # Versioned handwritten SQLite SQL
 docs/
-  PRD.md  architecture.md  ROADMAP.md  tech-debt.md  adr/
+  PRD.md  shipped-requirements.md  data-model.md
+  architecture.md  ROADMAP.md  tech-debt.md  adr/
 tests/
   unit/  e2e/
 ```
@@ -112,7 +113,7 @@ The six `*` entries are the project's only extension points.
 - Layout shells own page transitions and decorative motion. Effects cannot own navigation, data loading, or content visibility.
 - The formal shell stays restrained and has no background animation. The personal shell may add expressive colour and richer motion later.
 - Motion is progressive enhancement, respects `prefers-reduced-motion`, and never delays readable content.
-- Do not select a motion dependency or personal-host routing implementation until the personal visual direction is approved.
+- Do not select a motion dependency until the personal visual direction is approved. Host routing is decided when the personal site gets its own domain (ADR-0044).
 
 This boundary allows visual redesigns to remain inside layouts, public components, styles, and motion adapters. It does not promise zero presentation-layer changes.
 
@@ -182,7 +183,7 @@ Swapping a provider changes one line in `index.ts`. Mail and metadata follow the
 
 ### 3.4 Polymorphic interactions
 
-Comments use `targetType` + `targetId` (`PRD.md` section 5); the pattern extends to a future `Reaction` table. Making a type commentable is one enum value plus `features.comment: true`.
+Comments use `targetType` + `targetId` (`data-model.md`); the pattern extends to a future `Reaction` table. Making a type commentable is one enum value plus `features.comment: true`.
 
 Cost: no foreign keys. Referential integrity is enforced in the application layer — deleting a post must delete its comments. See ADR-0002.
 
@@ -233,7 +234,7 @@ Any failing row is an architectural defect.
 
 ## 4. Engineering practices
 
-**Requirements.** `PRD.md` holds numbered FRs with acceptance criteria, tiered v1 / v1.5 / v2. Ideas are added there with a version tag before any code.
+**Requirements.** `PRD.md` holds numbered FRs with acceptance criteria, tiered by release; shipped rows move to `shipped-requirements.md`. Ideas are added there with a version tag before any code.
 
 **Decisions.** This document plus `adr/`. Scope, length, and supersession rules: `adr/README.md`.
 
@@ -271,4 +272,3 @@ Any failing row is an architectural defect.
 **v2.** Broader coverage · performance budget with Lighthouse CI · OWASP report · staging environment · restore rehearsal
 
 **Never.** Microservices · Kubernetes · self-hosted CI · monorepo · GraphQL · event sourcing · micro-frontends. These solve multi-team and large-scale problems and add only complexity here.
-
