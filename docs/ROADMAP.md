@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v4.3 · 2026-12-27
+> v4.4 · 2026-12-27
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -40,7 +40,7 @@ Scope: PRD section 2.2. Milestones run in order. Each is a GitHub Milestone with
 | Milestone | Exit condition | Requirements and Issues |
 |---|---|---|
 | M1 — Two sites | The homepage has its own privacy notice; no personal page shows the owner's name or email, links to the homepage, or is indexable | FR-SITE-01, FR-SITE-02, FR-SITE-03, OQ-14 |
-| M2 — Homepage sharing and leftovers | A shared homepage link shows a title, a description, and an image; the browser tab shows the temporary icon; every launch leftover below is closed or recorded | FR-HOME-12, FR-HOME-10, FR-ADMIN-15, OQ-13, #131 |
+| M2 — Homepage sharing and leftovers | A shared homepage link shows a title, a description, and an image; the browser tab shows the temporary icon; every launch leftover below is closed or recorded | FR-HOME-12, FR-HOME-10, FR-ADMIN-15, #131 |
 | M3 — Phone admin | On a real phone, the owner posts a moment with a photo in 5 interactions or fewer, and takes a long post from blank draft to published; text typed offline is not lost | FR-ADMIN-31, FR-MOMENT-05, FR-ADMIN-32, FR-ADMIN-09, FR-ADMIN-10, #50 |
 
 ### Slices (M1)
@@ -52,10 +52,8 @@ Scope: PRD section 2.2. Milestones run in order. Each is a GitHub Milestone with
 
 Each Cloudflare change needs the owner's approval first and is recorded in `runbooks/production-domain.md`.
 
-- Disable the production `workers.dev` route (#131).
-- Raise the minimum TLS version from 1.0 to 1.2.
-- Enable HSTS with a one-month `max-age` after the certificate renews. Certificate renewal does not block M3.
-- Unpublish the `imagetest1` test post, with the owner's approval.
+- Done 2026-12-27: the production `workers.dev` route is off (#131), the minimum TLS version is 1.2 (#142), and the `imagetest1` test post is unpublished (#144).
+- Enable HSTS with a one-month `max-age` after the certificate renews (#143): the live certificate must expire later than 2027-01-30. The wait does not block M3.
 
 ### Slices (M3)
 
@@ -79,7 +77,7 @@ Order only. Scope is defined in PRD section 2. Each release is planned when the 
 
 1. v2 — Owner life list, metadata fetch. OQ-11 is decided first.
 2. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
-3. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68). The owner writes the final homepage copy and supplies the site icon (#130).
+3. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68). The owner writes the final homepage copy and supplies the site icon (#130). Traffic analytics is decided (OQ-13, #141).
 
 Items outside every release: PRD section 2.7. The personal site moves to its own domain when the owner buys one (FR-SITE-04); the move may start between any two milestones.
 
