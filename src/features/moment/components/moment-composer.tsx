@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, LoaderCircle, Send, X } from "lucide-react";
+import { Camera, ImagePlus, LoaderCircle, Send, X } from "lucide-react";
 import {
   useActionState,
   useEffect,
@@ -72,9 +72,12 @@ function toSlots(images: ComposerImage[]): Slot[] {
 export function MomentComposer({
   upload,
   moment,
+  focusOnOpen = true,
 }: {
   upload: MomentUploadConfig;
   moment?: ComposerMoment;
+  /** Off where the composer is not the page's only purpose. */
+  focusOnOpen?: boolean;
 }) {
   const action = moment
     ? updateMomentAction.bind(null, moment.id)
@@ -85,6 +88,7 @@ export function MomentComposer({
     toSlots(moment?.images ?? []),
   );
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const posted = useRef(state.posted);
 
@@ -184,8 +188,8 @@ export function MomentComposer({
         <textarea
           aria-describedby={error ? "moment-error" : undefined}
           aria-invalid={error ? true : undefined}
-          autoFocus={!moment}
-          className="block min-h-28 w-full resize-y bg-transparent px-1 py-1 text-base leading-relaxed outline-none placeholder:text-muted-foreground"
+          autoFocus={focusOnOpen && !moment}
+          className="block min-h-28 w-full max-md:min-h-20 resize-y bg-transparent px-1 py-1 text-base leading-relaxed outline-none placeholder:text-muted-foreground"
           id="moment-body"
           name="body"
           onChange={(event) => setBody(event.target.value)}
@@ -244,6 +248,29 @@ export function MomentComposer({
             tabIndex={-1}
             type="file"
           />
+          {/* `capture` opens the camera at once; without it a phone first asks
+              where the image comes from (FR-MOMENT-05). */}
+          <input
+            accept={ACCEPTED_IMAGE_TYPES}
+            aria-label="Photo from the camera"
+            capture="environment"
+            className="sr-only"
+            onChange={addFiles}
+            ref={cameraInput}
+            tabIndex={-1}
+            type="file"
+          />
+          <Button
+            aria-label="Take a photo"
+            className="hidden size-11 pointer-coarse:inline-flex"
+            disabled={remaining <= 0}
+            onClick={() => cameraInput.current?.click()}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <Camera className="size-5" />
+          </Button>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
