@@ -6,6 +6,6 @@ export const siteConfig = {
   name: "Yoimiya's Blog",
   description: "Personal site and technical blog.",
   locale: "en",
-  /** Shown on the personal privacy notice; `null` until OQ-14 is settled. */
-  contactEmail: null as string | null,
+  /** Public contact on the personal privacy notice. Never the homepage's. */
+  contactEmail: "yoimiyacyy@gmail.com",
 } as const;

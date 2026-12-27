@@ -92,13 +92,11 @@ export default function PrivacyPage() {
             Delete this site&apos;s cookies in your browser. Your likes then
             stay counted but are no longer linked to you.
           </li>
-          {email ? (
-            <li>
-              For access to or deletion of any data about you, email{" "}
-              <a href={`mailto:${email}`}>{email}</a>. You may also complain to
-              your data protection authority; in the UK this is the ICO.
-            </li>
-          ) : null}
+          <li>
+            For access to or deletion of any data about you, email{" "}
+            <a href={`mailto:${email}`}>{email}</a>. You may also complain to
+            your data protection authority; in the UK this is the ICO.
+          </li>
         </ul>
       </div>
     </article>

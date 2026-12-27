@@ -405,4 +405,4 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-11 | Interface language of the life list. Proposed: Chinese. The address is settled: `/life` on the personal site (ADR-0044) | Routes, locale paths | Before v2 |
 | OQ-12 | Where visitor ratings and comments on an entry appear, now that entries have no page | FR-LIFE-11, FR-SOCIAL-01, FR-SOCIAL-05 | Before v2.5 |
 | OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, both privacy notices | Before v1.5 M2 closes |
-| OQ-14 | Contact on the personal privacy notice once the owner's name and email are gone. GDPR asks for a controller and a contact. Proposed: a separate mailbox that does not contain the name, set as `contactEmail` in `src/config/site.ts`. Until then the notice shows no contact | FR-SITE-02 | Before v1.5 M1 closes |
+| OQ-14 | Resolved: the personal privacy notice shows its own contact mailbox, without the owner's name and different from the homepage's. It is set as `contactEmail` in `src/config/site.ts` | FR-SITE-02 | Closed 2026-12-27 |

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import PersonalPrivacyPage from "@/app/(site)/(blog)/blog/privacy/page";
 import { BlogShell } from "@/components/layout/blog-shell";
-import { HomePrivacyPage } from "@/features/home";
+import { siteConfig } from "@/config/site";
+import { HomePrivacyPage, homeContent } from "@/features/home";
 
 import { emptyHomeContent, fullHomeContent } from "../fixtures/home-content";
 
@@ -47,6 +48,13 @@ describe("personal site privacy notice", () => {
     const footer = shell.slice(shell.indexOf("<footer"));
 
     expect(internalLinks(footer)).toEqual(["/blog/privacy"]);
+  });
+
+  it("gives a contact that is not the homepage's", () => {
+    expect(personalNotice).toContain(
+      `href="mailto:${siteConfig.contactEmail}"`,
+    );
+    expect(siteConfig.contactEmail).not.toBe(homeContent.contact?.email);
   });
 
   it("states the same log retention period as the homepage notice", () => {
