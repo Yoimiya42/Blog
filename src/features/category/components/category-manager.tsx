@@ -25,7 +25,7 @@ import {
 } from "../schema";
 
 const INPUT_CLASS =
-  "h-9 min-w-0 flex-1 rounded-control border border-border bg-background px-3 text-sm outline-none focus:border-faint aria-invalid:border-destructive";
+  "h-9 min-w-0 flex-1 rounded-control border border-border bg-background px-3 text-sm outline-none pointer-coarse:h-11 pointer-coarse:text-base focus:border-faint aria-invalid:border-destructive";
 
 export interface CategoryManagerActions {
   create: (name: string) => Promise<CategoryMutationResult>;

@@ -108,13 +108,14 @@ export function AdminCommandPalette({
   return (
     <>
       <button
-        className="flex h-9 items-center gap-2 rounded-control border border-border bg-background pr-1.5 pl-2.5 text-sm text-muted-foreground hover:border-input hover:text-foreground"
+        aria-label="Search"
+        className="flex h-9 items-center gap-2 rounded-control border border-border bg-background pr-1.5 pl-2.5 text-sm text-muted-foreground max-lg:size-11 max-lg:justify-center max-lg:p-0 pointer-coarse:h-11 hover:border-input hover:text-foreground"
         onClick={() => changeOpen(true)}
         type="button"
       >
         <Search aria-hidden className="size-4" />
-        <span className="hidden md:inline">Search</span>
-        <kbd className="hidden rounded-mark bg-muted px-1.5 font-sans text-xs text-muted-foreground md:inline">
+        <span className="hidden lg:inline">Search</span>
+        <kbd className="hidden rounded-mark bg-muted px-1.5 font-sans text-xs text-muted-foreground lg:inline">
           {mac ? "⌘K" : "Ctrl K"}
         </kbd>
       </button>
@@ -122,13 +123,13 @@ export function AdminCommandPalette({
       <Dialog onOpenChange={changeOpen} open={open}>
         <DialogContent
           aria-describedby={undefined}
-          className="top-[20vh] max-w-xl translate-y-0 overflow-hidden p-0"
+          className="top-[20vh] max-w-xl pointer-coarse:top-4 translate-y-0 overflow-hidden p-0"
           showClose={false}
         >
           <DialogTitle className="sr-only">Search</DialogTitle>
           <Command loop>
             <CommandInput placeholder="Search pages and posts" />
-            <CommandList className="max-h-80">
+            <CommandList className="max-h-80 pointer-coarse:max-h-[40dvh]">
               <CommandEmpty>No results.</CommandEmpty>
               <CommandGroup heading="Actions">
                 <CommandItem onSelect={() => go("/admin/posts/new")}>

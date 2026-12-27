@@ -30,7 +30,7 @@ function DialogContent({
         {showClose ? (
           <DialogPrimitive.Close
             aria-label="Close"
-            className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-control text-faint hover:bg-muted hover:text-foreground"
+            className="absolute top-3 right-3 flex size-8 pointer-coarse:top-1.5 pointer-coarse:right-1.5 pointer-coarse:size-11 items-center justify-center rounded-control text-faint hover:bg-muted hover:text-foreground"
           >
             <XIcon aria-hidden className="size-4" />
           </DialogPrimitive.Close>

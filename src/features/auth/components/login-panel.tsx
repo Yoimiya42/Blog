@@ -178,7 +178,7 @@ function CodeStep({ error, onBack, onVerify, pending }: CodeStepProps) {
   return (
     <div className="mt-10">
       <button
-        className="text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="min-h-11 text-sm font-medium text-muted-foreground hover:text-foreground"
         disabled={pending}
         onClick={onBack}
         type="button"
@@ -186,7 +186,7 @@ function CodeStep({ error, onBack, onVerify, pending }: CodeStepProps) {
         ← Change email
       </button>
 
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight">
         Enter your code.
       </h1>
 

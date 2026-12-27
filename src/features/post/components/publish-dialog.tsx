@@ -63,7 +63,7 @@ export const SETTINGS_FIELDS = [
 ] as const satisfies readonly (keyof PostFieldErrors)[];
 
 const INPUT_CLASS =
-  "w-full rounded-control border border-border bg-background px-3 py-2 text-sm outline-none focus:border-faint aria-invalid:border-destructive";
+  "w-full rounded-control border border-border bg-background px-3 py-2 text-sm outline-none pointer-coarse:min-h-11 pointer-coarse:text-base focus:border-faint aria-invalid:border-destructive";
 
 const NUMBER_FORMAT = new Intl.NumberFormat("en-GB");
 

@@ -40,7 +40,7 @@ export default async function AdminPage() {
         <Stat href="/admin/media" label="Images" value={media.length} />
       </ul>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
         <RecentList
           empty="No drafts"
           heading="Continue writing"

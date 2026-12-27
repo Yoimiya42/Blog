@@ -214,7 +214,7 @@ export function MomentComposer({
                 ) : null}
                 <Button
                   aria-label={`Remove image ${at + 1}`}
-                  className="absolute top-1 right-1 size-7 rounded-full bg-background/80"
+                  className="absolute top-1 right-1 size-7 rounded-full bg-background/80 after:absolute after:-inset-2 pointer-coarse:size-7"
                   onClick={() => removeSlot(slot.key)}
                   size="icon"
                   type="button"
@@ -236,6 +236,7 @@ export function MomentComposer({
         <div className="mt-2 flex items-center gap-2 border-t border-border pt-2">
           <input
             accept={ACCEPTED_IMAGE_TYPES}
+            aria-label="Images"
             className="sr-only"
             multiple
             onChange={addFiles}
