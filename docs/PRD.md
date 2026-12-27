@@ -1,8 +1,10 @@
 # Personal Site — Product Requirements
 
-> v0.61 · 2026-12-21 · Draft
+> v0.62 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
-> Single source of requirements. No feature ships without an entry here.
+> Open requirements and standing rules. No feature ships without an entry here.
+> Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
+> When a release ships, its FR rows move to `shipped-requirements.md` unchanged. FR ids are never reused.
 
 ---
 
@@ -42,25 +44,30 @@ Releases ship in the order below and carry no calendar dates. Milestones and exi
 
 ### 2.1 v1
 
-Homepage · blog (list, detail, tags) · admin (write, upload, publish) accepted on desktop browsers · `fangmingluan.com` · deployment · owner login (email code, 30-day session) · hidden entrance · Moments feed and composer (FR-MOMENT-01, 02, 08; FR-ADMIN-11), and post categories, view counts, anonymous post likes, and post language versions (FR-BLOG-18 to 22), added at the owner's request.
-
-Excluded: the visual identity (section 2.5), life list, gallery, the rest of Moments (light Markdown, place and mood, infinite scroll), visitor login, comments, ratings, whispers, subscriptions, dark mode, i18n of the interface and locale-prefixed routes (FR-BLOG-22 marks content languages only).
+Shipped. Scope and requirements: [shipped-requirements.md](shipped-requirements.md).
 
 ### 2.2 v1.5
 
-Owner publishing only. Phone-optimised admin · Moments: light Markdown, place and mood, infinite scroll · RSS · math · offline tolerance · installable PWA · homepage content editable in admin.
+Owner publishing only. Approved by the owner on 2026-12-27. Milestones: `ROADMAP.md`.
+
+1. **Sharing and launch leftovers**: share metadata (FR-BLOG-23), RSS (FR-BLOG-12), sitemap (FR-BLOG-24), a temporary site icon (FR-HOME-10), add to home screen (FR-ADMIN-15), and the follow-ups of the v1 validation (#131, `ROADMAP.md`).
+2. **Phone admin**: the admin on a phone (FR-ADMIN-31), fast Moments (FR-MOMENT-05), writing a whole post (FR-ADMIN-32, FR-ADMIN-09), and keeping unsent text (FR-ADMIN-10).
+
+The homepage keeps its `Placeholder` blocks (FR-HOME-11). Everything else once planned for v1.5 is in section 2.7.
 
 ### 2.3 v2
 
-Owner publishing only. Life list (films, books, games, places) with owner ratings and reviews · cover and metadata fetch.
+Owner publishing only. Life list: films and series, books, games, music, and collections, with the owner's scores and recommendation lines · cover and metadata fetch. Places are not a category; the gallery shows them (FR-GALLERY-10).
+
+Decisions made so far are in section 4.4. Fields and tables are settled when v2 is planned.
 
 ### 2.4 v2.5
 
-Gallery · travel map · dark mode · visitor registration and login (email code, GitHub, Google; reuses the v1 owner authentication system) · polymorphic comments · visitor ratings and short reviews · anti-spam and moderation · self-service account deletion · whisper inbox · update subscriptions.
+Gallery, browsed by place · travel map · dark mode · visitor registration and login (email code, GitHub, Google; reuses the v1 owner authentication system) · polymorphic comments · visitor ratings and short reviews · anti-spam and moderation · self-service account deletion · whisper inbox · update subscriptions.
 
 ### 2.5 v3 — Visual identity
 
-One approved visual direction (OQ-02) applied to every public page: homepage, blog, Moments, life list, and gallery. It follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029).
+One approved visual direction (OQ-02) applied to every public page: homepage, blog, Moments, life list, and gallery. It follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029). The owner writes the final homepage copy at this point (FR-HOME-11).
 
 ### 2.6 Out of scope, all versions
 
@@ -69,6 +76,19 @@ One approved visual direction (OQ-02) applied to every public page: homepage, bl
 - ICP filing and mainland hosting. Slower mainland access is accepted.
 - Visibility tiers. The `visibility` column is reserved so adding them needs no restructuring. Media for any non-public content follows ADR-0022: the permission check runs before any cache.
 - Native app. Responsive web only.
+
+### 2.7 Deferred until needed
+
+Not planned for a release. Each item returns through a PRD change when its condition is met. FR rows carry the version `Later`.
+
+| Item | Requirement | Reopen when |
+|---|---|---|
+| Homepage editing in the admin | FR-HOME-08 | The homepage copy changes three times within a month |
+| Scheduled publishing | FR-ADMIN-33 | The owner first needs to schedule a post |
+| Math | FR-BLOG-08 | The first post with a formula |
+| Light Markdown, place, and mood in Moments | FR-MOMENT-03, FR-MOMENT-04 | More than 30 moments |
+| Infinite scroll in Moments | FR-MOMENT-06 | More than three pages of moments |
+| Opening the admin without a connection | None yet | The owner often starts writing offline |
 
 ---
 
@@ -88,10 +108,10 @@ One approved visual direction (OQ-02) applied to every public page: homepage, bl
 | `/admin/media` | Media library | v1 | |
 | `/admin/moments` | Moment management | v1 | Composer, list, edit, delete |
 | `/moments` | Moments | v1 | Reverse-chronological feed |
-| `/life` | Life list overview | v2 | Categories and stats |
-| `/life/movies` `/life/books` `/life/games` `/life/places` | Category lists | v2 | Cover-led card grid |
-| `/life/[type]/[id]` | Item detail | v2 | Owner review and rating. Visitor ratings and comments arrive in v2.5 |
-| `/gallery` | Gallery | v2.5 | |
+| `/life` | Life list overview | v2 | Categories and stats. Host and interface language: OQ-11 |
+| `/life/movies` `/life/books` `/life/games` `/life/music` | Category lists | v2 | Cover-led card grid |
+| `/life/[type]/[id]` | Item detail | Dropped | Entries open in place (FR-LIFE-03) |
+| `/gallery` | Gallery | v2.5 | Browsed by place (FR-GALLERY-10) |
 | `/gallery/[category]` | Category gallery | v2.5 | landscape / portrait / documentary |
 | `/gallery/[id]` | Single photo | v2.5 | Large view, EXIF, story |
 | `/whisper` | Whisper form | v2.5 | |
@@ -129,7 +149,7 @@ Must not distract P1 visitors; must reward curiosity.
 
 ## 4. Functional requirements
 
-`FR-<module>-<n>`. Each row carries its acceptance criteria.
+`FR-<module>-<n>`. Each row carries its acceptance criteria. This section lists open requirements only; shipped rows are in [shipped-requirements.md](shipped-requirements.md).
 
 ### 4.1 Homepage (FR-HOME)
 
@@ -137,96 +157,61 @@ Serves a 30-second judgement: dense, clearly ranked, no background animation, no
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-HOME-01 | Name, one-line identity, contact entry | v1 | Above the fold on a portrait phone |
-| FR-HOME-02 | Education (UCL BSc CS) | v1 | School, degree, dates, optional GPA and highlights |
-| FR-HOME-03 | Projects and experience | v1 | Title, dates, stack, one-line outcome, link |
-| FR-HOME-04 | Skills by category | v1 | No percentage bars |
-| FR-HOME-05 | Contact and external links | v1 | Email, GitHub, LinkedIn; no CV in v1 |
-| FR-HOME-06 | Three most recent posts | v1 | |
-| FR-HOME-07 | Hidden entrance | v1 | See 3.3 |
-| FR-HOME-08 | Homepage content editable in admin | v1.5 | Hardcoded in v1 |
+| FR-HOME-08 | Homepage content editable in admin | Later | Hardcoded in v1 |
 | FR-HOME-09 | Locale navigation | v2 | Explicit navigation between available locale paths; see ADR-0007 |
-
-The v1 homepage uses this fixed order.
+| FR-HOME-10 | Temporary site icon | v1.5 | `/favicon.ico` no longer returns 404; browser-tab and home-screen sizes exist. The icon is visibly temporary. Replacing it changes image files only |
+| FR-HOME-11 | Final homepage copy and site icon | v3 | The owner writes Profile, Experience, Selected Projects, and Skills once, in final form, after the business features are complete (#130). Until then the `Placeholder` blocks and the temporary icon stay; no interim copy is published |
 
 **Placeholder rule, v0.21.** The build phase prioritises the site over its copy. Undecided content renders one visibly labelled `Placeholder` block. It never renders invented, sample, or lorem-ipsum copy. A placeholder must be identifiable at a glance and by searching for `Placeholder`. This rule replaces the earlier rule that empty sections stay unpublished.
 
 Homepage sections use the `placeholders` list in `src/features/home/content.ts`. The current list is `Profile`, `Experience`, `Selected Projects`, and `Skills`. Removing an entry hides that section. `Writing` is data-driven and stays hidden until posts exist.
 
-| Order | Visible heading | Content |
-|---:|---|---|
-| 1 | None | Name, identity line, location, and primary contact actions |
-| 2 | `Profile` | Short biography, focus, and current objective |
-| 3 | `Education` | Institution, degree, dates, and selected details |
-| 4 | `Experience` | Employment, research, and relevant organisations |
-| 5 | `Selected Projects` | Two to four representative projects |
-| 6 | `Skills` | Languages, frameworks, and tools grouped by category |
-| 7 | `Writing` | Up to three latest published technical posts |
-| 8 | `Contact` | Email, GitHub, and LinkedIn |
-
-Primary navigation labels are `Profile`, `Experience`, `Projects`, `Writing`, and `Contact`. Source status is tracked in `launch-content.md`.
-
-Formal-host typography uses the device system font stack and loads no webfont. Tokens live in `src/styles/formal.css`. A later webfont must be self-hosted and subsetted under NFR-CN-01.
+Section order, headings, navigation labels, and typography: `shipped-requirements.md`.
 
 ### 4.2 Blog (FR-BLOG)
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-BLOG-01 | Post list, reverse-chronological, paginated | v1 | 10 per page; title, summary, date, tags, reading time. Visitors switch between the full view (FR-BLOG-15) and the compact view (FR-BLOG-16) with two icon buttons beside the page title, each with a tooltip and an accessible name; the choice persists per browser and defaults to full. The page never renders one view and then swaps to the other. Tag archives use the same views |
-| FR-BLOG-02 | Post detail | v1 | CJK typography at line-height 1.75+, 17–18px |
-| FR-BLOG-03 | Code highlighting | v1 | Python, TS, Java, C, C++, Go; language label, copy button. C++ uses the C grammar (ADR-0028) |
-| FR-BLOG-04 | Tags and tag archive | v1 | Many tags per post, at most 10. The owner enters comma-separated tag names in the post form; an unknown name creates the tag. Archives list published posts only |
-| FR-BLOG-05 | Table of contents | v1 | Sidebar with scroll spy; collapsed on mobile |
-| FR-BLOG-06 | Draft and published states | v1 | Drafts hidden from lists, reachable by preview link |
-| FR-BLOG-07 | Images | v1 | Lazy-loaded, explicit dimensions, click to enlarge |
-| FR-BLOG-08 | Math | v1.5 | KaTeX |
+| FR-BLOG-08 | Math | Later | KaTeX |
 | FR-BLOG-09 | Full-text search | v2 | Client-side; revisit past 100 posts |
 | FR-BLOG-10 | Post series | v2 | Previous and next within a series |
 | FR-BLOG-11 | Comments | v2.5 | See 4.6 |
-| FR-BLOG-12 | RSS | v1.5 | |
-| FR-BLOG-13 | Structured article content | v1 | Store only versioned TipTap JSON; validate it against `article-content-schema.md`; treat HTML and Markdown as derived exports |
-| FR-BLOG-14 | Post cover | v1 | One optional library image per post, set in FR-ADMIN-28. Rendered with explicit dimensions and the `Media` alt text. Used by the list views only; the post page is unchanged. A deleted image leaves the post without a cover |
-| FR-BLOG-15 | Full list view | v1 | Posts in date order in a uniform card grid: two columns from the 40rem breakpoint, one below. Every card has the same structure inside a bordered container: a 16:9 cover, category, date (FR-BLOG-21) and reading time, title, a summary clipped to two lines, tags, view and like counts, and the language marker (FR-BLOG-22). A post without a cover shows a placeholder of the same size with its title in the serif face. The card is one link; tags remain separate links. On the blog index, pinned posts (FR-BLOG-17) appear above the grid on page 1 and are left out of the grid |
-| FR-BLOG-16 | Compact list view | v1 | Grouped by publication year, newest first, with the year shown once. Each row shows the `MM-DD` date close beside the title. One vertical line joins every row's dot within a year. Tags and reading time are hidden. Hover or keyboard focus highlights the row and reveals the summary under the title. On touch, the first tap reveals the summary and the second opens the post |
-| FR-BLOG-17 | Pinned posts | v1 | The owner pins up to 3 posts (FR-ADMIN-29); the most recently pinned comes first. Page 1 of the blog index full view shows published pinned posts above the grid as wide cards: cover beside the text, larger title, full summary, tags, and a pin mark. The grid and its pagination leave them out. The compact view and tag archives list them in date order. A pinned draft keeps its pin and is hidden from visitors |
-| FR-BLOG-18 | Post category | v1 | Each post has one category from the owner's category list (FR-ADMIN-30). The list stays small by design; topics come from tags. Set in the publish dialog (FR-ADMIN-07); publishing and updating a published post require it. Cards and the post page show its name. No category archive yet |
-| FR-BLOG-19 | View count | v1 | Each opening of a published post page adds one view, recorded from the browser after load. No cookie, IP, or other personal data is stored. Cards and the post page show the count |
-| FR-BLOG-20 | Anonymous likes | v1 | Any visitor likes or unlikes a published post from the post page, once per browser. The browser is identified by a random `visitor_id` cookie set on the first like only. Likes are limited to 30 per minute per IP. Cards and the post page show the count. See ADR-0037 |
-| FR-BLOG-21 | Publication date display | v1 | Cards and the post page show the publication date only, never the update date. Within 7 days of publication it is relative: `28 minutes ago`, `12 hours ago`, `3 days ago`; after that `25 Nov 2026`. The browser refreshes a relative date after load. The compact view keeps `MM-DD` (FR-BLOG-16) |
-| FR-BLOG-22 | Post language versions | v1 | Each post has one content language: `zh-Hans`, `zh-Hant`, `en`, or `ja`. A post may be a translation of another post; the original and its translations form one group with at most one post per language. The marker lists the languages of the group's published versions with each language's own short label (`简`, `繁`, `EN`, `日`), never a name translated into the interface language. A post written in one language shows that language only. The list views show one card per group, the original while it is published; the post page links to the other published versions. Language and translation are set in the publish dialog (FR-ADMIN-07); publishing requires a language. See ADR-0038 |
+| FR-BLOG-12 | RSS | v1.5 | `/rss.xml` lists published posts, newest first, with title, link, summary, and date. A standard feed reader can subscribe |
+| FR-BLOG-23 | Share metadata | v1.5 | A shared link to the homepage, a post, or Moments shows a title, a description, and an image. A post uses its title, summary, and cover; a page without an image uses one site default. A draft exposes nothing |
+| FR-BLOG-24 | Sitemap | v1.5 | `/sitemap.xml` lists published public pages only |
 
 ### 4.3 Moments (FR-MOMENT)
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-MOMENT-01 | Reverse-chronological feed | v1 | `/moments` lists moments newest first, 20 per page with an Older link until FR-MOMENT-06. Each entry shows its body, images, and creation date; no titles. The body is plain text up to 2,000 characters with line breaks kept. A moment has a body, images, or both |
-| FR-MOMENT-02 | 0–9 images per entry | v1 | One image shows at its own aspect ratio; four show as a 2×2 grid; any other count shows as a three-column grid of square crops. Tapping an image opens an enlarged view with previous and next. A deleted image is left out |
-| FR-MOMENT-03 | Light Markdown | v1.5 | Bold, link, line break only |
-| FR-MOMENT-04 | Optional place and mood | v1.5 | Plain-text place label. When an attached image has GPS coordinates, suggest a place name; the owner edits it, for example to "Mount Vesuvius", before publishing. Only the label is public, never coordinates. The reverse-geocoding service needs an ADR |
-| FR-MOMENT-05 | Fast publishing from a phone | v1.5 | 5 interactions or fewer |
-| FR-MOMENT-06 | Infinite scroll | v1.5 | |
+| FR-MOMENT-03 | Light Markdown | Later | Bold, link, line break only |
+| FR-MOMENT-04 | Optional place and mood | Later | Plain-text place label. When an attached image has GPS coordinates, suggest a place name; the owner edits it, for example to "Mount Vesuvius", before publishing. Only the label is public, never coordinates. The reverse-geocoding service needs an ADR |
+| FR-MOMENT-05 | Fast publishing from a phone | v1.5 | 5 interactions or fewer from the open admin to a posted moment with one photo, taken with the camera or picked from the library |
+| FR-MOMENT-06 | Infinite scroll | Later | |
 | FR-MOMENT-07 | Comments | v2.5 | |
-| FR-MOMENT-08 | Reserved like and comment slots | v1 | Each entry shows disabled like and comment controls in a fixed footer slot. FR-SOCIAL-01 and a future reaction table fill them; the moment itself stores no counts. See ADR-0036 |
 
 ### 4.4 Life list (FR-LIFE)
 
-All four categories share one structure and one component set, discriminated by `type`. See ADR-0002.
+All categories share one structure and one component set, discriminated by `type`. See ADR-0002.
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
 | FR-LIFE-01 | Cover-led card grid | v2 | Missing covers use a placeholder without breaking layout |
 | FR-LIFE-02 | Status: done, in progress, wishlist | v2 | Filterable |
-| FR-LIFE-03 | Item detail page | v2 | Cover, basics, owner rating, long review, completion date |
-| FR-LIFE-04 | Rating scale | v2 | 5 stars, half steps; OQ-04 |
-| FR-LIFE-05 | Short review separate from long review | v2 | Short on the card, long on the detail page |
+| FR-LIFE-03 | Item detail page | Dropped | Owner decision, 2026-12-26: no category has a detail page. An entry opens in place, as a recommendation rather than an encyclopedia entry |
+| FR-LIFE-04 | Rating scale | v2 | Integer from 1 to 10. Empty is allowed and is not zero |
+| FR-LIFE-05 | Owner's recommendation line | v2 | Short, casual, and written by the owner. It is the centre of an entry; catalogue text never replaces it. Replaces the split into short and long review |
 | FR-LIFE-06 | Sort and filter | v2 | Rating, completion date, year, tag |
 | FR-LIFE-07 | Stats overview | v2 | Count per year, average, distribution |
 | FR-LIFE-08 | Automatic cover and metadata fetch | v2 | Title entry populates cover, year, creator |
-| FR-LIFE-09 | Extra fields for places | v2 | Country, city, visit dates, linked photos |
-| FR-LIFE-10 | Travel map view | v2.5 | Visited places highlighted |
-| FR-LIFE-11 | Visitor ratings and short reviews | v2.5 | See 4.6 |
+| FR-LIFE-09 | Extra fields for places | Dropped | Owner decision, 2026-12-27: places are not a life-list category. The gallery shows them (FR-GALLERY-10) |
+| FR-LIFE-10 | Travel map view | v2.5 | Visited places highlighted, taken from the gallery |
+| FR-LIFE-11 | Visitor ratings and short reviews | v2.5 | See 4.6 and OQ-12 |
+| FR-LIFE-12 | Music | v2 | Songs, classical works, and playlists. The owner imports an Apple Music playlist where possible, and searches song by song otherwise |
+| FR-LIFE-13 | Collections | v2 | Ranked or unranked sets, such as five favourite Japanese novels. A set is laid out in the open; visitors never page from tenth to first |
+| FR-LIFE-14 | Repeat experiences | v2 | Each viewing, reading, or playthrough keeps its own date and city. Adding one takes a single action and never overwrites an earlier date |
 
-Sources: TMDB (films), Google Books or Open Library (books), IGDB (games, needs a Twitch account), owner photos (places). Douban has no public API. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China.
+Sources: TMDB (films), Google Books or Open Library (books), IGDB (games, needs a Twitch account). The music source is open. v2 re-checks this list before implementation. Douban has no public API. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China.
 
 ### 4.5 Gallery (FR-GALLERY)
 
@@ -241,16 +226,14 @@ Sources: TMDB (films), Google Books or Open Library (books), IGDB (games, needs 
 | FR-GALLERY-07 | Albums | v2.5 | Trip photos group together |
 | FR-GALLERY-08 | Responsive multi-size output | v2.5 | Phones never load the 4000px original |
 | FR-GALLERY-09 | Watermark, right-click protection | v2.5 | Pending, OQ-07 |
+| FR-GALLERY-10 | Browse by place | v2.5 | One list of places beside the photos of the chosen place. On a phone the list becomes a strip above the photos |
 
 ### 4.6 Accounts and interaction (FR-AUTH / FR-SOCIAL)
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-AUTH-01 | Email login, 6-digit code | v1 | Primary method, see 6.1. v1 serves pre-provisioned owner addresses only; unknown addresses receive the same response. Opened to visitors in v2.5; see ADR-0017 |
 | FR-AUTH-02 | GitHub login | v2.5 | Secondary method; verify mainland reachability before release |
 | FR-AUTH-03 | Google login | v2.5 | Secondary, labelled as needing network access |
-| FR-AUTH-04 | Owner account | v1 | `role = OWNER`, sole admin access |
-| FR-AUTH-05 | Session persistence and logout | v1 | 30-day database-backed session; required by FR-ADMIN-01 |
 | FR-AUTH-06 | Self-service account and data deletion | v2.5 | GDPR, see 6.5 |
 | FR-SOCIAL-01 | Comments on posts, moments, items, photos | v2.5 | One polymorphic implementation |
 | FR-SOCIAL-02 | Threaded replies | v2.5 | One level only |
@@ -259,208 +242,29 @@ Sources: TMDB (films), Google Books or Open Library (books), IGDB (games, needs 
 | FR-SOCIAL-05 | Visitor rating and short review on items | v2.5 | Shown separately from the owner rating |
 | FR-SOCIAL-06 | Whispers: private messages to the owner | v2.5 | Anonymous allowed, with abuse protection |
 | FR-SOCIAL-07 | Email notification for new posts | v2.5 | One-click unsubscribe |
-| FR-SOCIAL-08 | Anonymous visitors read all public content | v1 | Login gates writing, never reading |
 | FR-SOCIAL-09 | Anti-spam: rate limits, word filter, moderation switch | v2.5 | See 6.4 |
 
 ### 4.7 Admin (FR-ADMIN)
 
-Core of v1. v1 accepts every screen on a desktop browser. Screens stay fluid down to 375px and must open and work on a phone without optimisation. Phone acceptance starts in v1.5; see Issue #50.
+v1 accepted every screen on a desktop browser. v1.5 accepts them on a phone; see Issue #50.
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-ADMIN-01 | Login and authorisation | v1 | Non-owner requests to `/admin/*` return 404 |
-| FR-ADMIN-02 | Post list grouped by state | v1 | Create, find, edit, and delete on a desktop browser. One-handed phone use in v1.5 |
-| FR-ADMIN-03 | TipTap article editor with preview | v1 | Edit and preview on a desktop browser. Editing area and block controls remain usable above the on-screen keyboard in v1.5. Preview shows the saved version in the public article layout, with the table of contents and without the site header and footer, inside the admin. An Edit and Preview toggle sits at the same place on both views, centred in the editor header; focus mode is the rightmost header control. A published post opens in Preview; a draft or a new post opens in Edit. The edit view holds the title and body only; post settings live in the publish dialog (FR-ADMIN-07). The toolbar offers headings, bold, link, lists, quote, code block, and image; a quote renders as an accent-barred panel in both the editor and the public page |
-| FR-ADMIN-04 | Draft autosave | v1 | Every 10s and on blur. Saves the title and article content of an existing draft; a blank title is not autosaved. Settings save through the publish dialog, Ctrl or Cmd+S, or save on leave. A new post autosaves once it is created; a published post changes only through Update in the publish dialog. A save never overwrites a newer version. There is no Save button |
-| FR-ADMIN-05 | Image upload: library, camera, paste | v1 | Insert an `image` node that references the stored `Media` record. Library and paste in v1; camera input in v1.5 |
-| FR-ADMIN-06 | Upload limits, GPS removal, delivery conversion | v1 | JPEG, PNG, WebP up to 50 MB. GPS removed from the stored file; coordinates kept owner-only. AVIF or WebP at fixed widths on delivery. HEIC and HEIF are not accepted: the owner uploads Lightroom JPEG exports, and the iOS photo picker already converts HEIF to JPEG. Reopen when HEIC files reach the desktop upload. See ADR-0021 |
-| FR-ADMIN-07 | Publish, unpublish, schedule | v1 | Publish and unpublish ship in v1. Scheduling is deferred to v1.5. A header button, Publish on a draft and Update on a published post, opens a publish dialog with cover, pin, category (FR-BLOG-18), language and translation (FR-BLOG-22), tags, slug, summary, and word count. Its primary action publishes the draft or updates the live post; a draft can also save its settings without publishing. Closing the dialog keeps unsaved choices; a save error reopens it. Later fields, such as privacy and location, join this dialog. Unpublish lives in the post list row menu (FR-ADMIN-20). See ADR-0035 |
-| FR-ADMIN-08 | Media library management | v1 | Browse, copy link, delete |
-| FR-ADMIN-09 | Mobile rich-text toolbar | v1.5 | One-tap heading, bold, link, list, image, and code-block controls |
-| FR-ADMIN-10 | Offline tolerance | v1.5 | Content persists locally, resumes after reconnect |
-| FR-ADMIN-11 | Quick moment composer | v1 | `/admin/moments` holds a plain textarea and an image button; no title, no rich text, no draft. Post publishes at once. Images upload through `POST /api/media` while the owner types and can be removed before posting. The list below shows every moment with edit and delete; edit opens the same composer at `/admin/moments/[id]`. Delete asks once. Deleting an image used by a moment warns as for posts (ADR-0025). See ADR-0036 |
+| FR-ADMIN-09 | Mobile rich-text toolbar | v1.5 | One-tap heading, bold, link, list, image, and code-block controls, in one row directly above the on-screen keyboard. The row scrolls sideways |
+| FR-ADMIN-10 | Offline tolerance | v1.5 | Text typed in a post or a moment is also kept on the device. It survives a lost connection, a switch to another app, and a closed tab, and is saved after reconnect. When the server holds a newer version, the owner chooses which one to keep. The local copy is removed once it is saved. Opening the admin offline is deferred (2.7) |
 | FR-ADMIN-12 | Item entry with cover fetch | v2 | |
 | FR-ADMIN-13 | Batch photo upload with EXIF extraction | v2.5 | |
 | FR-ADMIN-14 | Comment and whisper moderation | v2.5 | |
-| FR-ADMIN-15 | Installable as a PWA | v1.5 | Add to home screen |
-| FR-ADMIN-16 | Admin overview desk | v1 | `/admin` shows draft and published counts, the most recently updated drafts to resume, recent posts, and New post and Media actions |
-| FR-ADMIN-17 | Command palette | v1 | Ctrl or Cmd+K opens a search over admin pages, actions, and post titles; Enter navigates |
-| FR-ADMIN-18 | Editor keyboard save and save on leave | v1 | Ctrl or Cmd+S saves a draft and opens the publish dialog on a published post. An in-app link or command palette entry that leaves a draft with unsaved changes, including Back and Preview, saves first and stays on the page if the save fails. A published post asks in an in-app dialog: keep editing, leave without saving, or save and leave, which updates the live post. Closing or reloading the tab uses the browser's own prompt; browser back and forward are not intercepted |
-| FR-ADMIN-19 | Action feedback | v1 | Save, create, publish, unpublish, delete, and copy outcomes show a transient toast, including after a redirect. Messages are short phrases in common words; an icon or a highlighted field carries what text would repeat, and each error shows once |
-| FR-ADMIN-20 | Post list search and live link | v1 | The post list filters by title or slug as the owner types; a published post links to its public page. Rows show title, summary, and last update; the row opens a draft in Edit and a published post in Preview; icon actions preview the post and open its public page. A row menu (⋯) holds Unpublish for a published post |
-| FR-ADMIN-21 | Media grid | v1 | The library shows a thumbnail grid; opening an item shows its details, copy link, and delete |
-| FR-ADMIN-22 | Styled system pages | v1 | Not-found, error, and loading states use the site tokens. A non-owner `/admin` request gets the same not-found page as any unknown URL |
-| FR-ADMIN-23 | Writing comfort | v1 | New post opens a stored blank draft, so autosave starts at once (ADR-0030). The editor body uses the public article typography and shows a placeholder when empty. The title field wraps. The editor header shows save state; word count and reading time show in the publish dialog. Ctrl or Cmd+. toggles a focus mode that hides the admin navigation |
-| FR-ADMIN-24 | Link text and address | v1 | The Link control, Ctrl or Cmd+K, opens a text and address pair at the cursor, written as `[text](address)`, with or without a selection. Editing a link changes both. Pasting a bare address inserts it as a link and opens the pair with the text empty. Empty text keeps the address as the text. A bare domain gains `https://`. Typing `[text](address)` converts to a link |
-| FR-ADMIN-25 | Editor task list | v1 | A toolbar control toggles a task list; typing `[ ] ` or `[x] ` starts one. Items toggle in the editor; the public post shows their state read-only. No nested task lists. Schema v2 (`article-content-schema.md`) |
-| FR-ADMIN-26 | Immersive editor background | v1 | A background image covers the viewport behind the edit view at one of five visibility tiers: Off, 25%, 50%, 75%, 100%. A post opens with the default from FR-ADMIN-27 unless it has its own choice. The editor control picks a library image or uploads one, sets the tier, or removes the image for this post only; it shows whether the post uses the default and resets the post to it. With a background active, the admin header, editor header row, editor card, and toolbar render as frosted glass; text keeps WCAG AA contrast at every tier. Without `backdrop-filter` support or with reduced transparency, panels render solid. Choices render on first paint and are shared across devices; they never change a post's `updatedAt`. The preview and other admin pages are unchanged. A deleted image returns the editor to the plain canvas. See ADR-0031 and ADR-0032 |
-| FR-ADMIN-27 | Admin settings | v1 | `/admin/settings`, linked from the admin navigation and the command palette, holds owner defaults. Its Editor section sets the default editor background image and visibility tier used by every post without its own choice (FR-ADMIN-26). Later appearance options join this section |
-| FR-ADMIN-28 | Post cover selection | v1 | The publish dialog (FR-ADMIN-07) shows the cover (FR-BLOG-14) and sets, replaces, or removes it from the library or a new upload. The cover is a post field and saves with the post. Post list rows (FR-ADMIN-20) show it as a small thumbnail when set |
-| FR-ADMIN-29 | Pin posts | v1 | The publish dialog (FR-ADMIN-07) has a Pinned switch that saves with the post (FR-BLOG-17). Pinning a fourth post is refused with a field error that names the limit. Post list rows (FR-ADMIN-20) show a pin icon on pinned posts |
-| FR-ADMIN-30 | Category list | v1 | The Categories section of `/admin/settings` (FR-ADMIN-27) adds, renames, and deletes post categories (FR-BLOG-18). Names are unique, ignoring case, and at most 20 characters. A category used by a non-deleted post cannot be deleted; the error names how many posts use it |
+| FR-ADMIN-15 | Installable as a PWA | v1.5 | Add to home screen, with the icon from FR-HOME-10. No offline mode |
+| FR-ADMIN-31 | Admin on a phone | v1.5 | Navigation, post list, media library, Moments, settings, and the publish dialog work one-handed at 375px, without horizontal page scroll and with 44×44px touch targets. Completes FR-ADMIN-02 |
+| FR-ADMIN-32 | Write a whole post on a phone | v1.5 | The owner opens a blank draft, writes a long post, adds images from the library or the camera, and publishes, without a desktop. The line being typed stays visible above the on-screen keyboard. Editing a published post works the same way. Verified on a real iPhone (Safari) and a real Android phone (Chrome). Completes FR-ADMIN-03 and FR-ADMIN-05 |
+| FR-ADMIN-33 | Scheduled publishing | Later | Split from FR-ADMIN-07 |
 
 ---
 
-## 5. Data model (draft)
+## 5. Data model
 
-Implemented tables are defined by `migrations/` and the contract in 5.1. The compact notation below covers only entities not yet migrated; it is a logical model, not executable SQL. Fields are cheap to add; relations are not — review those first.
-
-1. All four life-list categories share one `Item` table, discriminated by `type`, category-specific fields in `meta`. See ADR-0002.
-2. Comments are polymorphic (`targetType` + `targetId`), serving posts, moments, items, photos.
-3. All images go through `Media`. Business tables store a Media id, so compression, CDN, and cleanup live in one place.
-
-```text
-// ---------- Existing tables, future fields ----------
-// User (Better Auth, with role and lastSeenAt; migrations 0001-0005) gains
-//   comments, itemRatings, whispers, and subscription relations in v2.5.
-enum Visibility { PUBLIC MEMBER FRIEND PRIVATE }   // reserved; deferred Post, Moment, Item field
-// Tag gains the ItemTags relation in v2.
-
-// ---------- Life list ----------
-model Item {
-  id            String     @id @default(cuid())
-  type          ItemType
-  title         String
-  originalTitle String?
-  year          Int?
-  creator       String?                     // director / author / studio / country
-  coverId       String?
-  cover         Media?     @relation(fields: [coverId], references: [id])
-  externalId    String?                     // TMDB / IGDB / OpenLibrary
-  externalUrl   String?
-  status        ItemStatus @default(WISHLIST)
-  myRating      Float?                      // 0.5-5.0, half steps
-  myShort       String?                     // shown on the card
-  myReview      String?                     // Markdown, detail page
-  startedAt     DateTime?
-  finishedAt    DateTime?
-  meta          Json?                       // runtime, pages, platform, coordinates
-  tags          Tag[]      @relation("ItemTags")
-  photos        Media[]    @relation("ItemPhotos")
-  visitorRatings ItemRating[]
-  visibility    Visibility @default(PUBLIC)
-  sortWeight    Int        @default(0)
-  createdAt     DateTime   @default(now())
-}
-
-enum ItemType   { MOVIE BOOK GAME PLACE }
-enum ItemStatus { DONE DOING WISHLIST }
-
-model ItemRating {
-  id        String   @id @default(cuid())
-  itemId    String
-  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  score     Float
-  comment   String?
-  createdAt DateTime @default(now())
-  @@unique([itemId, userId])   // one editable rating per user per item
-}
-
-// ---------- Gallery ----------
-model Photo {
-  id         String   @id @default(cuid())
-  mediaId    String   @unique
-  media      Media    @relation(fields: [mediaId], references: [id])
-  title      String?
-  story      String?
-  category   PhotoCat
-  albumId    String?
-  album      Album?   @relation(fields: [albumId], references: [id])
-  shotAt     DateTime?
-  place      String?
-  featured   Boolean  @default(false)
-  sortWeight Int      @default(0)
-}
-
-enum PhotoCat { LANDSCAPE PORTRAIT DOCUMENTARY STREET OTHER }
-
-model Album {
-  id       String  @id @default(cuid())
-  slug     String  @unique
-  title    String
-  intro    String?
-  coverId  String?
-  photos   Photo[]
-}
-
-// ---------- Interaction ----------
-model Comment {
-  id         String        @id @default(cuid())
-  targetType CommentTarget
-  targetId   String                        // polymorphic: no FK, enforced in the app layer
-  userId     String
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parentId   String?                       // one level of threading
-  content    String
-  status     CommentStatus @default(VISIBLE)
-  createdAt  DateTime      @default(now())
-  @@index([targetType, targetId])
-}
-
-enum CommentTarget { POST MOMENT ITEM PHOTO }
-enum CommentStatus { VISIBLE HIDDEN PENDING }
-
-model Whisper {
-  id        String   @id @default(cuid())
-  userId    String?                         // anonymous allowed
-  user      User?    @relation(fields: [userId], references: [id])
-  content   String
-  contact   String?
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
-}
-
-model Subscription {
-  id        String   @id @default(cuid())
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  byEmail   Boolean  @default(true)
-  token     String   @unique                // one-click unsubscribe
-  createdAt DateTime @default(now())
-}
-
-```
-
-### 5.1 v1 content field contract
-
-Issue #38 implements only these tables. Every other field in the logical model is deferred and added by a later migration.
-
-| Table | Fields |
-|---|---|
-| `Post` | `id`, `slug`, `title`, `summary`, `content`, `contentSchemaVersion`, `coverId`, `pinnedAt`, `categoryId`, `language`, `translationOf`, `status`, `publishedAt`, `createdAt`, `updatedAt`, `deletedAt` |
-| `Tag` | `id`, `slug`, `name` |
-| `Category` | `id`, `name`, `createdAt` |
-| `PostTag` | `postId`, `tagId` |
-| `Media` | `id`, `storageKey`, `mimeType`, `width`, `height`, `sizeBytes`, `alt`, `gpsLatitude`, `gpsLongitude`, `createdAt`, `updatedAt`, `deletedAt` |
-| `EditorBackground` | `userId`, `mediaId`, `opacity`, `updatedAt` |
-| `PostEditorBackground` | `postId`, `mediaId`, `opacity`, `updatedAt` |
-| `Moment` | `id`, `body`, `createdAt`, `updatedAt`, `deletedAt` |
-| `MomentMedia` | `momentId`, `mediaId`, `position` |
-| `PostView` | `postId`, `count` |
-| `Reaction` | `targetType`, `targetId`, `visitorId`, `kind`, `createdAt` |
-
-- `status` accepts `DRAFT` and `PUBLISHED` only. `SCHEDULED` and `ARCHIVED` are deferred with FR-ADMIN-07 scheduling.
-- `publishedAt` is set on first publication and survives unpublishing. `slug` is immutable once `publishedAt` is set.
-- `updatedAt` is the optimistic concurrency token. It increases strictly on every write; a write that carries a stale token is rejected.
-- `Post` deletion is soft through `deletedAt`. A deleted post is hidden from every read and releases its slug.
-- `Tag` is a lookup table: no timestamps and no soft delete. Deleting a tag removes it from every post.
-- `coverId` references `Media` and is null for no cover (FR-BLOG-14). Unlike an image in the content, a deleted cover does not block publishing; the post renders without a cover.
-- `pinnedAt` is set when the owner pins the post and null otherwise. It orders pinned posts, most recent first. At most 3 non-deleted posts carry it (FR-BLOG-17).
-- `categoryId` references `Category` and is null for a post that has never been published with one (FR-BLOG-18). `Category` is a lookup table without soft delete; a category used by a non-deleted post cannot be deleted (FR-ADMIN-30).
-- `language` is a content language code from FR-BLOG-22, or null for a post that has never been published with one. `translationOf` references the original `Post` and is null for an original. An original is never itself a translation, and a group holds at most one non-deleted post per language. See ADR-0038.
-- Deferred `Post` fields: `visibility`, `readingMin`, `seriesId`. Reading time is derived at render. The view count lives in `PostView`, not on `Post` (ADR-0037).
-- `PostView` holds one row per viewed post, created by the first view. Writes never change `Post.updatedAt`.
-- `Reaction` holds one row per like: `targetType` is `POST` and `kind` is `LIKE` in v1; `visitorId` is the anonymous `visitor_id` cookie value. Like counts are derived. It has no foreign key, so moments can reuse it (FR-MOMENT-08).
-- `Media.width` and `height` are the displayed dimensions after EXIF orientation. `alt` is empty for a decorative image. Coordinates are owner-only. Deletion is soft through `deletedAt`; a deleted image no longer resolves and blocks publishing a post that references it.
-- Deferred `Media` fields: `blurhash`, `exif`. `url` is derived from `storageKey`, not stored.
-- `EditorBackground` holds one row per owner (FR-ADMIN-26). `mediaId` is null for no background; `opacity` is `0`, `25`, `50`, `75`, or `100`. A deleted `Media` row stays referenced and no longer resolves.
-- `Moment` has no status: saving publishes. `body` is plain text, empty only when the moment has images. `createdAt` is the displayed date. `updatedAt` is the concurrency token, as for `Post`. Deletion is soft through `deletedAt`. Deferred `Moment` fields: `place`, `mood`, `visibility`.
-- `MomentMedia` orders a moment's images by `position`, `0` to `8`. Each image appears at most once per moment. A deleted `Media` row stays referenced and is left out of the feed.
-- `EditorBackground` is the owner default. `PostEditorBackground` holds a post's own choice and overrides the default; deleting the row returns the post to the default. It lives outside `Post`, so it never changes `Post.updatedAt`.
-
-Open question: repeat experiences collapse into one record with a single `finishedAt`. Multiple occurrences need a separate `ItemLog` table. See OQ-06.
+Moved to [data-model.md](data-model.md), including the v1 field contract that was section 5.1.
 
 ---
 
@@ -568,11 +372,13 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-01 | Resolved: `fangmingluan.com` is the formal host; `life.fangmingluan.com` is reserved for personal content | Site, email, SEO | Closed 2026-09-01 |
 | OQ-02 | Partially resolved: formal pages are restrained; personal pages may use an opening sequence, expressive colour, and richer motion. Exact references, palette, type, and motion remain open for the personal space; formal-host type is fixed in section 4.1 | All design work | Issue #66, before the v1 visual pass in Issue #68. The personal-space system is confirmed again before personal-space implementation |
 | OQ-03 | Resolved: TipTap JSON with a mobile rich-text editor and React renderer | FR-BLOG-13, FR-ADMIN-03 | Revised 2026-09-03; ADR-0010 supersedes ADR-0005 |
-| OQ-04 | Rating scale: 5 stars with halves, 10-point, or none | FR-LIFE-04 data type | Before v2 |
+| OQ-04 | Resolved: ten-point integer | FR-LIFE-04 data type | Closed 2026-12-27; decided by the owner 2026-12-24 |
 | OQ-05 | Resolved: v1 is English-only and unprefixed; future locales use explicit path prefixes | FR-HOME-09, architectural | Closed 2026-09-01; ADR-0007 |
-| OQ-06 | Track repeat experiences | Whether to split out `ItemLog` | Before v2 |
+| OQ-06 | Resolved: every repeat keeps its own date and city | FR-LIFE-14; a separate table, defined by a v2 ADR | Closed 2026-12-27 |
 | OQ-07 | Watermark or right-click protection | FR-GALLERY-09 | Before v2.5 |
 | OQ-08 | Resolved: do not publish a CV in v1; add it after the source document is complete and reviewed | FR-HOME-05 | Closed 2026-09-01 |
 | OQ-09 | Resolved: build against a fixed content structure and add source content incrementally; no v1 bulk import | Content preparation | Closed 2026-09-01; `launch-content.md` |
 | OQ-10 | Allow fully anonymous whispers | FR-SOCIAL-06 | Before v2.5 |
-
+| OQ-11 | Address and interface language of the life list: `/life` on the formal host (3.1) or `life.fangmingluan.com` (3.2). Proposed: `/life`, with a Chinese interface | Routes, session cookies, locale paths | Before v2; permanent once published |
+| OQ-12 | Where visitor ratings and comments on an entry appear, now that entries have no page | FR-LIFE-11, FR-SOCIAL-01, FR-SOCIAL-05 | Before v2.5 |
+| OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, `/privacy` | Before the first v1.5 milestone closes |
