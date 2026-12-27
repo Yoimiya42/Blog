@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { requireOwner } from "@/features/auth";
-import { getMediaService } from "@/features/media";
+import { getMediaService, MEDIA_UPLOAD_CONFIG } from "@/features/media";
+import { MomentComposer } from "@/features/moment";
 import {
   getPostService,
   postOpenPath,
@@ -12,7 +13,11 @@ import {
 
 const RECENT_LIMIT = 5;
 
-/** Owner desk: counts, work to resume, and the two daily actions (FR-ADMIN-16). */
+/**
+ * Owner desk: counts, work to resume, and the two daily actions (FR-ADMIN-16).
+ * On a phone it opens with the moment composer, so a photo is posted without
+ * going to another page first (FR-MOMENT-05).
+ */
 export default async function AdminPage() {
   const session = await requireOwner();
   const [groups, media] = await Promise.all([
@@ -30,7 +35,11 @@ export default async function AdminPage() {
         </Link>
       </div>
 
-      <ul className="mt-8 grid grid-cols-3 gap-3">
+      <section aria-label="New moment" className="mt-6 md:hidden">
+        <MomentComposer focusOnOpen={false} upload={MEDIA_UPLOAD_CONFIG} />
+      </section>
+
+      <ul className="mt-8 grid grid-cols-3 gap-3 max-md:mt-6">
         <Stat href="/admin/posts" label="Drafts" value={groups.DRAFT.length} />
         <Stat
           href="/admin/posts"

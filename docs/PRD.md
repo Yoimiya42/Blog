@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.70 · 2026-12-27 · Draft
+> v0.71 · 2026-12-27 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -197,7 +197,7 @@ Section order, headings, navigation labels, and typography: `shipped-requirement
 |---|---|---|---|
 | FR-MOMENT-03 | Light Markdown | Later | Bold, link, line break only |
 | FR-MOMENT-04 | Optional place and mood | Later | Plain-text place label. When an attached image has GPS coordinates, suggest a place name; the owner edits it, for example to "Mount Vesuvius", before publishing. Only the label is public, never coordinates. The reverse-geocoding service needs an ADR |
-| FR-MOMENT-05 | Fast publishing from a phone | v1.5 | 5 interactions or fewer from the open admin to a posted moment with one photo, taken with the camera or picked from the library |
+| FR-MOMENT-05 | Fast publishing from a phone | v1.5 | 5 interactions or fewer from the open admin to a posted moment with one photo, taken with the camera or picked from the library. Below 768px the overview opens with the moment composer, and on touch devices a camera button opens the camera directly |
 | FR-MOMENT-06 | Infinite scroll | Later | |
 | FR-MOMENT-07 | Comments | v2.5 | |
 
