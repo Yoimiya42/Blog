@@ -203,6 +203,23 @@ describe("unsent moment text (FR-ADMIN-10)", () => {
     expect(localStorage.getItem("unsaved:moment:m1")).toBeNull();
   });
 
+  it("takes no changes between sending and the answer", async () => {
+    let answer!: (state: { fieldErrors: object; posted: number }) => void;
+    vi.mocked(createMomentAction).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await render();
+    await type("Sent text");
+    await submit();
+    expect(text().readOnly).toBe(true);
+
+    await act(async () => answer({ fieldErrors: {}, posted: 1 }));
+    expect(text().readOnly).toBe(false);
+    expect(text().value).toBe("");
+  });
+
   it("drops a copy the server already has", async () => {
     store("m1", "100", "Server");
     await render(moment);

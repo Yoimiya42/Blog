@@ -325,6 +325,9 @@ export function MomentComposer({
           onChange={(event) => setBody(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder="What's happening?"
+          // Success clears the field and the copy, so nothing may change
+          // between sending and the answer.
+          readOnly={pending}
           value={body}
         />
 
@@ -349,6 +352,7 @@ export function MomentComposer({
                 <Button
                   aria-label={`Remove image ${at + 1}`}
                   className="absolute top-1 right-1 size-7 rounded-full bg-background/80 after:absolute after:-inset-2 pointer-coarse:size-7"
+                  disabled={pending}
                   onClick={() => removeSlot(slot.key)}
                   size="icon"
                   type="button"
@@ -393,7 +397,7 @@ export function MomentComposer({
           <Button
             aria-label="Take a photo"
             className="hidden size-11 pointer-coarse:inline-flex"
-            disabled={remaining <= 0}
+            disabled={remaining <= 0 || pending}
             onClick={() => cameraInput.current?.click()}
             size="icon"
             type="button"
@@ -406,7 +410,7 @@ export function MomentComposer({
               <Button
                 aria-label="Add images"
                 className="size-11"
-                disabled={remaining <= 0}
+                disabled={remaining <= 0 || pending}
                 onClick={() => fileInput.current?.click()}
                 size="icon"
                 type="button"
