@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.78 · 2026-12-28 · Draft
+> v0.79 · 2026-12-28 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -360,7 +360,8 @@ Gallery growth will exceed the R2 free tier; overage is ~$0.015/GB/month.
 
 ### 6.7 Backup
 
-- The production database is exported to private storage every week.
+- The production database is exported to private storage every week and kept for 90 days (ADR-0049).
+- The admin home shows the date of the newest export and warns when it is older than 8 days.
 - A restore from an export is rehearsed before the owner enters real life-list entries. D1 Time Travel alone reaches back 7 days on Workers Free.
 - An export leaves out sessions, sign-in codes, and rate-limit rows, so it never outlives the periods in 6.5.
 
