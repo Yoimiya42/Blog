@@ -17,11 +17,11 @@ import {
   pickWorkAction,
   updateItemAction,
 } from "@/features/item/server/item.actions";
-import { BLANK_PROGRAMME } from "@/features/item/schema";
+import { BLANK_FACTS } from "@/features/item/schema";
 import type { PickResult } from "@/features/item/server/item.service";
 
 const OWN = {
-  ...BLANK_PROGRAMME,
+  ...BLANK_FACTS,
   status: "DONE",
   pace: "",
   hours: "",
@@ -324,6 +324,39 @@ describe("item form (FR-ADMIN-12)", () => {
     expect(createItemAction).toHaveBeenCalledTimes(1);
   });
 
+  it("fills an old entry again from its own work, in one step", async () => {
+    vi.mocked(updateItemAction).mockResolvedValue({ fieldErrors: {} });
+    vi.mocked(pickWorkAction).mockResolvedValue({
+      ok: true,
+      work: WORK,
+      fill: { ...FILL, country: "中国香港", cast: "梁朝伟" },
+    });
+    await render({
+      id: "abc123def456",
+      version: "7",
+      values: { ...OWN, ...FILL, type: "FILM", cast: "张曼玉" },
+      work: WORK,
+      coverUrl: null,
+    });
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>(
+          '[aria-label="Fill empty fields from NeoDB"]',
+        )!
+        .click(),
+    );
+    expect(vi.mocked(pickWorkAction).mock.lastCall).toEqual([
+      "NEODB",
+      WORK.externalId,
+      "abc123def456",
+    ]);
+    // The typed cast stays; only the empty country is filled.
+    expect([field("country")!.value, field("cast")!.value]).toEqual([
+      "中国香港",
+      "张曼玉",
+    ]);
+  });
+
   it("drops the link of an entry on request", async () => {
     vi.mocked(updateItemAction).mockResolvedValue({ fieldErrors: {} });
     await render({
@@ -572,7 +605,7 @@ describe("item form (FR-ADMIN-12)", () => {
       pace: "",
       score: "",
       hours: "",
-      ...BLANK_PROGRAMME,
+      ...BLANK_FACTS,
       recommendation: "",
       tags: "",
       experiences: [],

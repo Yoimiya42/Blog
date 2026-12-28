@@ -57,6 +57,11 @@ function readInfo(raw: Raw, key: string): string[] {
     .filter((name) => name !== "");
 }
 
+/** Bangumi tags an anime with its country among other things. */
+const findPlace = (tags: string[]) =>
+  tags.find((tag) => ["日本", "中国", "韩国", "美国", "法国"].includes(tag)) ??
+  "";
+
 /** Bangumi names no country for a game, so the letters decide. */
 function readGameLanguage(name: string): string {
   return languageOfScript(name) ?? (/\p{Script=Han}/u.test(name) ? "ja" : "en");
@@ -103,6 +108,9 @@ export function readBangumiWork(value: unknown): Work | null {
         .find((names) => names.length > 0) ?? [],
     ),
     year: asYear(raw.date),
+    ...(kind === "ANIME"
+      ? { facts: { country: findPlace(asLines(raw.meta_tags)) } }
+      : {}),
     // An add-on stands beside its game in the results.
     ...(kind === "GAME" && raw.platform === "扩展包"
       ? { edition: "扩展包" }

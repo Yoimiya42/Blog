@@ -10,6 +10,7 @@ import {
   toCreditLine,
   type Raw,
 } from "./read";
+import { toCountryLine } from "./country";
 import { readNeodbBook } from "./neodb-book";
 import type { Work } from "./types";
 
@@ -128,6 +129,10 @@ function readScreenWork(
       ? readLanguage(original, languages, asLines(raw.area))
       : null,
     creator: toCreditLine(creators),
+    facts: {
+      country: toCountryLine(asLines(raw.area)),
+      cast: toCreditLine(asLines(raw.actor)) ?? "",
+    },
     // Search results often leave the year out; the record itself has it.
     year: asYear(raw.year) ?? asYear(raw.release_date),
     coverUrl: asLine(raw.cover_image_url) || null,

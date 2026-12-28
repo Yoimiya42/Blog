@@ -17,7 +17,7 @@ import {
   type Item,
   type ItemExperience,
   type ItemPace,
-  type ItemProgramme,
+  type ItemFacts,
   type ItemStatus,
   type OriginalLanguage,
 } from "../schema";
@@ -46,8 +46,7 @@ export interface PublicItem {
   pace: ItemPace | null;
   score: number | null;
   hours: number | null;
-  /** Set for a classical track (FR-LIFE-16). */
-  programme: ItemProgramme | null;
+  facts: ItemFacts;
   recommendation: string;
   timesSeen: number;
   /** Viewings with something to tell, newest first. */
@@ -204,7 +203,7 @@ export function createPublicItemService({
         pace: item.pace,
         score: item.score,
         hours: item.hours,
-        programme: item.programme,
+        facts: item.facts,
         recommendation: item.recommendation,
         timesSeen: timesSeen(item),
         viewings: item.experiences

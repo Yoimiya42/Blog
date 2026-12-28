@@ -23,14 +23,14 @@ export function OriginalTitle({
 }
 
 /** The title with the familiar name of a classical work: 第十四钢琴奏鸣曲「月光」. */
-export function titleOf({ title, programme }: PublicItem): string {
-  return programme?.nickname ? `${title}「${programme.nickname}」` : title;
+export function titleOf({ title, facts }: PublicItem): string {
+  return facts.nickname ? `${title}「${facts.nickname}」` : title;
 }
 
 /** Who made it, its number, and its year. */
 export function creditsOf(item: PublicItem): (string | number)[] {
-  const { creator, programme, year } = item;
-  return [creator, programme?.catalogue, year].flatMap((fact) => fact || []);
+  const { creator, facts, year } = item;
+  return [creator, facts.catalogue, year].flatMap((fact) => fact || []);
 }
 
 export function ItemScore({ score }: { score: number | null }) {

@@ -18,6 +18,7 @@ import {
   type ItemFill,
   type WorkChange,
 } from "../fill";
+import { FACT_SHAPES, FACTS_BY_TYPE } from "../facts";
 import { isInOrder, parsePartialDate } from "../partial-date";
 import {
   ITEM_CITY_MAX_LENGTH,
@@ -30,8 +31,8 @@ import {
   ITEM_TITLE_MAX_LENGTH,
   ITEMS_PER_PAGE,
   ItemAccessDeniedError,
-  PROGRAMME_FIELD_MAX_LENGTH,
-  PROGRAMME_FIELDS,
+  BLANK_FACTS,
+  FACT_MAX_LENGTH,
   ORIGINAL_LANGUAGES,
   type ExperienceErrorKey,
   type ExperienceInput,
@@ -42,7 +43,6 @@ import {
   type ItemFieldErrors,
   type ItemInput,
   type ItemMutationResult,
-  type ItemProgramme,
   type ItemStatus,
   type ItemWork,
   type OriginalLanguage,
@@ -230,15 +230,17 @@ function parse(input: ItemInput, now: Date): Parsed {
     fieldErrors.hours = `Enter whole hours, up to ${ITEM_HOURS_MAX}`;
   }
 
-  const programme =
-    input.type === "CLASSICAL"
-      ? (Object.fromEntries(
-          PROGRAMME_FIELDS.map((field) => [
-            field,
-            readText(field, PROGRAMME_FIELD_MAX_LENGTH, toLine(input[field])),
-          ]),
-        ) as ItemProgramme)
-      : null;
+  const facts = { ...BLANK_FACTS };
+  const wanted = Object.hasOwn(FACTS_BY_TYPE, input.type)
+    ? FACTS_BY_TYPE[input.type as ContentType]
+    : [];
+  for (const field of wanted) {
+    facts[field] = readText(field, FACT_MAX_LENGTH, toLine(input[field]));
+    const shape = FACT_SHAPES[field];
+    if (facts[field] !== "" && shape && !shape.pattern.test(facts[field])) {
+      fieldErrors[field] = shape.message;
+    }
+  }
 
   const recommendation = readText(
     "recommendation",
@@ -274,7 +276,7 @@ function parse(input: ItemInput, now: Date): Parsed {
       pace: pace ?? null,
       score: rawScore === "" ? null : Number(rawScore),
       hours,
-      programme,
+      facts,
       recommendation,
       tags: tags.names,
     },

@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   Music,
   PencilLine,
+  RefreshCw,
   Search,
   Sparkles,
   Unlink,
@@ -153,7 +154,7 @@ export function WorkFinder({
     }
   }
 
-  async function pick(chosen: Work) {
+  async function pick(chosen: Pick<Work, "source" | "id">) {
     setPicking(chosen.id);
     clearMessage();
     try {
@@ -339,19 +340,36 @@ export function WorkFinder({
             Linked to {WORK_SOURCES[work.source].name}
             <ExternalLink aria-hidden className="size-3.5" />
           </a>
-          <Button
-            aria-label="Remove the link"
-            onClick={() => {
-              onRemove();
-              setMessage("Link removed. The text stays.");
-            }}
-            size="icon-sm"
-            title="Remove the link"
-            type="button"
-            variant="ghost"
-          >
-            <Unlink aria-hidden />
-          </Button>
+          <div className="flex gap-1">
+            <Button
+              aria-label={`Fill empty fields from ${WORK_SOURCES[work.source].name}`}
+              disabled={!interactive || picking !== null}
+              onClick={() => pick({ source: work.source, id: work.externalId })}
+              size="icon-sm"
+              title="Fill empty fields again"
+              type="button"
+              variant="ghost"
+            >
+              {picking === work.externalId ? (
+                <LoaderCircle aria-hidden className="animate-spin" />
+              ) : (
+                <RefreshCw aria-hidden />
+              )}
+            </Button>
+            <Button
+              aria-label="Remove the link"
+              onClick={() => {
+                onRemove();
+                setMessage("Link removed. The text stays.");
+              }}
+              size="icon-sm"
+              title="Remove the link"
+              type="button"
+              variant="ghost"
+            >
+              <Unlink aria-hidden />
+            </Button>
+          </div>
         </div>
       ) : null}
     </section>

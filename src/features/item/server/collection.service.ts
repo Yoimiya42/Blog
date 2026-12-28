@@ -19,7 +19,7 @@ import {
   type CollectionWork,
 } from "../collection-schema";
 import { toFill } from "../fill";
-import { BLANK_PROGRAMME, ItemAccessDeniedError } from "../schema";
+import { ItemAccessDeniedError } from "../schema";
 import type { CollectionRepository } from "./collection.repository";
 import { toMetaPatch } from "./meta";
 import { newItemId, type ItemActor } from "./item.service";
@@ -144,7 +144,7 @@ export function createCollectionService({
                 year: fill.year === "" ? null : Number(fill.year),
                 meta: toMetaPatch({
                   hours: null,
-                  programme: { ...BLANK_PROGRAMME, ...fill },
+                  facts: fill,
                 }),
                 externalId: song.id,
                 url: song.url,

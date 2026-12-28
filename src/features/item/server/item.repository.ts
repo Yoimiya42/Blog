@@ -124,7 +124,7 @@ function toItem(row: ItemRow): Item {
     status: row.status as ItemStatus,
     pace: row.pace as ItemPace | null,
     score: row.score,
-    ...readMeta(row.type, row.meta),
+    ...readMeta(row.meta),
     recommendation: row.recommendation,
     coverId: row.cover_id,
     // The three are always written together.

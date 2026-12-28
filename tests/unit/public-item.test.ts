@@ -33,7 +33,7 @@ import {
   toListParams,
   type ItemListQuery,
 } from "@/features/item/list-query";
-import { BLANK_PROGRAMME } from "@/features/item/schema";
+import { BLANK_FACTS } from "@/features/item/schema";
 import { createCollectionRepository } from "@/features/item/server/collection.repository";
 import { createItemRepository } from "@/features/item/server/item.repository";
 import {
@@ -179,7 +179,7 @@ describe("public life list", () => {
       pace: null,
       score: null,
       hours: null,
-      programme: null,
+      facts: BLANK_FACTS,
       category: "movies",
       recommendation: "",
       timesSeen: 0,
@@ -504,7 +504,7 @@ describe("life list markup", () => {
     pace: null,
     score: null,
     hours: null,
-    programme: null,
+    facts: BLANK_FACTS,
     category: "movies",
     recommendation: "",
     timesSeen: 1,
@@ -635,7 +635,8 @@ describe("life list markup", () => {
       title: "第十四钢琴奏鸣曲",
       creator: "贝多芬",
       year: 1801,
-      programme: {
+      facts: {
+        ...BLANK_FACTS,
         nickname: "月光",
         catalogue: "Op. 27 No. 2",
         country: "德国",
@@ -656,8 +657,8 @@ describe("life list markup", () => {
     expect(card(track)).toContain("第一乐章，持续的柔板");
     expect(card(track)).toContain("演奏：肯普夫");
     // An empty field is left out.
-    const blank = { ...BLANK_PROGRAMME, catalogue: "Op. 27 No. 2" };
-    expect(card({ ...track, programme: blank })).not.toMatch(/「|演奏|德国/);
+    const blank = { ...BLANK_FACTS, catalogue: "Op. 27 No. 2" };
+    expect(card({ ...track, facts: blank })).not.toMatch(/「|演奏|德国/);
     address.category = "movies";
   });
 

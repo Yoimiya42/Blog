@@ -16,6 +16,16 @@ export function isWorkSource(value: unknown): value is WorkSource {
   return typeof value === "string" && Object.hasOwn(WORK_SOURCES, value);
 }
 
+export interface WorkFacts {
+  /** Chinese names, the main one first. For a book, the author's. */
+  country?: string;
+  /** The leading actors as one line. */
+  cast?: string;
+  pages?: string;
+  /** Minutes and seconds: `5:12`. */
+  length?: string;
+}
+
 /** One work as a source describes it. */
 export interface Work {
   source: WorkSource;
@@ -33,6 +43,8 @@ export interface Work {
   year: number | null;
   /** Tells editions of one book apart in the results. Never stored. */
   edition?: string;
+  /** Shown by the displays; blank or absent when the source has none. */
+  facts?: WorkFacts;
   /** For a classical track whose composer is recognised (FR-LIFE-16). */
   programme?: Programme;
   /** Downloaded by the Worker, never shown from the source (PRD 4.4). */
