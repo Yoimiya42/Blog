@@ -1,6 +1,10 @@
 import { Star } from "lucide-react";
 
-import { lifeCategories, type LifeCategory } from "@/config/content-types";
+import {
+  lifeCategories,
+  longRunning,
+  type LifeCategory,
+} from "@/config/content-types";
 
 import type { PublicItem } from "../../server/public-item.service";
 
@@ -33,6 +37,10 @@ export function statusLabel(
   category: LifeCategory,
   item: PublicItem,
 ): string | null {
+  if (item.pace !== null) {
+    if (item.status === "DOING") return longRunning.playing[item.pace];
+    if (item.status === "DONE") return longRunning.left;
+  }
   return item.status === "DONE"
     ? null
     : lifeCategories[category].status[item.status];

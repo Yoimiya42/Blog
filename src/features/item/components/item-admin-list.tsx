@@ -12,6 +12,7 @@ import {
 import {
   ITEM_STATUS_LABELS,
   ITEM_TITLE_MAX_LENGTH,
+  LONG_RUNNING_LABELS,
   timesSeen,
   type Item,
 } from "../schema";
@@ -30,14 +31,19 @@ function pageHref(query: string, page: number): string {
   return search === "" ? LIST_PATH : `${LIST_PATH}?${search}`;
 }
 
+function stateLabel({ pace, status }: Item): string {
+  if (pace === null || status === "DROPPED") return ITEM_STATUS_LABELS[status];
+  return LONG_RUNNING_LABELS[status === "DOING" ? pace : status];
+}
+
 function facts(item: Item): string {
   const [latest] = item.experiences;
-  const times = timesSeen(item.status, item.experiences);
+  const times = timesSeen(item);
 
   return [
     contentTypes[item.type].adminLabel,
     item.year,
-    ITEM_STATUS_LABELS[item.status],
+    stateLabel(item),
     latest?.finishedOn ?? latest?.startedOn,
     times > 1
       ? `${times} ${lifeCategories[categoryOf(item.type)].admin.time}s`
@@ -124,7 +130,7 @@ export function ItemAdminList({ list }: { list: ItemPage }) {
                 </span>
               )}
               {/* The owner sets the status, never a date (ADR-0048). */}
-              {item.status === "DONE" ? (
+              {item.status === "DONE" && item.pace === null ? (
                 <AddViewingButton
                   itemId={item.id}
                   label={lifeCategories[categoryOf(item.type)].admin.again}

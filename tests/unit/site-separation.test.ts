@@ -47,6 +47,8 @@ const film: PublicItem = {
   creator: "张艺谋",
   year: 1994,
   status: "DOING",
+  pace: null,
+  hours: null,
   score: 9,
   recommendation: "一家人的一生。",
   timesSeen: 2,

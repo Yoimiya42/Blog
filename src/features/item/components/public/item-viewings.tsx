@@ -19,10 +19,11 @@ function Day({ date }: { date: string }) {
   return <time dateTime={date}>{toChinese(date)}</time>;
 }
 
-function period({
-  startedOn,
-  finishedOn,
-}: PublicItem["viewings"][number]): ReactNode {
+function period(
+  { startedOn, finishedOn }: PublicItem["viewings"][number],
+  /** What an open one began with. */
+  began: string,
+): ReactNode {
   if (startedOn && finishedOn && startedOn !== finishedOn) {
     return (
       <>
@@ -35,7 +36,7 @@ function period({
   return startedOn ? (
     <>
       <Day date={startedOn} />
-      开始
+      {began}
     </>
   ) : null;
 }
@@ -65,7 +66,7 @@ export function ItemViewings({
       {viewings.length > 0 ? (
         <ul>
           {viewings.map((viewing, index) => {
-            const when = period(viewing);
+            const when = period(viewing, item.pace === null ? "开始" : "入坑");
 
             return (
               <li key={index}>

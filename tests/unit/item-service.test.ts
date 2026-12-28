@@ -110,7 +110,9 @@ const input = (patch: Partial<ItemInput> = {}): ItemInput => ({
   creator: "",
   year: "",
   status: "DONE",
+  pace: "",
   score: "",
+  hours: "",
   recommendation: "",
   tags: "",
   experiences: [],
@@ -576,6 +578,11 @@ describe("item service", () => {
     [{ score: "0" }, "score"],
     [{ score: "11" }, "score"],
     [{ score: "7.5" }, "score"],
+    [{ type: "GAME", pace: "OFTEN" }, "pace"],
+    [{ type: "GAME", pace: "MAIN", status: "DROPPED" }, "status"],
+    [{ type: "GAME", hours: "0" }, "hours"],
+    [{ type: "GAME", hours: "1.5" }, "hours"],
+    [{ type: "GAME", hours: "123456" }, "hours"],
     [{ year: "204" }, "year"],
     [{ year: "2040" }, "year"],
     [{ originalTitle: "Ran" }, "originalLanguage"],
@@ -592,6 +599,40 @@ describe("item service", () => {
   ])("refuses %o", async (patch, field) => {
     expect(Object.keys(await errorsOf(patch))).toEqual([field]);
     expect(await items.count("")).toBe(0);
+  });
+
+  it("keeps the pace and the hours of a game, and of nothing else", async () => {
+    const played = { pace: "CASUAL", hours: "358", status: "DOING" };
+    const game = await create({ type: "GAME", ...played });
+    expect(game).toMatchObject({ pace: "CASUAL", hours: 358 });
+    expect(toItemInput(game)).toMatchObject(played);
+    expect(await create(played)).toMatchObject({ pace: null, hours: null });
+
+    // Fields that a later release stores beside the hours survive a save.
+    await database.db
+      .prepare("UPDATE item SET meta = json_set(meta, '$.other', 1)")
+      .run();
+    const left = await service.update(
+      OWNER,
+      game.id,
+      input({ type: "GAME", pace: "CASUAL", status: "DONE" }),
+      game.updatedAt,
+    );
+    expect(left).toMatchObject({
+      ok: true,
+      item: { status: "DONE", pace: "CASUAL", hours: null },
+    });
+    const { meta } = (await database.db
+      .prepare("SELECT meta FROM item WHERE id = ?")
+      .bind(game.id)
+      .first<{ meta: string }>())!;
+    expect(JSON.parse(meta)).toEqual({ other: 1 });
+
+    // A game without an end is not finished again.
+    expect(await service.addViewing(OWNER, game.id, "2026-12-28")).toBe(
+      "refused",
+    );
+    expect(timesSeen(game)).toBe(0);
   });
 
   it("requires the owner for every call", async () => {
@@ -753,10 +794,11 @@ describe("item service", () => {
     ] as const)("counts the viewings of a %s work: %i", (status, times) => {
       const dates = ["2025", null, null];
       expect(
-        timesSeen(
+        timesSeen({
           status,
-          dates.map((finishedOn) => ({ finishedOn })),
-        ),
+          pace: null,
+          experiences: dates.map((finishedOn) => ({ finishedOn })),
+        }),
       ).toBe(times);
     });
   });

@@ -9,9 +9,13 @@ import {
   vi,
 } from "vitest";
 
+// A card shows only at its own address.
+const { address } = vi.hoisted(() => ({
+  address: { category: "movies" },
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({}),
-  usePathname: () => "/life/movies/abc123def456",
+  usePathname: () => `/life/${address.category}/abc123def456`,
 }));
 
 import {
@@ -170,7 +174,9 @@ describe("public life list", () => {
       creator: null,
       year: null,
       status: "DONE",
+      pace: null,
       score: null,
+      hours: null,
       recommendation: "",
       timesSeen: 0,
       viewings: [],
@@ -410,7 +416,9 @@ describe("life list markup", () => {
     creator: null,
     year: null,
     status: "DONE",
+    pace: null,
     score: null,
+    hours: null,
     recommendation: "",
     timesSeen: 1,
     viewings: [],
@@ -532,6 +540,35 @@ describe("life list markup", () => {
       expect(html).toContain("弃了");
       expect(html).toMatch(/评分<\/span>3/);
     }
+  });
+
+  it("tells how a long-running game goes, and since when", () => {
+    address.category = "games";
+    const game = (patch: Partial<PublicItem>) =>
+      renderToStaticMarkup(
+        ItemCard({
+          category: "games",
+          item: { ...bare, timesSeen: 0, ...patch },
+          over: false,
+        }),
+      ).replace(/<[^>]+>/g, "|");
+    const joined = { startedOn: "2023-04-26", finishedOn: null, city: null };
+
+    expect(
+      game({ pace: "MAIN", status: "DOING", hours: 358, viewings: [joined] }),
+    ).toMatch(/主力 · 358 小时.*2023年4月26日\|+入坑/);
+    expect(game({ pace: "CASUAL", status: "DOING" })).toContain("偶尔玩");
+    expect(game({ pace: "CASUAL", status: "WISHLIST" })).toContain("待玩");
+    expect(
+      game({
+        pace: "MAIN",
+        status: "DONE",
+        score: 9,
+        viewings: [{ ...joined, finishedOn: "2025" }],
+      }),
+    ).toMatch(/退游.*9.*2023年4月26日\|+至\|+2025年/);
+    expect(game({ status: "DROPPED" })).toContain("放下了");
+    address.category = "movies";
   });
 
   it("says how often and when, and leaves out what is unknown", () => {

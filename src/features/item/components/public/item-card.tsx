@@ -24,9 +24,12 @@ export function ItemCard({
   /** True for a card opened from a page, which stays behind it. */
   over: boolean;
 }) {
-  const facts = [item.creator, item.year, statusLabel(category, item)].filter(
-    (fact) => fact !== null,
-  );
+  const facts = [
+    item.creator,
+    item.year,
+    statusLabel(category, item),
+    item.hours === null ? null : `${item.hours} 小时`,
+  ].filter((fact) => fact !== null);
 
   return (
     <ItemDialog

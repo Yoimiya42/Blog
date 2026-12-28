@@ -15,6 +15,7 @@ import {
   type Item,
   type ItemDetails,
   type ItemExperience,
+  type ItemPace,
   type ItemStatus,
   type ItemWork,
   type OriginalLanguage,
@@ -29,7 +30,9 @@ interface ItemRow {
   creator: string | null;
   year: number | null;
   status: string;
+  pace: string | null;
   score: number | null;
+  meta: string;
   recommendation: string;
   cover_id: string | null;
   source: string | null;
@@ -45,7 +48,7 @@ interface ItemRow {
 
 // One query per page: tags and viewings come back as JSON.
 const ITEM_COLUMNS = `id, type, title, original_title, original_language,
-  creator, year, status, score, recommendation, cover_id, source, external_id,
+  creator, year, status, pace, score, meta, recommendation, cover_id, source, external_id,
   external_url, created_at, updated_at,
   (SELECT json_group_array(value) FROM (
      SELECT value FROM item_facet
@@ -107,6 +110,11 @@ function matching(
   return { sql: terms.join(" AND "), values };
 }
 
+function readHours(meta: string): number | null {
+  const { hours } = JSON.parse(meta) as { hours?: unknown };
+  return typeof hours === "number" ? hours : null;
+}
+
 function toItem(row: ItemRow): Item {
   return {
     id: row.id,
@@ -118,7 +126,9 @@ function toItem(row: ItemRow): Item {
     creator: row.creator,
     year: row.year,
     status: row.status as ItemStatus,
+    pace: row.pace as ItemPace | null,
     score: row.score,
+    hours: readHours(row.meta),
     recommendation: row.recommendation,
     coverId: row.cover_id,
     // The three are always written together.
@@ -153,8 +163,11 @@ function detailValues(details: ItemDetails) {
     details.creator,
     details.year,
     details.status,
+    details.pace,
     details.score,
     details.recommendation,
+    // Merged into what is stored. A null removes the field.
+    JSON.stringify({ hours: details.hours }),
   ];
 }
 
@@ -260,9 +273,12 @@ export function createItemRepository(db: D1Database) {
           .prepare(
             `INSERT INTO item (
                id, type, title, original_title, original_language, creator,
-               year, status, score, recommendation, source, external_id,
-               external_url, created_at, updated_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               year, status, pace, score, recommendation, meta, source,
+               external_id, external_url, created_at, updated_at
+             ) VALUES (
+               ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, json_patch('{}', ?), ?, ?, ?,
+               ?, ?
+             )`,
           )
           .bind(
             id,
@@ -318,8 +334,8 @@ export function createItemRepository(db: D1Database) {
             // land in the same millisecond.
             `UPDATE item SET
                type = ?, title = ?, original_title = ?, original_language = ?,
-               creator = ?, year = ?, status = ?, score = ?,
-               recommendation = ?,
+               creator = ?, year = ?, status = ?, pace = ?, score = ?,
+               recommendation = ?, meta = json_patch(meta, ?),
                ${change.work === undefined ? "" : "source = ?, external_id = ?, external_url = ?,"}
                updated_at = max(?, updated_at + 1)
              WHERE ${filter}
@@ -549,7 +565,7 @@ export function createItemRepository(db: D1Database) {
             `INSERT INTO item_experience
                (id, item_id, finished_on, created_at)
              SELECT ?1, id, ?3, ?4 FROM item
-             WHERE id = ?2 AND deleted_at IS NULL
+             WHERE id = ?2 AND deleted_at IS NULL AND pace IS NULL
                AND (
                  SELECT count(*) FROM item_experience WHERE item_id = ?2
                ) < ${ITEM_EXPERIENCES_MAX}

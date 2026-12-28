@@ -71,6 +71,15 @@ export const lifeCategories = {
   CategoryText
 >;
 
+/**
+ * States of a game without an end (FR-LIFE-15). `MAIN` and `CASUAL` stand in
+ * for "in progress", and leaving one is not finishing it.
+ */
+export const longRunning = {
+  playing: { MAIN: "主力", CASUAL: "偶尔玩" },
+  left: "退游",
+} as const;
+
 export type LifeCategory = keyof typeof lifeCategories;
 
 export const LIFE_CATEGORIES = Object.keys(lifeCategories) as LifeCategory[];
