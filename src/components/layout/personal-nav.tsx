@@ -10,7 +10,7 @@ import {
   type PersonalSection,
 } from "@/config/navigation";
 
-/** `/life/movies` stands for all of `/life`, an entry included. */
+/** `/life` stands for everything below it, an entry included. */
 function isInside(pathname: string, section: PersonalSection): boolean {
   const root = `/${personalSections[section].path.split("/")[1]}`;
   // The notice covers all three sections and belongs to none.

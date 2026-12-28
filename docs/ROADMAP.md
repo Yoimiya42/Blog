@@ -53,7 +53,8 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 | M3 — Books and collections | Books are public without a new table or a copied page; one film collection and one book collection are public | FR-LIFE-13, FR-ADMIN-34 |
 | M4 — Games | The owner's games are public with their scores; a long-running game shows its own status and dates | FR-LIFE-15 |
 | M5 — Music | One song playlist and one classical playlist are public; every classical track names its work | FR-LIFE-12, FR-LIFE-16 |
-| M6 — Home and release | Every category is at most two clicks from any personal page; the release gates pass | FR-LIFE-07, FR-LIFE-17, FR-LIFE-18 |
+| M6 — Home and release | Every category is at most two clicks from any personal page; visitors see the numbers of the list | FR-LIFE-07, FR-LIFE-18 |
+| M7 — Displays and release | Every public life list page has its own display; the release gates pass | FR-LIFE-08, FR-LIFE-17, PRD 2.3 |
 
 ### Slices (M1)
 
@@ -95,8 +96,20 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 3. Classical works (#220).
 4. Two real playlists, and the decision on Apple covers (#221). It waits for the first scheduled backup (#178).
 
+### Slices (M6)
+
+1. The life list home (#226).
+2. The numbers of the list (#227).
+
+### Slices (M7)
+
+1. Facts that the displays need: countries, cast, pages, length (#228). It runs first, so the owner enters real works once.
+2. One display per page. Its Issues are created when #228 is done.
+
 ### Scope notes
 
+- M7 was added on 2026-12-28: the owner moved the displays of the life list from v3 into v2, after its features.
+- M6 started on 2026-12-28 while M5 waits for its owner check (#221).
 - M5 started on 2026-12-28 while M4 waits for its owner check (#216).
 - M4 started on 2026-12-28 while M3 waits for its owner check (#210).
 - M3 started on 2026-12-28 while M2 waits for its owner check (#193) and the first scheduled backup (#178).
@@ -120,7 +133,7 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 Order only. Scope is defined in PRD section 2. Each release is planned when the previous one ships.
 
 1. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
-2. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68). The owner writes the final homepage copy and supplies the site icon (#130). Traffic analytics is decided (OQ-13, #141).
+2. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page outside the life list (#68). The owner writes the final homepage copy and supplies the site icon (#130). Traffic analytics is decided (OQ-13, #141).
 
 Items outside every release: PRD section 2.7. The personal site moves to its own domain when the owner buys one (FR-SITE-04); the move may start between any two milestones.
 

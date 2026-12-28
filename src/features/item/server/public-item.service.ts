@@ -2,7 +2,10 @@ import { connection } from "next/server";
 
 import {
   categoryOf,
+  CONTENT_TYPES,
+  LIFE_CATEGORIES,
   typesInCategory,
+  type ContentType,
   type LifeCategory,
 } from "@/config/content-types";
 import { WORK_SOURCES } from "@/lib/metadata";
@@ -31,6 +34,7 @@ export interface ItemCover {
 /** What a visitor may read. Every live entry is public (FR-ADMIN-12). */
 export interface PublicItem {
   id: string;
+  category: LifeCategory;
   title: string;
   /** Null when it only repeats the title. */
   original: { title: string; language: OriginalLanguage | null } | null;
@@ -50,6 +54,33 @@ export interface PublicItem {
   cover: ItemCover | null;
   /** Where the facts come from. The source's terms require name and link. */
   source: { name: string; url: string } | null;
+}
+
+/** `/life` (FR-LIFE-18). */
+export interface PublicHome {
+  /** In progress, the last one begun first. */
+  current: PublicItem[];
+  /** Finished on a known date, latest first. */
+  finished: PublicItem[];
+  /** Every category that has entries. */
+  sizes: CategorySize[];
+}
+
+export interface CategorySize {
+  category: LifeCategory;
+  size: number;
+}
+
+/** Adds up the types of each category, in the order visitors see them. */
+function toSizes(
+  types: readonly { type: ContentType; total: number }[],
+): CategorySize[] {
+  return LIFE_CATEGORIES.map((category) => ({
+    category,
+    size: types
+      .filter(({ type }) => categoryOf(type) === category)
+      .reduce((sum, { total }) => sum + total, 0),
+  })).filter(({ size }) => size > 0);
 }
 
 export interface PublicItemPage {
@@ -77,13 +108,19 @@ export interface PublicCollection {
   works: { item: PublicItem; note: string }[];
 }
 
+/** A handful each: the home is a way in, not a list. */
+const HOME_ITEMS_MAX = 10;
+
+/** When the entry was last begun; blank when nobody knows. */
+const startOf = ({ experiences }: Item) => experiences[0]?.startedOn ?? "";
+
 interface PublicItemServiceDependencies {
   items: Pick<
     ItemRepository,
     | "listByTypes"
     | "countByTypes"
     | "listFilterValues"
-    | "listUsedTypes"
+    | "countEachType"
     | "listByIds"
     | "findById"
   >;
@@ -106,6 +143,7 @@ export function createPublicItemService({
 
       return {
         id: item.id,
+        category: categoryOf(item.type),
         title: item.title,
         original:
           item.originalTitle === null || item.originalTitle === item.title
@@ -160,7 +198,7 @@ export function createPublicItemService({
       const totalPages = Math.max(1, Math.ceil(total / PUBLIC_ITEMS_PER_PAGE));
       if (page > totalPages) return null;
 
-      const [list, filterValues, usedTypes, sets] = await Promise.all([
+      const [list, filterValues, typeCounts, sets] = await Promise.all([
         items.listByTypes(
           types,
           filter,
@@ -169,7 +207,7 @@ export function createPublicItemService({
           (page - 1) * PUBLIC_ITEMS_PER_PAGE,
         ),
         items.listFilterValues(types),
-        items.listUsedTypes(),
+        items.countEachType(),
         collections.listPublic(category),
       ]);
       return {
@@ -177,9 +215,48 @@ export function createPublicItemService({
         query,
         total,
         totalPages,
-        categories: [...new Set(usedTypes.map(categoryOf))],
+        categories: toSizes(typeCounts).map(({ category }) => category),
         collections: sets,
         filterValues,
+      };
+    },
+
+    /** What visitors see first: now, lately, and the way to the rest. */
+    async getHome(): Promise<PublicHome> {
+      const anything = { year: null, tag: null };
+      const [current, finished, types] = await Promise.all([
+        items.listByTypes(
+          CONTENT_TYPES,
+          { ...anything, status: "DOING" },
+          "finished",
+          HOME_ITEMS_MAX,
+          0,
+        ),
+        items.listByTypes(
+          CONTENT_TYPES,
+          { ...anything, status: "DONE" },
+          "finished",
+          HOME_ITEMS_MAX,
+          0,
+        ),
+        items.countEachType(),
+      ]);
+
+      const [shownNow, shownLately] = [
+        current.toSorted((one, other) =>
+          startOf(other).localeCompare(startOf(one)),
+        ),
+        // The order puts entries without a date last; they are not news.
+        finished.filter(({ experiences }) =>
+          experiences.some(({ finishedOn }) => finishedOn !== null),
+        ),
+      ];
+      const shown = await toPublic([...shownNow, ...shownLately]);
+
+      return {
+        current: shown.slice(0, shownNow.length),
+        finished: shown.slice(shownNow.length),
+        sizes: toSizes(types),
       };
     },
 

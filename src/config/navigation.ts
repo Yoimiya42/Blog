@@ -5,8 +5,7 @@
 export const personalSections = {
   blog: { path: "/blog", locale: "en" },
   moments: { path: "/moments", locale: "en" },
-  // The first category stands for the list until it has a home (FR-LIFE-18).
-  life: { path: "/life/movies", locale: "zh-Hans" },
+  life: { path: "/life", locale: "zh-Hans" },
 } as const;
 
 export type PersonalSection = keyof typeof personalSections;

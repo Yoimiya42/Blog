@@ -33,12 +33,12 @@ describe("personal navigation (FR-SITE-06)", () => {
     expect(links("/blog")).toEqual([
       "/blog page Writing",
       "/moments - Moments",
-      "/life/movies - Life",
+      "/life - Life",
     ]);
-    expect(links("/life/movies", "zh-Hans")).toEqual([
+    expect(links("/life", "zh-Hans")).toEqual([
       "/blog - 博客",
       "/moments - 动态",
-      "/life/movies page 生活",
+      "/life page 生活",
     ]);
   });
 
@@ -46,8 +46,8 @@ describe("personal navigation (FR-SITE-06)", () => {
     ["/blog/a-post", "/blog"],
     ["/blog/tags/x", "/blog"],
     ["/moments", "/moments"],
-    ["/life/movies/abc123def456", "/life/movies"],
-    ["/life/books", "/life/movies"],
+    ["/life/movies/abc123def456", "/life"],
+    ["/life/books", "/life"],
     ["/blog/privacy", undefined],
     ["/blogger", undefined],
   ])("marks one section on %s", (pathname, section) => {

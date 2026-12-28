@@ -584,13 +584,17 @@ export function createItemRepository(db: D1Database) {
       return added.meta.changes > 0;
     },
 
-    /** The types that some live entry has. */
-    async listUsedTypes(): Promise<ContentType[]> {
+    /** Live entries of each type that has any. */
+    async countEachType(): Promise<{ type: ContentType; total: number }[]> {
       const { results } = await db
-        .prepare("SELECT DISTINCT type FROM item WHERE deleted_at IS NULL")
-        .all<{ type: ContentType }>();
+        .prepare(
+          `SELECT type, count(*) AS total FROM item
+           WHERE deleted_at IS NULL
+           GROUP BY type`,
+        )
+        .all<{ type: ContentType; total: number }>();
 
-      return results.map(({ type }) => type);
+      return results;
     },
 
     async hasAny(): Promise<boolean> {

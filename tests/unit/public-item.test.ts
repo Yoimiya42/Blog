@@ -22,6 +22,7 @@ import {
   CollectionPage,
   ItemCard,
   ItemGrid,
+  LifeHome,
   type PublicItem,
   type PublicItemPage,
 } from "@/features/item";
@@ -179,6 +180,7 @@ describe("public life list", () => {
       score: null,
       hours: null,
       programme: null,
+      category: "movies",
       recommendation: "",
       timesSeen: 0,
       viewings: [],
@@ -221,6 +223,51 @@ const listOf = (
     tags: [],
   },
   ...patch,
+});
+
+describe("life list home (FR-LIFE-18)", () => {
+  it("shows what goes on now, then what ended last, of every category", async () => {
+    const begin = async (name: string, type: string, startedOn: string) => {
+      await insert(name, { type, status: "DOING" });
+      await database.db
+        .prepare(
+          "INSERT INTO item_experience (id, item_id, started_on) VALUES (?, ?, ?)",
+        )
+        .bind(name, id(name), startedOn)
+        .run();
+    };
+    await begin("novel", "BOOK", "2026-11");
+    await begin("game", "GAME", "2026-12-01");
+    await insert("undated", { type: "SONG" });
+    await insert("film", {}, ["2025"]);
+    await insert("read", { type: "BOOK" }, ["2026-02"]);
+    await insert("wish", { status: "WISHLIST" });
+    await insert("dropped", { status: "DROPPED" }, ["2026-12"]);
+
+    const home = await service.getHome();
+    const titles = (list: PublicItem[]) => list.map(({ title }) => title);
+    expect(titles(home.current)).toEqual(["game", "novel"]);
+    expect(titles(home.finished)).toEqual(["read", "film"]);
+    expect(home.sizes).toEqual([
+      { category: "movies", size: 3 },
+      { category: "books", size: 2 },
+      { category: "games", size: 1 },
+      { category: "music", size: 1 },
+    ]);
+
+    const html = renderToStaticMarkup(LifeHome({ home }));
+    expect(html).toContain(`href="/life/games/${id("game")}"`);
+    expect(html).toContain('href="/life/music"');
+    expect(html.indexOf("此刻")).toBeLessThan(html.indexOf("最近"));
+  });
+
+  it("leaves out what is empty", async () => {
+    const empty = renderToStaticMarkup(
+      LifeHome({ home: await service.getHome() }),
+    );
+    expect(empty).toContain("还没有内容。");
+    expect(empty).not.toMatch(/此刻|最近|分类/);
+  });
 });
 
 describe("public collections (FR-LIFE-13)", () => {
@@ -422,6 +469,7 @@ describe("life list markup", () => {
     score: null,
     hours: null,
     programme: null,
+    category: "movies",
     recommendation: "",
     timesSeen: 1,
     viewings: [],
@@ -502,7 +550,7 @@ describe("life list markup", () => {
     const html = renderToStaticMarkup(
       ItemGrid({
         category: "books",
-        list: listOf([{ ...bare, status: "WISHLIST" }], {
+        list: listOf([{ ...bare, category: "books", status: "WISHLIST" }], {
           query: { ...DEFAULT_LIST_QUERY, status: "WISHLIST" },
           filterValues: {
             statuses: ["DONE", "WISHLIST"],
