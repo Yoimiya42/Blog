@@ -80,6 +80,7 @@ export function readBangumiWork(value: unknown): Work | null {
       directors.length > 0 ? directors : readInfo(raw, "动画制作"),
     ),
     year: asYear(raw.date),
+    coverUrl: asLine(asRecord(raw.images).large) || null,
   };
 }
 

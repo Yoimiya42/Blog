@@ -4,6 +4,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { requireOwner } from "@/features/auth";
 import { getItemService, ItemForm } from "@/features/item";
+import { MEDIA_UPLOAD_CONFIG } from "@/features/media";
 import { TAGS_PER_POST_MAX } from "@/features/tag";
 
 export default async function NewLifeEntryPage() {
@@ -27,7 +28,11 @@ export default async function NewLifeEntryPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">New entry</h1>
       </div>
-      <ItemForm tagLimit={TAGS_PER_POST_MAX} tagSuggestions={tags} />
+      <ItemForm
+        coverUpload={MEDIA_UPLOAD_CONFIG}
+        tagLimit={TAGS_PER_POST_MAX}
+        tagSuggestions={tags}
+      />
     </div>
   );
 }

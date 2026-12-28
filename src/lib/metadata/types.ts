@@ -27,6 +27,8 @@ export interface Work {
   originalLanguage: string | null;
   creator: string | null;
   year: number | null;
+  /** Downloaded by the Worker, never shown from the source (PRD 4.4). */
+  coverUrl: string | null;
 }
 
 /** `busy` is a rate limit; `unavailable` is every other failure. */

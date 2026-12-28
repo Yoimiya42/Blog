@@ -59,10 +59,12 @@ export async function deleteMediaAction(
   // A deleted or already missing item leaves the list either way.
   revalidatePath(MEDIA_PATH);
   if (confirmReferenced) {
-    // Public posts that showed the image now render it as unavailable.
+    // Public pages that showed the image now render it as unavailable.
     revalidatePath("/");
     revalidatePath("/blog", "layout");
     revalidatePath("/moments");
+    revalidatePath("/life", "layout");
+    revalidatePath("/admin/life", "layout");
   }
   return { kind: "deleted" };
 }

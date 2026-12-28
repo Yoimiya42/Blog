@@ -200,7 +200,9 @@ The storage adapter returns no URL: delivery derives public URLs and reads origi
 
 Swapping a provider changes one line in `index.ts`. Mail and metadata follow the same shape: one adapter per source, listed in ADR-0046.
 
-`lib/metadata` has two entry points. `searchWorks` runs in the browser and only shows results. `lookUpWork` runs in the Worker, asks for one work by id, and is the only answer that is stored. Both read a record with the same function. The host list in `lookup.ts` grows with each source.
+`lib/metadata` has two entry points. `searchWorks` runs in the browser and only shows results. `lookUpWork` runs in the Worker, asks for one work by id, and is the only answer that is stored. Both read a record with the same function. The host list in `request.ts` grows with each source.
+
+`downloadCover` runs after an entry is stored, so a failed cover never costs a save: the entry keeps its placeholder and the owner tries again from the form. The bytes go through the same checks as an upload. A cover the owner chose is uploaded with `X-Media-Kind: COVER` when the form is saved, not before.
 
 ### 3.4 Polymorphic interactions
 

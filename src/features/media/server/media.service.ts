@@ -7,7 +7,7 @@ import {
   mediaUrl,
   type MediaWidth,
 } from "../delivery";
-import { MediaAccessDeniedError, type Media } from "../schema";
+import { MediaAccessDeniedError, type Media, type MediaKind } from "../schema";
 import { MediaRejectedError } from "../upload/errors";
 import { MEDIA_FORMATS, processImage } from "../upload/process";
 import type { MediaRepository } from "./media.repository";
@@ -59,7 +59,7 @@ export interface MediaLibraryItem {
   createdAt: Date;
 }
 
-/** A post or moment that shows a media item (ADR-0025, ADR-0036). */
+/** A post, moment, or life list entry that shows a media item (ADR-0025). */
 export interface MediaReference {
   id: string;
   title: string;
@@ -136,7 +136,7 @@ interface MediaServiceDependencies {
   media: MediaRepository;
   storage: StorageAdapter;
   isOwner: (actor: MediaActor) => boolean;
-  /** Posts and moments that show a media id (ADR-0025, ADR-0036). */
+  /** Everything that shows a media id (ADR-0025, ADR-0036, ADR-0048). */
   findReferences: (mediaId: string) => Promise<MediaReference[]>;
   /** Removes cached responses carrying these tags; throws on failure. */
   purgeCache: (tags: string[]) => Promise<void>;
@@ -163,6 +163,7 @@ export function createMediaService({
       actor: MediaActor,
       bytes: Uint8Array,
       alt = "",
+      kind: MediaKind = "UPLOAD",
     ): Promise<Media> {
       if (!isOwner(actor)) throw new MediaAccessDeniedError();
 
@@ -187,6 +188,7 @@ export function createMediaService({
         created = await media.insert(
           {
             id,
+            kind,
             storageKey,
             mimeType,
             width: image.width,
@@ -217,6 +219,7 @@ export function createMediaService({
         JSON.stringify({
           event: "media.upload",
           mediaId: id,
+          kind,
           mimeType,
           sizeBytes: created.sizeBytes,
           hadGps: image.gps !== null,
@@ -323,15 +326,26 @@ export function createMediaService({
       return media.findKnown(ids);
     },
 
-    /** The owner's library, newest first. */
-    async list(actor: MediaActor): Promise<MediaLibraryItem[]> {
-      if (!isOwner(actor)) throw new MediaAccessDeniedError();
-
-      return (await media.listAll()).map(toLibraryItem);
+    /** The live cover with this id, or false for an upload or a deleted one. */
+    async isLiveCover(id: string): Promise<boolean> {
+      return (await media.findById(id))?.kind === "COVER";
     },
 
     /**
-     * Deletes an item unless a post shows it and the owner has not confirmed.
+     * The owner's library, newest first. Covers must be asked for, so no
+     * picker offers them by accident (FR-ADMIN-35).
+     */
+    async list(
+      actor: MediaActor,
+      kind: MediaKind = "UPLOAD",
+    ): Promise<MediaLibraryItem[]> {
+      if (!isOwner(actor)) throw new MediaAccessDeniedError();
+
+      return (await media.listByKind(kind)).map(toLibraryItem);
+    },
+
+    /**
+     * Deletes an item unless something shows it and the owner has not confirmed.
      * The object goes first (ADR-0033): `/media` reads R2 without D1, so a
      * marked row over a surviving object would leave the image public. R2
      * deletes and cache purges are idempotent, so any failure throws and
@@ -410,18 +424,25 @@ export async function getMediaService(): Promise<MediaService> {
     storage: await getMediaStorage(),
     isOwner: isOwnerSession,
     purgeCache: purgeWorkersCache,
-    // Loaded only on delete: the post and moment modules own their content,
+    // Loaded only on delete: the other modules own their content,
     // and the upload path in the Worker entry must not pull in their
     // components.
     findReferences: async (mediaId) => {
-      const [{ getMediaReferenceFinder }, { getMomentService }] =
-        await Promise.all([
-          import("@/features/post"),
-          import("@/features/moment"),
-        ]);
-      const [posts, moments] = await Promise.all([
+      const [
+        { getMediaReferenceFinder },
+        { getMomentService },
+        { getItemService },
+      ] = await Promise.all([
+        import("@/features/post"),
+        import("@/features/moment"),
+        import("@/features/item"),
+      ]);
+      const [posts, moments, entries] = await Promise.all([
         getMediaReferenceFinder().then((find) => find(mediaId)),
         getMomentService().then((service) =>
+          service.findReferencingMedia(mediaId),
+        ),
+        getItemService().then((service) =>
           service.findReferencingMedia(mediaId),
         ),
       ]);
@@ -429,6 +450,7 @@ export async function getMediaService(): Promise<MediaService> {
       return [
         ...posts.map((post) => ({ ...post, href: `/admin/posts/${post.id}` })),
         ...moments,
+        ...entries,
       ];
     },
   });

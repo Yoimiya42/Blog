@@ -11,6 +11,7 @@ import {
   toItemInput,
   toItemVersion,
 } from "@/features/item";
+import { getMediaService, MEDIA_UPLOAD_CONFIG } from "@/features/media";
 import { TAGS_PER_POST_MAX } from "@/features/tag";
 
 export default async function EditLifeEntryPage({
@@ -26,6 +27,9 @@ export default async function EditLifeEntryPage({
     service.listTags(session),
   ]);
   if (!item) notFound();
+  const covers = item.coverId
+    ? await (await getMediaService()).resolveCovers([item.coverId])
+    : {};
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -55,7 +59,11 @@ export default async function EditLifeEntryPage({
           version: toItemVersion(item.updatedAt),
           values: toItemInput(item),
           work: item.work,
+          coverUrl: item.coverId
+            ? (covers[item.coverId]?.thumbnailUrl ?? null)
+            : null,
         }}
+        coverUpload={MEDIA_UPLOAD_CONFIG}
         tagLimit={TAGS_PER_POST_MAX}
         tagSuggestions={tags}
       />

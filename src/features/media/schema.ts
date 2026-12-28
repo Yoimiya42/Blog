@@ -4,9 +4,15 @@ export type { MediaFormat };
 
 export type MediaMimeType = "image/jpeg" | "image/png" | "image/webp";
 
+/** Covers belong to life list entries and stay out of every picker. */
+export const MEDIA_KINDS = ["UPLOAD", "COVER"] as const;
+
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+
 /** A stored image. Coordinates are owner-only (ADR-0021). */
 export interface Media {
   id: string;
+  kind: MediaKind;
   storageKey: string;
   mimeType: MediaMimeType;
   width: number;

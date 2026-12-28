@@ -1,4 +1,8 @@
-import { MEDIA_ALT_HEADER, MEDIA_UPLOAD_PATH } from "./server/upload-media";
+import {
+  MEDIA_ALT_HEADER,
+  MEDIA_KIND_HEADER,
+  MEDIA_UPLOAD_PATH,
+} from "./server/upload-media";
 import { MAX_UPLOAD_BYTES } from "./upload/process";
 
 export {
@@ -21,6 +25,7 @@ export {
   getMediaService,
   type MediaActor,
   type MediaLibraryItem,
+  type MediaReference,
   type MediaRemoval,
   type MediaService,
   type ResolvedCover,
@@ -42,12 +47,13 @@ export {
 export { MediaLibrary } from "./components/media-library";
 export { MAX_UPLOAD_BYTES } from "./upload/process";
 export { MediaRejectedError, type MediaRejection } from "./upload/errors";
-export type { Media, MediaDisplay } from "./schema";
+export type { Media, MediaDisplay, MediaKind } from "./schema";
 export { EDITOR_BACKGROUND_OPACITIES } from "./schema";
 
 /** The upload contract the admin page hands to the post editor. */
 export const MEDIA_UPLOAD_CONFIG = {
   path: MEDIA_UPLOAD_PATH,
   altHeader: MEDIA_ALT_HEADER,
+  kindHeader: MEDIA_KIND_HEADER,
   maxBytes: MAX_UPLOAD_BYTES,
 } as const;

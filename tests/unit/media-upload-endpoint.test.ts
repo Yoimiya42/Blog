@@ -51,6 +51,20 @@ describe("uploadMedia", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
+  it("files a cover apart, and refuses an unknown kind", async () => {
+    const send = (headers: Record<string, string>) =>
+      uploadMedia(request(new Uint8Array([1]), headers));
+
+    expect((await send({})).status).toBe(201);
+    expect(upload.mock.lastCall![3]).toBe("UPLOAD");
+    expect((await send({ "X-Media-Kind": "COVER" })).status).toBe(201);
+    expect(upload.mock.lastCall![3]).toBe("COVER");
+
+    upload.mockClear();
+    expect((await send({ "X-Media-Kind": "other" })).status).toBe(400);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
   it("refuses a missing or foreign origin before checking the session", async () => {
     const foreign = await uploadMedia(
       request(new Uint8Array([1]), { origin: "https://evil.example" }),

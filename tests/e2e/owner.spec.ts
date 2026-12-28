@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { buildJpeg } from "../helpers/images";
+
 test("the owner publishes a post and a visitor reads it", async ({
   page,
   browser,
@@ -100,12 +102,17 @@ test.describe("on a phone", () => {
     );
     await page.getByRole("searchbox", { name: "Search by title" }).fill(title);
     await page.getByRole("button", { name: "Find" }).tap();
-    await expect(page.getByRole("status")).toContainText("NeoDB is busy.");
+    await expect(page.getByText("NeoDB is busy.")).toBeVisible();
     await page.getByRole("button", { name: "Type it by hand" }).tap();
     await expect(
       page.getByRole("textbox", { name: "Title", exact: true }),
     ).toHaveValue(title);
     await page.getByRole("radio", { name: "9", exact: true }).tap();
+    await page.getByLabel("Upload cover").setInputFiles({
+      name: "cover.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from(buildJpeg({ width: 200, height: 300 })),
+    });
     await page.getByRole("textbox", { name: "Finished" }).fill("2025-02-30");
     const save = page.getByRole("button", { name: "Save" });
     await expect(save).toBeInViewport();
@@ -132,6 +139,19 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("radio", { name: "9", exact: true }),
     ).toBeChecked();
+
+    await expect(page.getByRole("img", { name: "Cover" })).toHaveAttribute(
+      "src",
+      /^\/media\//,
+    );
+
+    // Covers stay apart from the owner's images (FR-ADMIN-35).
+    const inLibrary = page.getByRole("button", { name: `Open ${title}` });
+    await page.goto("/admin/media");
+    await expect(page.getByRole("link", { name: "Uploads" })).toBeVisible();
+    await expect(inLibrary).toHaveCount(0);
+    await page.getByRole("link", { name: "Covers" }).tap();
+    await expect(inLibrary).toBeVisible();
 
     // Public at once, and last finished first.
     await page.goto("/life/movies");

@@ -29,6 +29,13 @@ const OWN = {
   city: "",
 };
 
+const COVER_UPLOAD = {
+  path: "/api/media",
+  altHeader: "X-Media-Alt",
+  kindHeader: "X-Media-Kind",
+  maxBytes: 100,
+};
+
 describe("item form (FR-ADMIN-12)", () => {
   let root: Root;
   let container: HTMLDivElement;
@@ -50,7 +57,12 @@ describe("item form (FR-ADMIN-12)", () => {
   const render = (item?: FormProps["item"]) =>
     act(async () =>
       root.render(
-        createElement(ItemForm, { item, tagLimit: 10, tagSuggestions: [] }),
+        createElement(ItemForm, {
+          item,
+          coverUpload: COVER_UPLOAD,
+          tagLimit: 10,
+          tagSuggestions: [],
+        }),
       ),
     );
   const field = (name: string) =>
@@ -220,6 +232,59 @@ describe("item form (FR-ADMIN-12)", () => {
     expect(document.activeElement).toBe(field("title"));
   });
 
+  const chooseCover = (file: File) =>
+    act(async () => {
+      const input =
+        container.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, "files", {
+        configurable: true,
+        value: [file],
+      });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+  it("uploads a chosen cover with the save, and only once", async () => {
+    vi.stubGlobal("URL", {
+      createObjectURL: () => "blob:cover",
+      revokeObjectURL: () => {},
+    });
+    respond({ id: "m1", url: "/media/m1.jpg" }, 201);
+    vi.mocked(createItemAction).mockResolvedValue({
+      fieldErrors: { year: "Enter a year" },
+    });
+    await render();
+    await type("title", "活着");
+    await chooseCover(new File(["x"], "a.jpg", { type: "image/jpeg" }));
+    expect(container.querySelector('img[src="blob:cover"]')).not.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+
+    await submit();
+    await submit();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetch).mock.calls[0][1]?.headers).toMatchObject({
+      "X-Media-Kind": "COVER",
+      "X-Media-Alt": encodeURIComponent("活着"),
+    });
+    const data = vi.mocked(createItemAction).mock.lastCall![1];
+    expect([data.get("cover"), data.get("coverId")]).toEqual(["upload", "m1"]);
+  });
+
+  it("saves nothing when the chosen cover is refused", async () => {
+    vi.mocked(createItemAction).mockClear();
+    await render();
+    await type("title", "活着");
+    await chooseCover(new File(["x".repeat(101)], "a.jpg"));
+    await submit();
+
+    expect(createItemAction).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Not saved. Cover: Max 50 MB");
+    expect(field("title")!.value).toBe("活着");
+
+    await press("Undo");
+    await submit();
+    expect(createItemAction).toHaveBeenCalledTimes(1);
+  });
+
   it("drops the link of an entry on request", async () => {
     vi.mocked(updateItemAction).mockResolvedValue({ fieldErrors: {} });
     await render({
@@ -227,6 +292,7 @@ describe("item form (FR-ADMIN-12)", () => {
       version: "7",
       values: { ...FILL, ...OWN },
       work: WORK,
+      coverUrl: null,
     });
     await act(async () =>
       container
@@ -293,6 +359,7 @@ describe("item form (FR-ADMIN-12)", () => {
       version: "7",
       values,
       work: null,
+      coverUrl: null,
     });
     await type("title", "Typed");
     await submit();

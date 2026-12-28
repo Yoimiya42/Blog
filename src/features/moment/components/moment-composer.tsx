@@ -37,9 +37,9 @@ import {
 } from "../server/moment.actions";
 import {
   ACCEPTED_IMAGE_TYPES,
-  uploadMomentImage,
-  type MomentUploadConfig,
-} from "./upload-image";
+  uploadImage,
+  type UploadConfig,
+} from "@/lib/upload-image";
 
 /** An image already stored, as the edit page passes it in. */
 export interface ComposerImage {
@@ -121,7 +121,7 @@ export function MomentComposer({
   moment,
   focusOnOpen = true,
 }: {
-  upload: MomentUploadConfig;
+  upload: UploadConfig;
   moment?: ComposerMoment;
   /** Off where the composer is not the page's only purpose. */
   focusOnOpen?: boolean;
@@ -251,7 +251,8 @@ export function MomentComposer({
           { key, state: "uploading", preview },
         ]);
 
-        const result = await uploadMomentImage(upload, file);
+        // Moment images carry no alt text yet; empty marks them decorative.
+        const result = await uploadImage(upload, file, "");
         setSlots((current) =>
           result.ok
             ? current.map((slot) =>
@@ -378,7 +379,7 @@ export function MomentComposer({
 
         <div className="mt-2 flex items-center gap-2 border-t border-border pt-2">
           <input
-            accept={ACCEPTED_IMAGE_TYPES}
+            accept={ACCEPTED_IMAGE_TYPES.join(",")}
             aria-label="Images"
             className="sr-only"
             multiple
@@ -390,7 +391,7 @@ export function MomentComposer({
           {/* `capture` opens the camera at once; without it a phone first asks
               where the image comes from (FR-MOMENT-05). */}
           <input
-            accept={ACCEPTED_IMAGE_TYPES}
+            accept={ACCEPTED_IMAGE_TYPES.join(",")}
             aria-label="Photo from the camera"
             capture="environment"
             className="sr-only"

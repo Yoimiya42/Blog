@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { lookUpWork, searchWorks } from "@/lib/metadata";
+import { downloadCover, lookUpWork, searchWorks } from "@/lib/metadata";
+import { MAX_COVER_BYTES } from "@/lib/metadata/cover";
 import { readBangumiWork } from "@/lib/metadata/bangumi";
 import { readNeodbWork } from "@/lib/metadata/neodb";
 
@@ -16,6 +17,7 @@ const FILM = {
   language: ["yue", "wuu", "fr"],
   area: ["HK"],
   year: 2000,
+  cover_image_url: "https://neodb.social/m/item/a.jpeg",
 };
 const SEASON = {
   type: "TVSeason",
@@ -36,6 +38,7 @@ const FRIEREN = {
   name_cn: "葬送的芙莉莲",
   date: "2023-09-29",
   meta_tags: ["TV", "日本"],
+  images: { large: "https://lain.bgm.tv/pic/cover/l/a.jpg" },
   infobox: [
     { key: "导演", value: "斎藤圭一郎" },
     { key: "动画制作", value: "MADHOUSE" },
@@ -59,6 +62,7 @@ describe("NeoDB records", () => {
       originalLanguage: "yue",
       creator: "王家卫",
       year: 2000,
+      coverUrl: "https://neodb.social/m/item/a.jpeg",
     });
   });
 
@@ -95,6 +99,7 @@ describe("NeoDB records", () => {
       originalLanguage: null,
       creator: null,
       year: null,
+      coverUrl: null,
     });
   });
 });
@@ -111,6 +116,7 @@ describe("Bangumi records", () => {
       originalLanguage: "ja",
       creator: "斎藤圭一郎",
       year: 2023,
+      coverUrl: "https://lain.bgm.tv/pic/cover/l/a.jpg",
     });
   });
 
@@ -218,6 +224,50 @@ describe("lookup in the Worker (ADR-0046)", () => {
       ok: false,
       reason,
     });
+  });
+});
+
+describe("cover download in the Worker (ADR-0046)", () => {
+  const COVER = "https://neodb.social/m/item/a.jpeg";
+  const image = (size: number, headers: Record<string, string> = {}) =>
+    new Response(new Uint8Array(size).fill(7), { headers });
+
+  it("returns the bytes", async () => {
+    const bytes = await downloadCover(COVER, async () => image(1000));
+    expect(bytes).toHaveLength(1000);
+    expect(bytes.every((byte) => byte === 7)).toBe(true);
+  });
+
+  it.each(["https://evil.example/a.jpg", "http://127.0.0.1/a.jpg"])(
+    "never reads %s, asked for or redirected to",
+    async (url) => {
+      const fetcher = vi.fn(async () => redirect(url));
+
+      await expect(downloadCover(url, fetcher)).rejects.toThrow("not allowed");
+      expect(fetcher).not.toHaveBeenCalled();
+      await expect(downloadCover(COVER, fetcher)).rejects.toThrow(
+        "not allowed",
+      );
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("refuses a cover that is too large, also under a false length", async () => {
+    const declared = { "Content-Length": String(MAX_COVER_BYTES + 1) };
+    await expect(
+      downloadCover(COVER, async () => image(10, declared)),
+    ).rejects.toThrow("too large");
+    await expect(
+      downloadCover(COVER, async () =>
+        image(MAX_COVER_BYTES + 1, { "Content-Length": "10" }),
+      ),
+    ).rejects.toThrow("too large");
+  });
+
+  it("refuses an error page", async () => {
+    await expect(
+      downloadCover(COVER, async () => json({}, 404)),
+    ).rejects.toThrow("404");
   });
 });
 

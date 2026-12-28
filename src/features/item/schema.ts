@@ -142,7 +142,8 @@ export function toItemInput(item: Item): ItemInput {
 export type ItemFieldErrors = Partial<Record<ItemField, string>>;
 
 export type ItemMutationResult =
-  | { ok: true; item: Item }
+  /** `coverFailed`: the entry is saved, but not with the cover asked for. */
+  | { ok: true; item: Item; coverFailed: boolean }
   | { ok: false; reason: "invalid"; fieldErrors: ItemFieldErrors }
   | { ok: false; reason: "not_found" }
   /** The entry changed after the caller last read it. Nothing was written. */

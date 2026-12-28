@@ -7,10 +7,17 @@ import {
   type EpochMilliseconds,
 } from "@/lib/db/types";
 
-import type { Media, MediaDisplay, MediaMimeType, NewMedia } from "../schema";
+import type {
+  Media,
+  MediaDisplay,
+  MediaKind,
+  MediaMimeType,
+  NewMedia,
+} from "../schema";
 
 interface MediaRow {
   id: string;
+  kind: string;
   storage_key: string;
   mime_type: string;
   width: number;
@@ -29,7 +36,7 @@ type DisplayRow = Pick<
 >;
 
 const MEDIA_COLUMNS =
-  "id, storage_key, mime_type, width, height, size_bytes, alt, gps_latitude, gps_longitude, created_at, updated_at";
+  "id, kind, storage_key, mime_type, width, height, size_bytes, alt, gps_latitude, gps_longitude, created_at, updated_at";
 // Public reads never select the coordinates.
 const DISPLAY_COLUMNS = "id, storage_key, width, height, alt";
 
@@ -49,6 +56,8 @@ function toMimeType(value: string): MediaMimeType {
 function toMedia(row: MediaRow): Media {
   return {
     id: row.id,
+    // Written by the service only.
+    kind: row.kind as MediaKind,
     storageKey: row.storage_key,
     mimeType: toMimeType(row.mime_type),
     width: row.width,
@@ -102,11 +111,12 @@ export function createMediaRepository(db: D1Database) {
       const row = await db
         .prepare(
           `INSERT INTO media (${MEDIA_COLUMNS})
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            RETURNING ${MEDIA_COLUMNS}`,
         )
         .bind(
           media.id,
+          media.kind,
           media.storageKey,
           media.mimeType,
           media.width,
@@ -161,14 +171,15 @@ export function createMediaRepository(db: D1Database) {
       return known;
     },
 
-    /** Live media, newest first. */
-    async listAll(): Promise<Media[]> {
+    /** Live media of one kind, newest first. */
+    async listByKind(kind: MediaKind): Promise<Media[]> {
       const { results } = await db
         .prepare(
           `SELECT ${MEDIA_COLUMNS} FROM media
-           WHERE deleted_at IS NULL
+           WHERE deleted_at IS NULL AND kind = ?
            ORDER BY created_at DESC, id DESC`,
         )
+        .bind(kind)
         .all<MediaRow>();
 
       return results.map(toMedia);

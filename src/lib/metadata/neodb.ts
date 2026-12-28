@@ -98,6 +98,7 @@ export function readNeodbWork(value: unknown): Work | null {
     creator: toCreditLine(creators),
     // Search results often leave the year out; the record itself has it.
     year: asYear(raw.year) ?? asYear(raw.release_date),
+    coverUrl: asLine(raw.cover_image_url) || null,
   };
 }
 
