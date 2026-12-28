@@ -63,7 +63,24 @@ const personalPages = {
   "life movies": () =>
     ItemGrid({
       category: "movies",
-      list: { items: [film], page: 1, totalPages: 1 },
+      list: {
+        items: [film],
+        query: {
+          status: "DOING",
+          year: null,
+          tag: null,
+          sort: "score",
+          page: 1,
+        },
+        total: 1,
+        totalPages: 1,
+        filterValues: {
+          statuses: ["DOING", "DONE"],
+          years: [1994],
+          lacksYear: false,
+          tags: [],
+        },
+      },
     }),
   "life card": () => ItemCard({ category: "movies", item: film, over: false }),
   "life not found": () => createElement(LifeNotFound),

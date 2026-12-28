@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { LifeShell } from "@/components/layout/life-shell";
+import { MissingFilesScript } from "@/components/layout/missing-files";
 import { siteConfig } from "@/config/site";
 import { hasPublicItems } from "@/features/item";
 
@@ -30,6 +31,9 @@ export default async function ChineseRootLayout({
 }) {
   return (
     <html lang={siteConfig.lifeLocale}>
+      <head>
+        <MissingFilesScript />
+      </head>
       <body>
         <LifeShell brand={siteConfig.name} hasLife={await hasPublicItems()}>
           {children}

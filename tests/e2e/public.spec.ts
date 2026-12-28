@@ -104,6 +104,21 @@ test("a film opens as a card with its own address", async ({ page }) => {
   await expect(page).toHaveURL(/\/life\/movies$/);
   await expect(second).toBeFocused();
 
+  // A filtered list has its own address and stays behind a card.
+  const status = page.getByLabel("状态");
+  await status.selectOption({ label: "看过" });
+  await expect(page).toHaveURL(/\/life\/movies\?status=done$/);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
+  await second.click();
+  await expect(card).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?status=done$/);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
+  await expect(status).toHaveValue("done");
+  await page.getByRole("link", { name: "清除筛选" }).click();
+  await expect(page).toHaveURL(/\/life\/movies$/);
+  await expect(status).toHaveValue("");
+
   const missing = await page.goto("/life/movies/e2efilmxxxxx");
   expect(missing?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
