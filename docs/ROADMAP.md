@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v5.0 · 2026-12-27
+> v6.0 · 2026-12-28
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -40,13 +40,52 @@ Still open:
 - HSTS (#143) waits for the certificate to renew: the live certificate must expire later than 2027-01-30. It blocks no later release.
 - The record does not confirm the phone admin on an Android phone. A problem found there becomes a bug Issue.
 
-## After v1.5
+## v2 — Life list
+
+**Outcome**: Visitors see what the owner watches, reads, plays, and listens to, with a score and a line in the owner's words. The owner adds an entry from a phone in under a minute.
+
+Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with the same name, prefixed `v2`. Issues are created when their milestone starts.
+
+| Milestone | Exit condition | Requirements and Issues |
+|---|---|---|
+| M1 — Preparation | The ADRs for sources, tables, and the address are accepted; a database export has been restored once | FR-LIFE-08 trial, PRD 6.7, OQ-16, #122 |
+| M2 — Films and series | Ten real entries are public; the owner entered five of them on a phone, each in under a minute | FR-LIFE-01, 02, 04, 05, 06, 08, 14; FR-ADMIN-12; FR-SITE-06; OQ-15 |
+| M3 — Books and collections | Books are public without a new table or a copied page; one film collection and one book collection are public | FR-LIFE-13, FR-ADMIN-34 |
+| M4 — Games | The owner's games are public with their scores; a long-running game shows its own status and dates | FR-LIFE-15 |
+| M5 — Music | One song playlist and one classical playlist are public; every classical track names its work | FR-LIFE-12, FR-LIFE-16 |
+| M6 — Home and release | Every category is at most two clicks from any personal page; the release gates pass | FR-LIFE-07, FR-LIFE-17, FR-LIFE-18 |
+
+### Slices (M1)
+
+1. Source trial from a Worker (#175): cover downloads and a playlist page. It is the riskiest part, so it runs first. Its result is the sources ADR.
+2. ADR: tables for entries, repeats, tags, and collections (#176). It waits for #175.
+3. ADR: the address and language of the life list (#177).
+4. Weekly database export and a rehearsed restore (#178).
+5. Build tooling upgrade (#122). It waits for Node 22.19 or later on the owner's computer and does not block M2.
+
+### Scope notes
+
+- Films and series run through every layer first, from search to the public page. Books then test the shared structure (ADR-0002) while a change is still cheap.
+- Collections come before music, because a playlist is a collection of songs.
+- Film stills (FR-LIFE-17) are the first item to leave v2.
+- Collections of people, such as directors, are decided when M3 starts.
+
+### Release gates
+
+- Every milestone meets its exit condition.
+- The CI budgets cover the life list pages (ADR-0041).
+- Seven days of production logs show no exceeded-CPU outcome on the life list; otherwise #58 starts.
+- The terms of every source are read, and each source is credited where they require it.
+- The personal site's privacy notice is current.
+- New admin and public pages pass keyboard, contrast, and touch-target checks at every breakpoint (PRD 6.3).
+- Accepted compromises are recorded in [tech-debt.md](tech-debt.md).
+
+## After v2
 
 Order only. Scope is defined in PRD section 2. Each release is planned when the previous one ships.
 
-1. v2 — Owner life list, metadata fetch. OQ-11 is decided first.
-2. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
-3. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68). The owner writes the final homepage copy and supplies the site icon (#130). Traffic analytics is decided (OQ-13, #141).
+1. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
+2. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page (#68). The owner writes the final homepage copy and supplies the site icon (#130). Traffic analytics is decided (OQ-13, #141).
 
 Items outside every release: PRD section 2.7. The personal site moves to its own domain when the owner buys one (FR-SITE-04); the move may start between any two milestones.
 
@@ -54,4 +93,4 @@ Visitor accounts and every visitor-written feature ship in v2.5; see ADR-0017.
 
 ## History
 
-Version 2.0 replaced the missed dated plan (target 2026-09-30) with ordered milestones. Version 3.0 moved live status and the Issue table to the GitHub Project. Version 4.0 moved the finished v1 plan to `engineering/v1-roadmap.md`. Version 5.0 moved the finished v1.5 plan to `engineering/v1.5-roadmap.md`. Earlier versions: `git log -- docs/ROADMAP.md`.
+Version 2.0 replaced the missed dated plan (target 2026-09-30) with ordered milestones. Version 3.0 moved live status and the Issue table to the GitHub Project. Version 4.0 moved the finished v1 plan to `engineering/v1-roadmap.md`. Version 5.0 moved the finished v1.5 plan to `engineering/v1.5-roadmap.md`. Version 6.0 added the v2 plan. Earlier versions: `git log -- docs/ROADMAP.md`.
