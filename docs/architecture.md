@@ -55,18 +55,21 @@ Rule 3 is the foundation: while the exported signature holds, internals can be r
 src/
   app/                        # Next.js routes, assembly only
     favicon.ico icon.png apple-icon.png # Site icon on every page; replace the files, no code (FR-HOME-10)
-    (site)/                   # Public group
-      page.tsx
-      privacy/page.tsx        # Homepage privacy notice (FR-SITE-01)
-      (blog)/                 # Blog shell: index, post, tag archive
-        blog/page.tsx         #   ?page=N, 10 per page
-        blog/[slug]/page.tsx  #   Draft at this URL is the owner-only preview
-        blog/tags/[slug]/page.tsx
-        blog/privacy/page.tsx #   Personal site privacy notice; `privacy` is a reserved slug
-        moments/page.tsx      #   Blog shell until OQ-02 (ADR-0036)
-      life/                   #   Planned: own root layout in Chinese, entry cards (ADR-0047)
-      gallery/page.tsx
-    (admin)/admin/            # Admin group, separate layout
+    (en)/                     # English root layout: every page outside /life (ADR-0047)
+      (site)/                 # Public group
+        page.tsx
+        privacy/page.tsx      # Homepage privacy notice (FR-SITE-01)
+        (blog)/               # Blog shell: index, post, tag archive
+          blog/page.tsx       #   ?page=N, 10 per page
+          blog/[slug]/page.tsx #  Draft at this URL is the owner-only preview
+          blog/tags/[slug]/page.tsx
+          blog/privacy/page.tsx # Personal site privacy notice; `privacy` is a reserved slug
+          moments/page.tsx    #   Blog shell until OQ-02 (ADR-0036)
+        gallery/page.tsx
+      (admin)/admin/          # Admin group, separate layout
+      login/
+    (zh)/                     # Chinese root layout: /life only (ADR-0047)
+      life/movies/page.tsx
     api/
   features/                   # Self-contained business modules
     post/
@@ -120,8 +123,9 @@ The six `*` entries are the project's only extension points.
 - The formal shell stays restrained and has no background animation. The personal shell may add expressive colour and richer motion later.
 - Motion is progressive enhancement, respects `prefers-reduced-motion`, and never delays readable content.
 - Do not select a motion dependency until the personal visual direction is approved. Host routing is decided when the personal site gets its own domain (ADR-0044).
-- Personal routes and shells take their name from `src/config/site.ts` and never import `@/features/home`, which names the owner. `src/app/layout.tsx` blocks indexing for every page; the homepage and its privacy notice opt in. `tests/unit/site-separation.test.ts` enforces both.
-- Share metadata belongs to `src/app/(site)/page.tsx` only. A layout or an `opengraph-image` file would pass it on to personal pages. The image is `public/share/home.png`, rendered from the homepage content by `npm run share-image`.
+- Personal routes and shells take their name from `src/config/site.ts` and never import `@/features/home`, which names the owner. Both root layouts block indexing for every page; the homepage and its privacy notice opt in. `tests/unit/site-separation.test.ts` enforces both.
+- There are two root layouts, `(en)` and `(zh)`, because a root layout sets the document language. No layout sits above them. A link between them loads the whole page. `tests/unit/page-language.test.ts` enforces the split.
+- Share metadata belongs to `src/app/(en)/(site)/page.tsx` only. A layout or an `opengraph-image` file would pass it on to personal pages. The image is `public/share/home.png`, rendered from the homepage content by `npm run share-image`.
 
 This boundary allows visual redesigns to remain inside layouts, public components, styles, and motion adapters. It does not promise zero presentation-layer changes.
 
