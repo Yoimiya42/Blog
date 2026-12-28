@@ -16,7 +16,14 @@ import { today } from "../viewing-rows";
  * It asks nothing: a second tap adds no second viewing, and the entry form
  * deletes one.
  */
-export function AddViewingButton({ itemId }: { itemId: string }) {
+export function AddViewingButton({
+  itemId,
+  label,
+}: {
+  itemId: string;
+  /** Says "again" in the words of the category. */
+  label: string;
+}) {
   // A tap before React listens would be lost without a sign.
   const interactive = useIsInteractive();
   const [pending, startTransition] = useTransition();
@@ -35,12 +42,12 @@ export function AddViewingButton({ itemId }: { itemId: string }) {
 
   return (
     <Button
-      aria-label="Seen again today"
+      aria-label={label}
       className="size-11 text-muted-foreground"
       disabled={!interactive || pending}
       onClick={add}
       size="icon"
-      title="Seen again today"
+      title={label}
       type="button"
       variant="ghost"
     >

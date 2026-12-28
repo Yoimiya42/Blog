@@ -2,6 +2,7 @@
 
 import {
   Ban,
+  BookOpen,
   Bookmark,
   Check,
   Clapperboard,
@@ -17,6 +18,7 @@ import {
 import Link from "next/link";
 import {
   useActionState,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -30,8 +32,10 @@ import { TagPicker } from "@/components/ui/tag-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  categoryOf,
   CONTENT_TYPES,
   contentTypes,
+  lifeCategories,
   type ContentType,
 } from "@/config/content-types";
 import {
@@ -40,7 +44,7 @@ import {
   isNetworkError,
   type LocalCopy,
 } from "@/lib/local-copy";
-import { WORK_SOURCES, type WorkSource } from "@/lib/metadata";
+import { WORK_SOURCES, type WorkKind, type WorkSource } from "@/lib/metadata";
 import { uploadCover, type CoverUploadConfig } from "@/lib/upload-image";
 import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
 
@@ -92,7 +96,13 @@ const TYPE_ICONS: Record<ContentType, LucideIcon> = {
   SERIES: Tv,
   DOCUMENTARY: Video,
   ANIME: Sparkles,
+  BOOK: BookOpen,
 };
+
+/** Where an entry of a type is searched. */
+function kindOf(type: string): WorkKind {
+  return type === "ANIME" || type === "BOOK" ? type : "SCREEN";
+}
 
 const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {
   WISHLIST: Bookmark,
@@ -207,9 +217,11 @@ export function ItemForm({
     "keep",
   );
   const [filled, setFilled] = useState(() => initialFill(!item));
+  const [kind, setKind] = useState(() => kindOf(stored.type));
   const interactive = useIsInteractive();
   const form = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors;
+  const category = categoryOf(values.type as ContentType);
 
   const set = (field: ItemField) => (value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
@@ -219,14 +231,21 @@ export function ItemForm({
     setRows((current) => rowsForStatus(current, status, newKey));
   }
 
-  // The answer to a pick arrives later; the owner may have typed meanwhile.
-  const latest = useRef({ values, rows });
-  useEffect(() => {
-    latest.current = { values, rows };
-  }, [values, rows]);
+  /** The type follows the search until the owner or a work decides it. */
+  function changeKind(next: WorkKind) {
+    setKind(next);
+    if (work || values.type !== filled.type) return;
+    const type = next === "SCREEN" ? "FILM" : next;
+    set("type")(type);
+    setFilled((current) => ({ ...current, type }));
+  }
 
   function pick(result: Extract<PickResult, { ok: true }>) {
-    const next = applyFill(latest.current.values, result.fill, filled);
+    const next = applyFill(
+      latest.current.values,
+      result.fill,
+      latest.current.filled,
+    );
     setValues(next.values);
     setFilled(next.filled);
     setWork(result.work);
@@ -238,7 +257,9 @@ export function ItemForm({
   const [restored, setRestored] = useState<ItemDraft | null>(null);
 
   function restore(draft: ItemDraft) {
-    setValues({ ...stored, ...draft.values });
+    const restoredValues = { ...stored, ...draft.values };
+    setValues(restoredValues);
+    setKind(kindOf(restoredValues.type));
     setRows(draft.rows.map((row) => ({ ...row, key: newKey() })));
     // An untouched link is the server's to tell.
     if (draft.workChange !== "keep") setWork(draft.work);
@@ -253,6 +274,7 @@ export function ItemForm({
 
   function discard() {
     setValues(stored);
+    setKind(kindOf(stored.type));
     setRows(storedRows);
     setWork(item?.work ?? null);
     setWorkChange("keep");
@@ -261,14 +283,29 @@ export function ItemForm({
     setRestored(null);
   }
 
+  // Also for the answer to a pick, which arrives later: the owner may have
+  // typed meanwhile.
+  const latest = useRef({ values, rows, work, workChange, filled, cover });
+
+  /** Whether saving the draft would change nothing. */
+  const isUnchanged = useCallback(
+    (draft: ItemDraft, isNewer = false) =>
+      isDraftStored(
+        draft,
+        { values: stored, work: item?.work ?? null },
+        storedRows,
+        isNewer,
+      ),
+    [item, stored, storedRows],
+  );
+
   useEffect(() => copy.start(), [copy]);
 
   // Only a change is kept or cleared: the first render must not remove a copy
   // that is still to be restored.
-  const kept = useRef({ values, rows, work, workChange, filled, cover });
   useEffect(() => {
     const now = { values, rows, work, workChange, filled, cover };
-    const before = kept.current;
+    const before = latest.current;
     if (
       (Object.keys(now) as (keyof typeof now)[]).every(
         (name) => now[name] === before[name],
@@ -276,19 +313,16 @@ export function ItemForm({
     ) {
       return;
     }
-    kept.current = now;
-    const draft = toDraft({ ...now, cover: cover.kind });
-    const server = { values: stored, work: item?.work ?? null };
-    if (isDraftStored(draft, server, storedRows, false)) copy.clear();
+    latest.current = now;
+    const draft = toDraft(now);
+    if (isUnchanged(draft)) copy.clear();
     else copy.keep(version, draft);
   }, [
     copy,
     cover,
     filled,
-    item,
+    isUnchanged,
     rows,
-    stored,
-    storedRows,
     values,
     version,
     work,
@@ -300,8 +334,7 @@ export function ItemForm({
     if (!found) return;
 
     const isNewer = found.version !== version;
-    const server = { values: stored, work: item?.work ?? null };
-    if (isDraftStored(found.data, server, storedRows, isNewer)) {
+    if (isUnchanged(found.data, isNewer)) {
       // The save arrived, only its answer was lost.
       copy.clear();
     } else if (isNewer) {
@@ -361,14 +394,11 @@ export function ItemForm({
         </div>
       ) : null}
       <WorkFinder
-        isAnime={values.type === "ANIME"}
-        isDirty={() =>
-          cover.kind !== "keep" ||
-          JSON.stringify(latest.current) !==
-            JSON.stringify({ values: stored, rows: storedRows })
-        }
+        isDirty={() => !isUnchanged(toDraft(latest.current))}
         isNew={!item}
         itemId={item?.id ?? null}
+        kind={kind}
+        onKind={changeKind}
         onPick={pick}
         onRemove={removeWork}
         onTypeByHand={(title) => {
@@ -463,6 +493,7 @@ export function ItemForm({
             />
             <TextField
               error={errors.year}
+              hint={category === "books" ? "First published" : undefined}
               inputMode="numeric"
               label="Year"
               maxLength={4}
@@ -529,6 +560,7 @@ export function ItemForm({
             onRemove={(key) =>
               setRows((current) => current.filter((row) => row.key !== key))
             }
+            noun={lifeCategories[category].admin.time}
             rows={rows}
           />
           <Field

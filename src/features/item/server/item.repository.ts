@@ -559,6 +559,15 @@ export function createItemRepository(db: D1Database) {
       return added.meta.changes > 0;
     },
 
+    /** The types that some live entry has. */
+    async listUsedTypes(): Promise<ContentType[]> {
+      const { results } = await db
+        .prepare("SELECT DISTINCT type FROM item WHERE deleted_at IS NULL")
+        .all<{ type: ContentType }>();
+
+      return results.map(({ type }) => type);
+    },
+
     async hasAny(): Promise<boolean> {
       const row = await db
         .prepare("SELECT 1 FROM item WHERE deleted_at IS NULL LIMIT 1")

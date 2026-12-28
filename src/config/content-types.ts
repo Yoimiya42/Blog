@@ -8,32 +8,64 @@ export const contentTypes = {
   SERIES: { adminLabel: "Series", category: "movies" },
   DOCUMENTARY: { adminLabel: "Documentary", category: "movies" },
   ANIME: { adminLabel: "Anime", category: "movies" },
+  BOOK: { adminLabel: "Book", category: "books" },
 } as const satisfies Record<string, { adminLabel: string; category: string }>;
 
 export type ContentType = keyof typeof contentTypes;
 
 export const CONTENT_TYPES = Object.keys(contentTypes) as ContentType[];
 
-/**
- * Public categories, in Chinese (ADR-0047). `status` names every state but
- * done, which needs no mark. `seen` counts repeats. Both verbs differ by
- * category.
- */
+interface CategoryText {
+  label: string;
+  /** Counts repeats and names the finished state. */
+  seen: string;
+  /** Every other state. Finished needs no mark. */
+  status: { WISHLIST: string; DOING: string; DROPPED: string };
+  /** Order by finish date. */
+  latest: string;
+  /** Measure word of one work. */
+  unit: string;
+  /** One time through a work, and doing it again, in the English admin. */
+  admin: { time: string; again: string };
+  /** Works before this year are mistakes. */
+  firstYear: number;
+}
+
+/** Public categories, in the order visitors see them, in Chinese (ADR-0047). */
 export const lifeCategories = {
   movies: {
     label: "影视",
     seen: "看过",
     status: { WISHLIST: "想看", DOING: "在看", DROPPED: "弃了" },
+    latest: "最近看完",
+    unit: "部",
+    admin: { time: "viewing", again: "Seen again today" },
+    firstYear: 1870,
+  },
+  books: {
+    label: "书籍",
+    seen: "读过",
+    status: { WISHLIST: "想读", DOING: "在读", DROPPED: "弃了" },
+    latest: "最近读完",
+    unit: "本",
+    admin: { time: "reading", again: "Read again today" },
+    firstYear: 1000,
   },
 } as const satisfies Record<
   (typeof contentTypes)[ContentType]["category"],
-  { label: string; seen: string; status: Record<string, string> }
+  CategoryText
 >;
 
 export type LifeCategory = keyof typeof lifeCategories;
+
+export const LIFE_CATEGORIES = Object.keys(lifeCategories) as LifeCategory[];
 
 export function typesInCategory(category: LifeCategory): ContentType[] {
   return CONTENT_TYPES.filter(
     (type) => contentTypes[type].category === category,
   );
+}
+
+export function categoryOf(type: ContentType): LifeCategory {
+  return contentTypes[type].category;
 }

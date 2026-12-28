@@ -80,7 +80,7 @@ describe("item actions", () => {
 
   it("answers a tap on the list with a message", async () => {
     const answers = {
-      added: [true, "Viewing added for today."],
+      added: [true, "Added for today."],
       refused: [false, expect.stringContaining("already there")],
       not_found: [false, "Entry not found"],
     };

@@ -119,6 +119,18 @@ test("a film opens as a card with its own address", async ({ page }) => {
   await expect(page).toHaveURL(/\/life\/movies$/);
   await expect(status).toHaveValue("");
 
+  // Books are one click away, on the same kind of page.
+  await page.getByRole("link", { name: "书籍" }).click();
+  await expect(page).toHaveURL(/\/life\/books$/);
+  await expect(page).toHaveTitle("书籍");
+  await page.getByRole("link", { name: "雪国" }).click();
+  await expect(page).toHaveURL(/\/life\/books\/e2ebookfirst$/);
+  await expect(card).toContainText("在读");
+  await page.goBack();
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveTitle("书籍");
+  expect((await page.goto("/life/movies/e2ebookfirst"))?.status()).toBe(404);
+
   const missing = await page.goto("/life/movies/e2efilmxxxxx");
   expect(missing?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");

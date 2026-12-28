@@ -16,6 +16,7 @@ import { FieldError, TextField } from "./fields";
 /** Every viewing of an entry, newest first (FR-LIFE-14). */
 export function ViewingFields({
   rows,
+  noun,
   error,
   errorOf,
   onAdd,
@@ -23,6 +24,8 @@ export function ViewingFields({
   onRemove,
 }: {
   rows: readonly ViewingRow[];
+  /** What the category calls one time through a work. */
+  noun: string;
   error?: string;
   errorOf: (row: ViewingRow, field: ExperienceField) => string | undefined;
   onAdd: () => void;
@@ -36,7 +39,7 @@ export function ViewingFields({
   return (
     <div className="space-y-4">
       {rows.map((row, index) => {
-        const name = `Viewing ${rows.length - index}`;
+        const name = `${noun[0].toUpperCase()}${noun.slice(1)} ${rows.length - index}`;
 
         return (
           <div
@@ -115,7 +118,7 @@ export function ViewingFields({
           variant="outline"
         >
           <CalendarPlus aria-hidden />
-          Add a viewing today
+          Add a {noun} today
         </Button>
         <FieldError id="item-experiences-error" message={error} />
       </div>

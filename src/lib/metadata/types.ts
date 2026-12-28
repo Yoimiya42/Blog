@@ -1,6 +1,6 @@
 import type { ContentType } from "@/config/content-types";
 
-/** Catalogues that films, series, and anime come from (ADR-0046). */
+/** Catalogues that entries are filled from (ADR-0046). */
 export const WORK_SOURCES = {
   NEODB: { name: "NeoDB" },
   BANGUMI: { name: "Bangumi" },
@@ -27,6 +27,8 @@ export interface Work {
   originalLanguage: string | null;
   creator: string | null;
   year: number | null;
+  /** Tells editions of one book apart in the results. Never stored. */
+  edition?: string;
   /** Downloaded by the Worker, never shown from the source (PRD 4.4). */
   coverUrl: string | null;
 }

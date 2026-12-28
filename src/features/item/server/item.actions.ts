@@ -248,7 +248,7 @@ export async function addViewingAction(
   revalidateEntries();
 
   return result === "added"
-    ? { ok: true, message: "Viewing added for today." }
+    ? { ok: true, message: "Added for today." }
     : {
         ok: false,
         message:

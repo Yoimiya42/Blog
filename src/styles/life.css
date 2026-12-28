@@ -47,6 +47,35 @@ html:has(.life-card:modal) {
   overflow-wrap: anywhere;
 }
 
+/* ---- categories ---- */
+
+.formal .life-categories {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  margin: -0.5rem 0 1rem;
+}
+
+.formal .life-categories a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.formal .life-categories a:hover {
+  color: var(--foreground);
+}
+
+.formal .life-categories a[aria-current="page"] {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5rem;
+}
+
 /* ---- filters (FR-LIFE-06) ---- */
 
 .formal .life-filter {

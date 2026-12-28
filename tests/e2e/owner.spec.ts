@@ -166,9 +166,7 @@ test.describe("on a phone", () => {
       .filter({ hasText: title })
       .getByRole("button", { name: "Seen again today" })
       .tap();
-    await expect(
-      page.getByText("Viewing added for today.").first(),
-    ).toBeVisible();
+    await expect(page.getByText("Added for today.").first()).toBeVisible();
     await page.goto("/life/movies");
     await page.getByRole("link", { name: title }).tap();
     const card = page.getByRole("dialog");

@@ -570,7 +570,7 @@ describe("item service", () => {
   it.each<[Partial<ItemInput>, ItemErrorKey]>([
     [{ title: "  " }, "title"],
     [{ title: "x".repeat(201) }, "title"],
-    [{ type: "BOOK" }, "type"],
+    [{ type: "OPERA" }, "type"],
     [{ type: "toString" }, "type"],
     [{ status: "PAUSED" }, "status"],
     [{ score: "0" }, "score"],

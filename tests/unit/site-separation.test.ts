@@ -74,6 +74,7 @@ const personalPages = {
         },
         total: 1,
         totalPages: 1,
+        categories: ["movies", "books"],
         filterValues: {
           statuses: ["DOING", "DONE"],
           years: [1994],

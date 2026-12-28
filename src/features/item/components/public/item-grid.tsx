@@ -6,6 +6,7 @@ import { lifeCategories, type LifeCategory } from "@/config/content-types";
 import { isFiltered, listPath, toListParams } from "../../list-query";
 import { itemPath } from "../../schema";
 import type { PublicItemPage } from "../../server/public-item.service";
+import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
 import { ItemCover } from "./item-cover";
 import { ItemFilterBar } from "./item-filter-bar";
@@ -35,6 +36,7 @@ export function ItemGrid({
   return (
     <div className="life-page">
       <h1 className="blog-page__title">{lifeCategories[category].label}</h1>
+      <CategoryNav current={category} filled={list.categories} />
       {controls.length > 0 ? (
         <ItemFilterBar
           category={category}
@@ -45,7 +47,9 @@ export function ItemGrid({
       ) : null}
       {filtered ? (
         <p className={total > 0 ? "sr-only" : undefined} role="status">
-          {total > 0 ? `找到 ${total} 部。` : "没有符合条件的内容。"}
+          {total > 0
+            ? `找到 ${total} ${lifeCategories[category].unit}。`
+            : "没有符合条件的内容。"}
         </p>
       ) : total === 0 ? (
         <p>还没有内容。</p>
@@ -63,8 +67,14 @@ export function ItemGrid({
                 sizes={SIZES}
               />
               <h2 className="life-tile__title">
-                {/* The card opens over the list, which must not move. */}
-                <Link data-entry={href} href={href} scroll={false}>
+                {/* The card opens over the list, which must not move. Up to 60
+                    links: prefetched, each would render a page (#58). */}
+                <Link
+                  data-entry={href}
+                  href={href}
+                  prefetch={false}
+                  scroll={false}
+                >
                   {item.title}
                 </Link>
               </h2>

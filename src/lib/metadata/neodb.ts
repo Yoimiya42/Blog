@@ -10,6 +10,7 @@ import {
   toCreditLine,
   type Raw,
 } from "./read";
+import { readNeodbBook } from "./neodb-book";
 import type { Work } from "./types";
 
 const ORIGIN = "https://neodb.social";
@@ -20,16 +21,18 @@ export const NEODB_HEADERS = { "Accept-Language": "zh-CN,zh;q=0.9" };
 const CHINESE = ["cmn", "zh", "yue", "wuu", "nan"];
 const EAST_ASIAN = [...CHINESE, "ja", "ko"];
 
-export function neodbSearchUrl(query: string): string {
+export type NeodbCategory = "movie,tv" | "book";
+
+export function neodbSearchUrl(query: string, category: NeodbCategory): string {
   const url = new URL("/api/catalog/search", ORIGIN);
   url.searchParams.set("query", query);
-  url.searchParams.set("category", "movie,tv");
+  url.searchParams.set("category", category);
   return url.href;
 }
 
 /**
  * Null for an id of another shape. NeoDB redirects from the film address to
- * the right one for a series, a season, or a merged entry.
+ * the right one for a series, a season, a book, or a merged entry.
  */
 export function neodbWorkUrl(id: string): string | null {
   return ID.test(id) ? `${ORIGIN}/api/movie/${id}` : null;
@@ -59,14 +62,24 @@ function readLanguage(title: string, languages: string[], areas: string[]) {
   return language === "nb" ? "no" : (language ?? null);
 }
 
-/** Null for a record that is not a film, a series, or a season. */
+/** Null for a record of another kind, such as an album. */
 export function readNeodbWork(value: unknown): Work | null {
   const raw = asRecord(value);
   const id = asLine(raw.uuid);
   const path = asLine(raw.url);
-  if (!["Movie", "TVShow", "TVSeason"].includes(String(raw.type))) return null;
   if (!ID.test(id) || !/^\/[a-z/]+\/[0-9A-Za-z]+$/.test(path)) return null;
 
+  const origin = { source: "NEODB", id, url: ORIGIN + path } as const;
+  if (raw.type === "Edition") return readNeodbBook(raw, origin);
+  return ["Movie", "TVShow", "TVSeason"].includes(String(raw.type))
+    ? readScreenWork(raw, origin)
+    : null;
+}
+
+function readScreenWork(
+  raw: Raw,
+  origin: Pick<Work, "source" | "id" | "url">,
+): Work | null {
   const shown = asLine(raw.display_title) || asLine(raw.title);
   // NeoDB adds the title of the whole series: "Planet Earth II (Planet Earth)".
   const title =
@@ -86,9 +99,7 @@ export function readNeodbWork(value: unknown): Work | null {
   const hasOriginal = original !== "" && original !== title;
 
   return {
-    source: "NEODB",
-    id,
-    url: ORIGIN + path,
+    ...origin,
     type: readType(raw, languages),
     title,
     originalTitle: hasOriginal ? original : null,

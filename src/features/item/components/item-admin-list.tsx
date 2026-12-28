@@ -3,7 +3,11 @@ import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { contentTypes } from "@/config/content-types";
+import {
+  categoryOf,
+  contentTypes,
+  lifeCategories,
+} from "@/config/content-types";
 
 import {
   ITEM_STATUS_LABELS,
@@ -35,7 +39,9 @@ function facts(item: Item): string {
     item.year,
     ITEM_STATUS_LABELS[item.status],
     latest?.finishedOn ?? latest?.startedOn,
-    times > 1 ? `${times} viewings` : null,
+    times > 1
+      ? `${times} ${lifeCategories[categoryOf(item.type)].admin.time}s`
+      : null,
   ]
     .filter((fact) => fact !== null && fact !== undefined)
     .join(" · ");
@@ -119,7 +125,10 @@ export function ItemAdminList({ list }: { list: ItemPage }) {
               )}
               {/* The owner sets the status, never a date (ADR-0048). */}
               {item.status === "DONE" ? (
-                <AddViewingButton itemId={item.id} />
+                <AddViewingButton
+                  itemId={item.id}
+                  label={lifeCategories[categoryOf(item.type)].admin.again}
+                />
               ) : null}
               <DeleteItemButton itemId={item.id} />
             </li>

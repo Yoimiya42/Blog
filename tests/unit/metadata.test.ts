@@ -66,6 +66,72 @@ describe("NeoDB records", () => {
     });
   });
 
+  describe("books", () => {
+    const BOOK = {
+      type: "Edition",
+      uuid: "4efLUTHXxl1TFRzDpYbg3w",
+      url: "/book/4efLUTHXxl1TFRzDpYbg3w",
+      display_title: "雪国",
+      orig_title: "雪国 [Yukiguni]",
+      author: ["[日]川端康成著"],
+      translator: ["叶渭渠", "唐月梅"],
+      language: ["zh"],
+      pub_year: 2013,
+      pub_house: "南海出版公司",
+      tags: ["小说", "日本文学"],
+      cover_image_url: "https://neodb.social/m/book/a.jpg",
+    };
+
+    it("reads a book and leaves the year of the edition out of its year", () => {
+      expect(readNeodbWork(BOOK)).toEqual({
+        source: "NEODB",
+        id: BOOK.uuid,
+        url: "https://neodb.social/book/4efLUTHXxl1TFRzDpYbg3w",
+        type: "BOOK",
+        title: "雪国",
+        originalTitle: null,
+        originalLanguage: null,
+        creator: "川端康成",
+        year: null,
+        edition: "2013 · 南海出版公司 · 叶渭渠、唐月梅 译",
+        coverUrl: "https://neodb.social/m/book/a.jpg",
+      });
+    });
+
+    it.each([
+      ["ノルウェイの森", [], [], "ja"],
+      ["人間失格", ["[日] 太宰治"], [], "ja"],
+      ["The Kite Runner", ["[美] 卡勒德·胡赛尼"], [], "en"],
+      ["The Catcher in the Rye", ["J·D·塞林格"], ["美国文学"], "en"],
+      ["Cien años de soledad", ["[哥伦比亚] 加西亚·马尔克斯"], [], "es"],
+      ["L'Étranger", ["（法）加缪"], [], "fr"],
+      ["The Lord of the Rings", ["托尔金"], ["奇幻"], "en"],
+      ["Война и мир", ["托尔斯泰"], [], "ru"],
+      ["Momo", ["米切尔·恩德"], [], null],
+    ])("finds the language of %s", (orig_title, author, tags, language) => {
+      const record = { ...BOOK, display_title: "书", orig_title, author, tags };
+      expect(readNeodbWork(record)).toMatchObject({
+        originalTitle: orig_title,
+        originalLanguage: language,
+      });
+    });
+
+    it.each([
+      ["百年孤独（50周年纪念版）", "百年孤独"],
+      ["简·爱（“一本好书”节目指定版本）(果麦经典)", "简·爱"],
+      ["（无题）", "（无题）"],
+    ])("reads the title of %s", (display_title, title) => {
+      expect(readNeodbWork({ ...BOOK, display_title })?.title).toBe(title);
+    });
+
+    it("cleans the names of the authors", () => {
+      const author = ["（繪）岡本義朗", "[英] 阿加莎·克里斯蒂 著", "余华"];
+      expect(readNeodbWork({ ...BOOK, author })?.creator).toBe(
+        "岡本義朗 / 阿加莎·克里斯蒂 / 余华",
+      );
+    });
+  });
+
   it("reads a season without the series title and the episode directors", () => {
     expect(readNeodbWork(SEASON)).toMatchObject({
       type: "DOCUMENTARY",
@@ -86,7 +152,7 @@ describe("NeoDB records", () => {
   });
 
   it("refuses other records and an address outside the source", () => {
-    expect(readNeodbWork({ ...FILM, type: "Edition" })).toBeNull();
+    expect(readNeodbWork({ ...FILM, type: "Album" })).toBeNull();
     expect(readNeodbWork({ ...FILM, url: "//evil.example/a" })).toBeNull();
     expect(readNeodbWork({ ...FILM, display_title: "" })).toBeNull();
     expect(readNeodbWork(null)).toBeNull();
@@ -297,6 +363,16 @@ describe("search in the browser (ADR-0046)", () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toContain(
       "query=%E8%8A%B1%E6%A0%B7+%26+%E5%B9%B4%E5%8D%8E",
     );
+  });
+
+  it("asks NeoDB for books", async () => {
+    answers({ "neodb.social": () => json({ data: [] }) });
+    expect(await searchWorks("BOOK", "雪国", signal)).toEqual({
+      ok: true,
+      source: "NEODB",
+      works: [],
+    });
+    expect(vi.mocked(fetch).mock.calls[0][0]).toContain("category=book");
   });
 
   it("asks Bangumi for anime and falls back to anime on NeoDB", async () => {

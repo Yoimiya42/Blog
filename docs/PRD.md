@@ -213,7 +213,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-05 | Owner's recommendation line | v2 | Short, casual, and written by the owner. It is the centre of an entry; catalogue text never replaces it. Replaces the split into short and long review |
 | FR-LIFE-06 | Sort and filter | v2 | Rating, completion date, year, tag |
 | FR-LIFE-07 | Stats overview | v2 | Count per year, average, distribution |
-| FR-LIFE-08 | Automatic cover and metadata fetch | v2 | Title entry populates cover, year, creator |
+| FR-LIFE-08 | Automatic cover and metadata fetch | v2 | Title entry populates cover, year, creator. The year of a book is its first publication, which no source gives, so the owner types it |
 | FR-LIFE-09 | Extra fields for places | Dropped | Owner decision, 2026-12-27: places are not a life-list category. The gallery shows them (FR-GALLERY-10) |
 | FR-LIFE-10 | Travel map view | v2.5 | Visited places highlighted, taken from the gallery |
 | FR-LIFE-11 | Visitor ratings and short reviews | v2.5 | See 4.6 and OQ-12 |

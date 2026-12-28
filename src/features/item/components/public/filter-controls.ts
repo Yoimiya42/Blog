@@ -5,16 +5,6 @@ import type { ItemStatus } from "../../schema";
 import type { PublicItemPage } from "../../server/public-item.service";
 import type { FilterControl } from "./item-filter-bar";
 
-const SORT: FilterControl = {
-  name: "sort",
-  label: "排序",
-  options: [
-    { value: "", label: "最近看完" },
-    { value: "score", label: "评分最高" },
-    { value: "year", label: "年份最新" },
-  ],
-};
-
 /**
  * Only the controls that change something: a value that every entry shares
  * filters nothing. One tag stays on offer, because entries may have none. The value in the address stays on offer, even when no entry
@@ -24,7 +14,7 @@ export function filterControls(
   category: LifeCategory,
   { query, filterValues, total }: PublicItemPage,
 ): FilterControl[] {
-  const { seen, status: names } = lifeCategories[category];
+  const { seen, latest, status: names } = lifeCategories[category];
   const params = toListParams(query);
 
   function toControl<T extends string | number>(
@@ -88,7 +78,16 @@ export function filterControls(
       }),
     ),
   ];
+  const sort: FilterControl = {
+    name: "sort",
+    label: "排序",
+    options: [
+      { value: "", label: latest },
+      { value: "score", label: "评分最高" },
+      { value: "year", label: "年份最新" },
+    ],
+  };
   const canSort = filters.length > 0 || total > 1 || params.sort !== "";
 
-  return canSort ? [...filters, SORT] : filters;
+  return canSort ? [...filters, sort] : filters;
 }
