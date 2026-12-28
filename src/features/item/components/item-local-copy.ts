@@ -1,5 +1,4 @@
 import { contentTypes } from "@/config/content-types";
-import { readLocalCopy } from "@/lib/local-copy";
 import { isWorkSource } from "@/lib/metadata";
 
 import type { ItemFill } from "../fill";
@@ -72,7 +71,7 @@ function isRow(value: unknown): boolean {
   );
 }
 
-function isItemDraft(value: unknown): value is ItemDraft {
+export function isItemDraft(value: unknown): value is ItemDraft {
   if (!isRecord(value)) return false;
   const { values, rows, work, workChange, filled, cover } = value;
 
@@ -87,10 +86,6 @@ function isItemDraft(value: unknown): value is ItemDraft {
     holdsStrings(filled) &&
     ["keep", "fetch", "remove", "upload"].includes(String(cover))
   );
-}
-
-export function readItemCopy(itemId?: string) {
-  return readLocalCopy(itemCopyKey(itemId), isItemDraft);
 }
 
 /** Viewings without their ids: a save gives a new one its id. */

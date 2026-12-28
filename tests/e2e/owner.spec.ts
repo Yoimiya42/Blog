@@ -172,5 +172,28 @@ test.describe("on a phone", () => {
     const card = page.getByRole("dialog");
     await expect(card.getByText("看过 2 次")).toBeVisible();
     await expect(card.getByText("2025年2月3日")).toBeVisible();
+
+    // A collection takes works from the list and keeps their order.
+    await page.goto("/admin/life/lists");
+    await page.getByRole("link", { name: "New collection" }).tap();
+    const list = `十佳影片 ${testInfo.retry}`;
+    await page.getByRole("textbox", { name: "Title" }).fill(list);
+    await page.getByRole("button", { name: "Add works" }).tap();
+    const search = page.getByPlaceholder("Title or creator");
+    for (const work of ["花样年华", title]) {
+      await search.fill(work);
+      await page.getByRole("option", { name: work }).tap();
+    }
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: `Move ${title} up` }).tap();
+    await page.getByLabel(`Note on ${title}`).fill("第一名");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(375);
+    await page.getByRole("button", { name: "Save" }).tap();
+    await page.waitForURL(/\/admin\/life\/lists$/);
+    await page.getByRole("link", { name: list }).tap();
+    await expect(page.locator("[data-work]").first()).toContainText(title);
+    await expect(page.getByLabel(`Note on ${title}`)).toHaveValue("第一名");
   });
 });

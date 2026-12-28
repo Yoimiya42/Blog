@@ -61,6 +61,8 @@ export async function createMigratedDatabase(): Promise<TestDatabase> {
 
 export async function clearContentTables(db: D1Database): Promise<void> {
   await db.batch([
+    db.prepare("DELETE FROM collection_item"),
+    db.prepare("DELETE FROM collection"),
     db.prepare("DELETE FROM item_facet"),
     db.prepare("DELETE FROM item_experience"),
     db.prepare("DELETE FROM item"),

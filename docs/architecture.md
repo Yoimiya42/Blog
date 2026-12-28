@@ -102,6 +102,7 @@ src/
     auth.ts                   # Better Auth server configuration
     env.ts                    #   Centralised env validation
     local-copy.ts             #   Unsent admin text kept in the browser (ADR-0045)
+    use-local-copy.ts         #   The same for a whole form: restore, choose, or discard
     use-early-input.ts        #   For fields that are visible before React takes over
   config/
     content-types.ts          # * Content type registry
