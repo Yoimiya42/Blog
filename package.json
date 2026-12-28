@@ -49,7 +49,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vite-plugin": "^1.69.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -66,7 +66,7 @@
     "lighthouse": "13.9.1",
     "lint-staged": "16.4.0",
     "prettier": "3.10.3",
-    "prettier-plugin-sql-cst": "0.27.0",
+    "prettier-plugin-sql-cst": "0.22.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "^8.4.6",
