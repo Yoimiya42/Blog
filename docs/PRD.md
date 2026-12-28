@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.75 · 2026-12-28 · Draft
+> v0.76 · 2026-12-28 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -217,7 +217,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-09 | Extra fields for places | Dropped | Owner decision, 2026-12-27: places are not a life-list category. The gallery shows them (FR-GALLERY-10) |
 | FR-LIFE-10 | Travel map view | v2.5 | Visited places highlighted, taken from the gallery |
 | FR-LIFE-11 | Visitor ratings and short reviews | v2.5 | See 4.6 and OQ-12 |
-| FR-LIFE-12 | Music | v2 | Songs, classical works, and playlists. The owner imports an Apple Music playlist where possible, and searches song by song otherwise |
+| FR-LIFE-12 | Music | v2 | Songs, classical works, and playlists. The owner adds songs by search, or pastes several Apple Music song links at once. Playlist pages are not read (ADR-0046) |
 | FR-LIFE-13 | Collections | v2 | Ranked or unranked sets, such as five favourite Japanese novels. A set is laid out in the open; visitors never page from tenth to first |
 | FR-LIFE-14 | Repeat experiences | v2 | Each viewing, reading, or playthrough keeps its own date and city. Adding one takes a single action and never overwrites an earlier date |
 | FR-LIFE-15 | Games | v2 | The owner's score alone ranks a game; hours are extra data. A long-running game has its own status and its own joined and left dates. Leaving one does not change its score |
@@ -225,7 +225,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-17 | Film stills | v2 | The owner uploads stills for a film and orders them. Moves to v3 if it would delay the release |
 | FR-LIFE-18 | Life list home | v2 | `/life` shows what is in progress, the latest finished entries, and every category that has entries |
 
-Candidate sources, none of which needs a key: NeoDB (films, series, books), Bangumi (anime, games), and Apple's search (songs). A trial from a Worker tests them, and an ADR fixes the list before implementation. TMDB, Open Library, and IGDB are the fallbacks. Douban has no public API. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China.
+Sources, their fallbacks, and the credit each one needs: ADR-0046. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China. Douban has no public API.
 
 ### 4.5 Gallery (FR-GALLERY)
 
