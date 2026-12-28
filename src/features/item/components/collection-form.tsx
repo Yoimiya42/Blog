@@ -45,6 +45,7 @@ import {
   isSameCollection,
 } from "./collection-local-copy";
 import { FieldError, TextField } from "./fields";
+import { SongPaste } from "./song-paste";
 import { WorkPicker } from "./work-picker";
 
 const INITIAL_STATE: CollectionFormState = { fieldErrors: {} };
@@ -85,10 +86,13 @@ export function CollectionForm({
   // Errors name a work by its place in the save, and works can move after it.
   const submitted = useRef<string[]>([]);
   const version = collection?.version ?? "";
+  // Songs pasted since the page was sent.
+  const [pasted, setPasted] = useState<CollectionWork[]>([]);
   const byId = useMemo(
-    () => new Map(works.map((work) => [work.id, work])),
-    [works],
+    () => new Map([...works, ...pasted].map((work) => [work.id, work])),
+    [pasted, works],
   );
+  const isFull = values.entries.length >= COLLECTION_ENTRIES_MAX;
   const change = (patch: Partial<CollectionInput>) =>
     setValues((current) => ({ ...current, ...patch }));
 
@@ -134,8 +138,23 @@ export function CollectionForm({
     invalid?.focus({ preventScroll: true });
   }, [state]);
 
+  /** Puts songs at the end, in their order. Returns how many did not fit. */
+  function addSongs(songs: CollectionWork[]): number {
+    const has = new Set(values.entries.map(({ itemId }) => itemId));
+    const fresh = songs.filter(({ id }) => !has.has(id));
+    const room = COLLECTION_ENTRIES_MAX - values.entries.length;
+    setPasted((current) => [...current, ...songs]);
+    change({
+      entries: [
+        ...values.entries,
+        ...fresh.slice(0, room).map(({ id }) => ({ itemId: id, note: "" })),
+      ],
+    });
+    return Math.max(0, fresh.length - room);
+  }
+
   const chosen = new Set(values.entries.map(({ itemId }) => itemId));
-  const addable = works.filter(
+  const addable = [...byId.values()].filter(
     (work) => categoryOf(work.type) === values.category && !chosen.has(work.id),
   );
 
@@ -269,18 +288,24 @@ export function CollectionForm({
               Works{" "}
               <span className="tabular-nums">{values.entries.length}</span>
             </h2>
-            <WorkPicker
-              disabled={
-                !interactive || values.entries.length >= COLLECTION_ENTRIES_MAX
-              }
-              onAdd={(itemId) =>
-                setValues((current) => ({
-                  ...current,
-                  entries: [...current.entries, { itemId, note: "" }],
-                }))
-              }
-              works={addable}
-            />
+            <div className="flex flex-wrap justify-end gap-2">
+              {values.category === "music" ? (
+                <SongPaste
+                  disabled={!interactive || isFull}
+                  onSongs={addSongs}
+                />
+              ) : null}
+              <WorkPicker
+                disabled={!interactive || isFull}
+                onAdd={(itemId) =>
+                  setValues((current) => ({
+                    ...current,
+                    entries: [...current.entries, { itemId, note: "" }],
+                  }))
+                }
+                works={addable}
+              />
+            </div>
           </div>
           <FieldError id="entries-error" message={errors.entries} />
           <div className="mt-2">

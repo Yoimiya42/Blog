@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { CollectionInput } from "@/features/item/collection-schema";
 import { ItemAccessDeniedError } from "@/features/item/schema";
+import type { Work } from "@/lib/metadata";
 import { createCollectionRepository } from "@/features/item/server/collection.repository";
 import {
   createCollectionService,
@@ -20,6 +21,21 @@ const id = (name: string) => name.padEnd(12, "0");
 
 let database: TestDatabase;
 let service: CollectionService;
+/** Ids asked of Apple, one list per request. */
+let lookups: string[][];
+
+const toSong = (song: string): Work => ({
+  source: "APPLE",
+  id: song,
+  url: `https://music.apple.com/cn/album/a/1?i=${song}`,
+  type: "SONG",
+  title: `Song ${song}`,
+  originalTitle: null,
+  originalLanguage: null,
+  creator: "宇多田光",
+  year: 1998,
+  coverUrl: null,
+});
 
 const input = (patch: Partial<CollectionInput> = {}): CollectionInput => ({
   category: "movies",
@@ -41,6 +57,18 @@ beforeAll(async () => {
   database = await createMigratedDatabase();
   service = createCollectionService({
     collections: createCollectionRepository(database.db),
+    lookUpSongs: async (ids) => {
+      lookups.push(ids);
+      if (ids.includes("10000")) return { ok: false, reason: "busy" };
+      return {
+        ok: true,
+        songs: new Map(
+          ids
+            .filter((song) => song !== "99999")
+            .map((song) => [song, toSong(song)]),
+        ),
+      };
+    },
     isOwner: (actor) => actor?.user.role === "OWNER",
   });
 }, 30_000);
@@ -50,6 +78,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  lookups = [];
   await clearContentTables(database.db);
   await database.db.batch(
     [
@@ -76,6 +105,7 @@ describe("collection service (FR-ADMIN-34)", () => {
       service.create(VISITOR, input()),
       service.update(undefined, "x", input(), new Date()),
       service.remove(VISITOR, "x"),
+      service.addSongs(VISITOR, ["11111"]),
     ];
     for (const call of calls) {
       await expect(call).rejects.toThrow(ItemAccessDeniedError);
@@ -174,6 +204,66 @@ describe("collection service (FR-ADMIN-34)", () => {
       { [field]: expect.any(String) },
     );
     expect(await service.list(OWNER)).toEqual([]);
+  });
+
+  it("adds pasted songs in order, and reuses the ones it has", async () => {
+    const first = await service.addSongs(OWNER, ["22222"]);
+    expect(first).toMatchObject({
+      ok: true,
+      songs: [
+        { type: "SONG", title: "Song 22222", creator: "宇多田光", year: 1998 },
+      ],
+      missing: [],
+    });
+
+    const second = await service.addSongs(OWNER, [
+      "11111",
+      "22222",
+      "99999",
+      "11111",
+      "33333",
+    ]);
+    if (!second.ok || !first.ok) throw new Error("not added");
+    expect(second.songs.map(({ title }) => title)).toEqual([
+      "Song 11111",
+      "Song 22222",
+      "Song 33333",
+    ]);
+    expect(second.songs[1].id).toBe(first.songs[0].id);
+    expect(second.missing).toEqual(["99999"]);
+    expect(lookups).toEqual([["22222"], ["11111", "99999", "33333"]]);
+
+    // They are ordinary entries, so a playlist takes them.
+    const playlist = await create({
+      category: "music",
+      entries: second.songs.map(({ id: itemId }) => ({ itemId, note: "" })),
+    });
+    expect(playlist.entries).toHaveLength(3);
+    expect(
+      await database.db
+        .prepare(
+          "SELECT status, source, external_id, external_url FROM item WHERE id = ?",
+        )
+        .bind(second.songs[0].id)
+        .first(),
+    ).toEqual({
+      status: "DONE",
+      source: "APPLE",
+      external_id: "11111",
+      external_url: "https://music.apple.com/cn/album/a/1?i=11111",
+    });
+  });
+
+  it("writes nothing when Apple refuses, and asks for no more than fifty", async () => {
+    expect(await service.addSongs(OWNER, ["11111", "10000"])).toEqual({
+      ok: false,
+      reason: "busy",
+    });
+    expect(await service.listWorks(OWNER)).toHaveLength(4);
+
+    const many = Array.from({ length: 60 }, (_, n) => String(20000 + n));
+    const result = await service.addSongs(OWNER, many);
+    expect(result.ok && result.songs).toHaveLength(50);
   });
 
   it("deletes a collection and keeps its works", async () => {

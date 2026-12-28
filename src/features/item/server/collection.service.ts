@@ -1,10 +1,13 @@
 import { lifeCategories, type LifeCategory } from "@/config/content-types";
 
+import { SONGS_PER_LOOKUP, type lookUpSongs } from "@/lib/metadata";
+
 import {
   COLLECTION_DESCRIPTION_MAX_LENGTH,
   COLLECTION_ENTRIES_MAX,
   COLLECTION_NOTE_MAX_LENGTH,
   COLLECTION_TITLE_MAX_LENGTH,
+  type AddSongsResult,
   type Collection,
   type CollectionDetails,
   type CollectionEntry,
@@ -15,6 +18,7 @@ import {
   type CollectionSummary,
   type CollectionWork,
 } from "../collection-schema";
+import { toFill } from "../fill";
 import { ItemAccessDeniedError } from "../schema";
 import type { CollectionRepository } from "./collection.repository";
 import { newItemId, type ItemActor } from "./item.service";
@@ -75,6 +79,7 @@ function parse(input: CollectionInput): Parsed {
 
 interface CollectionServiceDependencies {
   collections: CollectionRepository;
+  lookUpSongs: (ids: string[]) => ReturnType<typeof lookUpSongs>;
   /** The auth module owns the owner rule; the service only applies it. */
   isOwner: (actor: ItemActor) => boolean;
   now?: () => Date;
@@ -84,6 +89,7 @@ interface CollectionServiceDependencies {
 /** Owner operations on collections (FR-ADMIN-34). */
 export function createCollectionService({
   collections,
+  lookUpSongs,
   isOwner,
   now = () => new Date(),
   newId = newItemId,
@@ -107,6 +113,46 @@ export function createCollectionService({
     async listWorks(actor: ItemActor): Promise<CollectionWork[]> {
       assertOwner(actor);
       return collections.listWorks();
+    },
+
+    /**
+     * Turns Apple ids into entries (FR-LIFE-12): known songs are reused, the
+     * others are added with the facts that Apple gives. The ids come from the
+     * browser; nothing else is taken from it.
+     */
+    async addSongs(actor: ItemActor, ids: string[]): Promise<AddSongsResult> {
+      assertOwner(actor);
+      const wanted = [...new Set(ids)].slice(0, SONGS_PER_LOOKUP);
+      let known = await collections.listSongs(wanted);
+      const unknown = wanted.filter((id) => !known.has(id));
+
+      if (unknown.length > 0) {
+        const answer = await lookUpSongs(unknown);
+        if (!answer.ok) return answer;
+        if (answer.songs.size > 0) {
+          await collections.insertSongs(
+            [...answer.songs.values()].map((song) => {
+              const { title, creator } = toFill(song);
+              return {
+                id: newId(),
+                title,
+                creator: creator || null,
+                year: song.year,
+                externalId: song.id,
+                url: song.url,
+              };
+            }),
+            now(),
+          );
+          known = await collections.listSongs(wanted);
+        }
+      }
+
+      return {
+        ok: true,
+        songs: wanted.flatMap((id) => known.get(id) ?? []),
+        missing: wanted.filter((id) => !known.has(id)),
+      };
     },
 
     async create(
@@ -166,13 +212,16 @@ export type CollectionService = ReturnType<typeof createCollectionService>;
 
 export async function getCollectionService(): Promise<CollectionService> {
   // Loaded lazily, as in `getItemService`.
-  const [{ getCollectionRepository }, { isOwnerSession }] = await Promise.all([
-    import("./collection.repository"),
-    import("@/features/auth"),
-  ]);
+  const [{ getCollectionRepository }, { isOwnerSession }, { lookUpSongs }] =
+    await Promise.all([
+      import("./collection.repository"),
+      import("@/features/auth"),
+      import("@/lib/metadata"),
+    ]);
 
   return createCollectionService({
     collections: await getCollectionRepository(),
+    lookUpSongs: (ids) => lookUpSongs(ids),
     isOwner: isOwnerSession,
   });
 }
