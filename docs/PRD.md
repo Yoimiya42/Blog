@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.77 · 2026-12-28 · Draft
+> v0.78 · 2026-12-28 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -207,7 +207,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
 | FR-LIFE-01 | Cover-led card grid | v2 | Missing covers use a placeholder without breaking layout |
-| FR-LIFE-02 | Status: done, in progress, wishlist | v2 | Filterable |
+| FR-LIFE-02 | Status: done, in progress, wishlist, dropped | v2 | Filterable. A dropped work keeps its score and is not counted as done |
 | FR-LIFE-03 | Item detail page | Dropped | Owner decision, 2026-12-26: no category has a detail page. An entry opens in place, as a recommendation rather than an encyclopedia entry |
 | FR-LIFE-04 | Rating scale | v2 | Integer from 1 to 10. Empty is allowed and is not zero |
 | FR-LIFE-05 | Owner's recommendation line | v2 | Short, casual, and written by the owner. It is the centre of an entry; catalogue text never replaces it. Replaces the split into short and long review |
@@ -269,6 +269,7 @@ A new screen is accepted on a desktop browser and on a phone, as the shipped one
 | FR-ADMIN-13 | Batch photo upload with EXIF extraction | v2.5 | |
 | FR-ADMIN-14 | Comment and whisper moderation | v2.5 | |
 | FR-ADMIN-34 | Collection editor | v2 | The owner adds entries from the list, orders them, and writes a note for each. Ordering works with buttons on a phone. Playlists use the same editor |
+| FR-ADMIN-35 | Covers in the media library | v2 | The library shows the owner's uploads first; fetched covers are behind a filter. Post and Moments image pickers never offer covers. Deleting a used cover names its entry and asks twice |
 | FR-ADMIN-33 | Scheduled publishing | Later | Split from FR-ADMIN-07 |
 
 ### 4.8 Two sites (FR-SITE)
