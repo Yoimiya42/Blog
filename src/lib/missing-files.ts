@@ -22,25 +22,26 @@ export const missingFilesScript = `(function () {
   // A reload would lose what was typed, so the page then stays as it is.
   addEventListener("input", function () { typed = true; }, true);
 
-  function plan() {
+  function check(url) {
+    if (busy || typed || !url || url.indexOf(files) !== 0) return;
     var now = Date.now();
     var past = null;
     try { past = JSON.parse(sessionStorage.getItem("${RELOAD_KEY}")); } catch (e) {}
     if (!past || !(now - past.since < ${RELOAD_WINDOW_MS})) past = { since: now, count: 0 };
     if (past.count >= delays.length) return;
-    var delay = delays[past.count];
-    past.count += 1;
-    // Without a stored count the reloads could go on for ever.
-    try { sessionStorage.setItem("${RELOAD_KEY}", JSON.stringify(past)); } catch (e) { return; }
-    setTimeout(function () { if (!typed) location.reload(); }, delay);
-  }
-
-  function check(url) {
-    if (busy || typed || !url || url.indexOf(files) !== 0) return;
     busy = true;
-    // An answer of any kind means a connection. Offline, a reload would swap
-    // a readable page for the browser's own error page.
-    fetch(url, { cache: "no-store" }).then(plan, function () { busy = false; });
+    setTimeout(function () {
+      // Asked last, because the connection can go during the pause. An answer
+      // of any kind means there is one. Offline, a reload would swap a readable
+      // page for the browser's own error page.
+      fetch(url, { cache: "no-store" }).then(function () {
+        if (typed) return;
+        past.count += 1;
+        // Without a stored count the reloads could go on for ever.
+        try { sessionStorage.setItem("${RELOAD_KEY}", JSON.stringify(past)); } catch (e) { return; }
+        location.reload();
+      }, function () { busy = false; });
+    }, delays[past.count]);
   }
 
   addEventListener("error", function (event) {

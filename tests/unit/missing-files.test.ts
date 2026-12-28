@@ -20,11 +20,16 @@ function openTab({ online = true, storage = true, failedBefore = "" } = {}) {
 
   return {
     reload,
-    wait(ms: number) {
+    goOffline() {
+      online = false;
+    },
+    async wait(ms: number) {
       now += ms;
       const due = timers.filter(({ at }) => at <= now);
       timers = timers.filter(({ at }) => at > now);
       for (const { run } of due) run();
+      // The probe that comes before a reload.
+      await new Promise(setImmediate);
     },
     load() {
       const listeners: Record<string, (event: unknown) => void> = {};
@@ -56,15 +61,14 @@ function openTab({ online = true, storage = true, failedBefore = "" } = {}) {
 
       return {
         type: () => listeners.input({}),
-        /** An element that failed, and the check that follows. */
-        async fail(url = CHUNK, tagName = "SCRIPT") {
+        /** An element that failed. */
+        fail(url = CHUNK, tagName = "SCRIPT") {
           listeners.error({
             target:
               tagName === "SCRIPT"
                 ? { tagName, src: url }
                 : { tagName, href: url },
           });
-          await new Promise(setImmediate);
         },
       };
     },
@@ -75,28 +79,27 @@ describe("missing script files (ADR-0050)", () => {
   it("reloads after a pause, once for all files of a page", async () => {
     const tab = openTab();
     const page = tab.load();
-    await page.fail();
-    await page.fail(`${ORIGIN}/_next/static/css/a.css`, "LINK");
+    page.fail();
+    page.fail(`${ORIGIN}/_next/static/css/a.css`, "LINK");
 
-    tab.wait(RELOAD_DELAYS_MS[0] - 1);
+    await tab.wait(RELOAD_DELAYS_MS[0] - 1);
     expect(tab.reload).not.toHaveBeenCalled();
-    tab.wait(1);
+    await tab.wait(1);
     expect(tab.reload).toHaveBeenCalledTimes(1);
   });
 
   it("sees a file that failed before it ran", async () => {
     const tab = openTab({ failedBefore: CHUNK });
     tab.load();
-    await new Promise(setImmediate);
-    tab.wait(RELOAD_DELAYS_MS[0]);
+    await tab.wait(RELOAD_DELAYS_MS[0]);
     expect(tab.reload).toHaveBeenCalledTimes(1);
   });
 
   it("gives up on a file that stays missing, and starts afresh later", async () => {
     const tab = openTab();
     for (let load = 0; load < 10; load += 1) {
-      await tab.load().fail();
-      tab.wait(Math.max(...RELOAD_DELAYS_MS));
+      tab.load().fail();
+      await tab.wait(Math.max(...RELOAD_DELAYS_MS));
     }
     // Ten loads in the time of one deploy and a half: two rounds at most.
     expect(tab.reload.mock.calls.length).toBeLessThanOrEqual(
@@ -104,9 +107,9 @@ describe("missing script files (ADR-0050)", () => {
     );
 
     tab.reload.mockClear();
-    tab.wait(RELOAD_WINDOW_MS);
-    await tab.load().fail();
-    tab.wait(RELOAD_DELAYS_MS[0]);
+    await tab.wait(RELOAD_WINDOW_MS);
+    tab.load().fail();
+    await tab.wait(RELOAD_DELAYS_MS[0]);
     expect(tab.reload).toHaveBeenCalledTimes(1);
   });
 
@@ -114,13 +117,22 @@ describe("missing script files (ADR-0050)", () => {
     const tab = openTab();
     const before = tab.load();
     before.type();
-    await before.fail();
-    tab.wait(60_000);
+    before.fail();
+    await tab.wait(60_000);
 
     const meanwhile = tab.load();
-    await meanwhile.fail();
+    meanwhile.fail();
     meanwhile.type();
-    tab.wait(60_000);
+    await tab.wait(60_000);
+    expect(tab.reload).not.toHaveBeenCalled();
+  });
+
+  it("stays put when the connection goes during the pause", async () => {
+    const tab = openTab();
+    tab.load().fail();
+    await tab.wait(RELOAD_DELAYS_MS[0] - 1);
+    tab.goOffline();
+    await tab.wait(60_000);
     expect(tab.reload).not.toHaveBeenCalled();
   });
 
@@ -131,8 +143,8 @@ describe("missing script files (ADR-0050)", () => {
     ["for a missing image", {}, CHUNK, "IMG"],
   ])("stays put %s", async (_name, options, url, tagName) => {
     const tab = openTab(options);
-    await tab.load().fail(url, tagName);
-    tab.wait(60_000);
+    tab.load().fail(url, tagName);
+    await tab.wait(60_000);
     expect(tab.reload).not.toHaveBeenCalled();
   });
 });
