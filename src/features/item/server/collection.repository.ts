@@ -54,6 +54,30 @@ const toSummary = (row: CollectionRow & { size: number }) => ({
   size: row.size,
 });
 
+interface WorkRow {
+  id: string;
+  type: ContentType;
+  title: string;
+  original_title: string | null;
+  creator: string | null;
+  year: number | null;
+}
+
+const WORK_COLUMNS = "id, type, title, original_title, creator, year";
+
+function toWork({ original_title, ...work }: WorkRow): CollectionWork {
+  return { ...work, originalTitle: original_title };
+}
+
+export interface NewSong {
+  id: string;
+  title: string;
+  creator: string | null;
+  year: number | null;
+  externalId: string;
+  url: string;
+}
+
 interface Guard {
   sql: string;
   values: (string | number)[];
@@ -236,23 +260,54 @@ export function createCollectionRepository(db: D1Database) {
     async listWorks(): Promise<CollectionWork[]> {
       const { results } = await db
         .prepare(
-          `SELECT id, type, title, original_title, creator, year FROM item
+          `SELECT ${WORK_COLUMNS} FROM item
            WHERE deleted_at IS NULL
            ORDER BY title, year`,
         )
-        .all<{
-          id: string;
-          type: ContentType;
-          title: string;
-          original_title: string | null;
-          creator: string | null;
-          year: number | null;
-        }>();
+        .all<WorkRow>();
 
-      return results.map(({ original_title, ...work }) => ({
-        ...work,
-        originalTitle: original_title,
-      }));
+      return results.map(toWork);
+    },
+
+    /** Live entries by their id at Apple. */
+    async listSongs(
+      externalIds: readonly string[],
+    ): Promise<Map<string, CollectionWork>> {
+      const { results } = await db
+        .prepare(
+          `SELECT external_id, ${WORK_COLUMNS} FROM item
+           WHERE source = 'APPLE' AND deleted_at IS NULL
+             AND external_id IN (SELECT value FROM json_each(?))`,
+        )
+        .bind(JSON.stringify(externalIds))
+        .all<WorkRow & { external_id: string }>();
+
+      return new Map(
+        results.map(({ external_id, ...row }) => [external_id, toWork(row)]),
+      );
+    },
+
+    /**
+     * Adds songs as finished entries, in one statement for all of them. One
+     * that another tab has added meanwhile is left alone.
+     */
+    async insertSongs(songs: readonly NewSong[], now: Date): Promise<void> {
+      const timestamp = toEpochMilliseconds(now);
+      await db
+        .prepare(
+          `INSERT INTO item (
+             id, type, title, creator, year, status, source, external_id,
+             external_url, created_at, updated_at
+           )
+           SELECT value ->> 'id', 'SONG', value ->> 'title',
+             value ->> 'creator', value ->> 'year', 'DONE', 'APPLE',
+             value ->> 'externalId', value ->> 'url', ?1, ?1
+           FROM json_each(?2)
+           WHERE true
+           ON CONFLICT DO NOTHING`,
+        )
+        .bind(timestamp, JSON.stringify(songs))
+        .run();
     },
 
     /** Returns false when it does not exist or is already deleted. */

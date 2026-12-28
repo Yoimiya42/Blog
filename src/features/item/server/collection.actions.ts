@@ -7,6 +7,7 @@ import { requireOwner } from "@/features/auth";
 import { setFlash } from "@/lib/flash";
 
 import type {
+  AddSongsResult,
   CollectionEntry,
   CollectionFieldErrors,
   CollectionInput,
@@ -123,6 +124,20 @@ export async function updateCollectionAction(
   revalidateCollections();
   await setFlash("Collection updated.");
   redirect(ADMIN_PATH);
+}
+
+/** Adds pasted songs to the life list, where they are public at once. */
+export async function addSongsAction(ids: string[]): Promise<AddSongsResult> {
+  const session = await requireOwner();
+  // A forged call can send anything.
+  const wanted = Array.isArray(ids) ? ids.map(String) : [];
+  const result = await (await getCollectionService()).addSongs(session, wanted);
+  if (result.ok) {
+    revalidatePath("/life", "layout");
+    revalidatePath("/admin/life", "layout");
+  }
+
+  return result;
 }
 
 /** Returns the message the page shows. The works stay in the life list. */

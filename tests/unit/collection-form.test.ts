@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/features/item/server/collection.actions", () => ({
   createCollectionAction: vi.fn(),
   updateCollectionAction: vi.fn(),
+  addSongsAction: vi.fn(),
 }));
 
 import { CollectionForm } from "@/features/item/components/collection-form";
 import {
+  addSongsAction,
   createCollectionAction,
   updateCollectionAction,
 } from "@/features/item/server/collection.actions";
@@ -172,6 +174,64 @@ describe("collection form (FR-ADMIN-34)", () => {
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     await click(button("Keep the server’s"));
     expect(localStorage.getItem(COPY)).toBeNull();
+  });
+
+  it("pastes song links, and says what did not work", async () => {
+    vi.mocked(createCollectionAction).mockResolvedValue({ fieldErrors: {} });
+    const song = (id: string) => ({ ...work(id), type: "SONG" as const });
+    vi.mocked(addSongsAction).mockResolvedValueOnce({
+      ok: true,
+      songs: [song("s2"), song("s1")],
+      missing: ["33333"],
+    });
+    const paste = async (text: string) => {
+      const field = labelled("Song links");
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(
+          HTMLTextAreaElement.prototype,
+          "value",
+        )!.set!.call(field, text);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await click(button("Add songs"));
+    };
+    const alert = () => document.querySelector('[role="alert"]')?.textContent;
+    const link = (id: string) => `https://music.apple.com/cn/song/x/${id}`;
+
+    await render();
+    expect(button("Paste links")).toBeUndefined();
+    await click(button("音乐"));
+    await click(button("Paste links"));
+    await paste("https://music.apple.com/cn/playlist/x/pl.1");
+    expect(alert()).toContain("None of these links");
+    expect(addSongsAction).not.toHaveBeenCalled();
+
+    await paste(`${link("22222")}\n${link("11111")}\n${link("33333")}`);
+    expect(vi.mocked(addSongsAction).mock.lastCall![0]).toEqual([
+      "22222",
+      "11111",
+      "33333",
+    ]);
+    expect(alert()).toBe("Unknown to Apple Music: 33333");
+    expect(order()).toEqual(["s2", "s1"]);
+
+    // The same songs again change nothing.
+    vi.mocked(addSongsAction).mockResolvedValueOnce({
+      ok: true,
+      songs: [song("s1")],
+      missing: [],
+    });
+    await paste(link("11111"));
+    expect(order()).toEqual(["s2", "s1"]);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+    await submit();
+    expect(
+      JSON.parse(String(sent(createCollectionAction).get("entries"))),
+    ).toEqual([
+      { itemId: "s2", note: "" },
+      { itemId: "s1", note: "" },
+    ]);
   });
 
   it("puts an error at its work after the works moved", async () => {

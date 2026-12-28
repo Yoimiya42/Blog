@@ -268,7 +268,7 @@ A new screen is accepted on a desktop browser and on a phone, as the shipped one
 | FR-ADMIN-12 | Item entry with cover fetch | v2 | On a phone or a desktop, the owner searches a title, picks the work, adds status, score, date, and recommendation line, and saves in under a minute. The entry is public at once. A work already in the list opens its entry instead of a second one. An entry can be typed by hand when no source has the work. A stale edit is refused |
 | FR-ADMIN-13 | Batch photo upload with EXIF extraction | v2.5 | |
 | FR-ADMIN-14 | Comment and whisper moderation | v2.5 | |
-| FR-ADMIN-34 | Collection editor | v2 | The owner adds entries from the list, orders them, and writes a note for each. Ordering works with buttons on a phone. Playlists use the same editor |
+| FR-ADMIN-34 | Collection editor | v2 | The owner adds entries from the list, orders them, and writes a note for each. Ordering works with buttons on a phone. Playlists use the same editor, which also takes up to 50 pasted Apple Music song links at once; new songs join the life list, known ones are reused |
 | FR-ADMIN-35 | Covers in the media library | v2 | The library shows the owner's uploads first; fetched covers are behind a filter. Post and Moments image pickers never offer covers. Deleting a used cover names its entry and asks twice |
 | FR-ADMIN-33 | Scheduled publishing | Later | Split from FR-ADMIN-07 |
 

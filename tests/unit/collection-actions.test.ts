@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { requireOwner, service } = vi.hoisted(() => ({
   requireOwner: vi.fn(),
-  service: { create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+  service: {
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+    addSongs: vi.fn(),
+  },
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -18,6 +23,7 @@ vi.mock("@/features/item/server/collection.service", () => ({
 }));
 
 import {
+  addSongsAction,
   createCollectionAction,
   deleteCollectionAction,
   updateCollectionAction,
@@ -43,6 +49,7 @@ describe("collection actions", () => {
       updateCollectionAction("id", EMPTY, form({ version: "1" })),
     ).rejects.toThrow("404");
     await expect(deleteCollectionAction("id")).rejects.toThrow("404");
+    await expect(addSongsAction(["11111"])).rejects.toThrow("404");
     for (const method of Object.values(service)) {
       expect(method).not.toHaveBeenCalled();
     }

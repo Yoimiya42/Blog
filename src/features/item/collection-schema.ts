@@ -1,4 +1,5 @@
 import type { ContentType, LifeCategory } from "@/config/content-types";
+import type { WorkFailure } from "@/lib/metadata";
 
 export const COLLECTION_TITLE_MAX_LENGTH = 100;
 export const COLLECTION_DESCRIPTION_MAX_LENGTH = 300;
@@ -46,6 +47,18 @@ export interface CollectionWork {
   creator: string | null;
   year: number | null;
 }
+
+/** What pasting song links leads to (FR-LIFE-12). */
+export type AddSongsResult =
+  | {
+      ok: true;
+      /** In the order asked for: entries that existed, and new ones. */
+      songs: CollectionWork[];
+      /** Ids that Apple does not know. */
+      missing: string[];
+    }
+  /** Nothing was written. */
+  | { ok: false; reason: WorkFailure };
 
 /** Raw form input. Every field is validated by the service. */
 export interface CollectionInput {
