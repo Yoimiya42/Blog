@@ -6,8 +6,8 @@ import type {
   PublicCollection,
   PublicItem,
 } from "../../../server/public-item.service";
+import { CoverColours } from "../cover-colours";
 import { ItemCover } from "../item-cover";
-import { SpineColours } from "./spine-colours";
 
 /** Page count is physical thickness: 120 pages is a sliver, 1,600 a brick. */
 function spineWidth(pages: string): number {
@@ -41,7 +41,7 @@ export function BookShelf({
 
   return (
     <>
-      <SpineColours />
+      <CoverColours of=".spine" />
       <ol className="shelf" role="list">
         {works.map(({ item }) => {
           const href = itemPath(item.category, item.id);

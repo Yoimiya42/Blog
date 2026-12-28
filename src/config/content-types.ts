@@ -44,7 +44,7 @@ interface CategoryText {
   /** Heading of its page; the label names it everywhere else. */
   heading: string;
   /** Its display (PRD 2.3). */
-  layout: "tickets" | "axis" | "grid" | "rows";
+  layout: "tickets" | "axis" | "love" | "rows";
 }
 
 /** Public categories, in the order visitors see them, in Chinese (ADR-0047). */
@@ -82,8 +82,8 @@ export const lifeCategories = {
     collection: "游戏单",
     admin: { time: "playthrough", again: "Played again today" },
     firstYear: 1950,
-    heading: "游戏",
-    layout: "grid",
+    heading: "越喜欢，越大",
+    layout: "love",
   },
   music: {
     label: "音乐",

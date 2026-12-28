@@ -12,6 +12,7 @@ import "@/styles/blog.css";
 import "@/styles/life.css";
 import "@/styles/tickets.css";
 import "@/styles/reading.css";
+import "@/styles/games.css";
 
 export const metadata: Metadata = {
   title: siteConfig.name,

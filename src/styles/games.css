@@ -1,0 +1,269 @@
+/* Games by how much they are loved, after the owner's prototype (Issue #233). */
+
+.formal:has(.games) {
+  --page: 90rem;
+}
+
+.formal .love {
+  position: relative;
+  height: 170vh;
+  height: 170dvh;
+}
+
+.formal .love__tile {
+  --shade: rgb(0 0 0 / 0.85);
+  --half-shade: rgb(0 0 0 / 0.45);
+  --on-shade: #ffffff;
+
+  position: absolute;
+  top: var(--nt);
+  left: var(--nl);
+  width: var(--nw);
+  height: var(--nh);
+  padding: 1.5px;
+  container: tile / size;
+}
+
+@media (min-width: 48rem) {
+  .formal .love {
+    height: max(34rem, calc(100vh - var(--head-height) - 6.5rem));
+  }
+
+  .formal .love__tile {
+    top: var(--wt);
+    left: var(--wl);
+    width: var(--ww);
+    height: var(--wh);
+  }
+}
+
+.formal .love__tile .life-cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.formal .love__tile .life-cover img {
+  object-position: 50% 25%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .formal .love__tile .life-cover img {
+    transition: transform var(--duration-slower) var(--ease-enter);
+  }
+
+  .formal .love__tile:hover .life-cover img {
+    transform: scale(1.04);
+  }
+}
+
+.formal .love__text {
+  position: absolute;
+  inset: auto 1.5px 1.5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 2.5rem 0.625rem 0.625rem;
+  /* The type grows with the tile. */
+  font-size: clamp(0.75rem, 11cqmin, 1.875rem);
+  line-height: 1.2;
+  color: var(--on-shade);
+  background: linear-gradient(
+    to top,
+    var(--shade),
+    var(--half-shade),
+    transparent
+  );
+}
+
+.formal .love__text > div {
+  min-width: 0;
+}
+
+.formal .love__text h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 700;
+}
+
+.formal .love__text a {
+  text-decoration: none;
+}
+
+.formal .love__text h2 + p {
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
+.formal .love__score {
+  flex: none;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The whole tile is the link, also above the shade, and nothing beyond it. */
+.formal .love__text a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 100cqh;
+}
+
+.formal .love__tile:has(a:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--ring);
+}
+
+.formal .love__text a:focus-visible {
+  outline: none;
+}
+
+@container tile (width < 9rem) or (height < 9rem) {
+  .formal .love__text h2 + p {
+    display: none;
+  }
+}
+
+@container tile (width < 4.5rem) or (height < 4.5rem) {
+  .formal .love__score {
+    display: none;
+  }
+
+  .formal .love__text {
+    padding: 1rem 0.25rem 0.25rem;
+  }
+}
+
+.formal .games__rest {
+  margin-top: 3rem;
+}
+
+.formal .games__rest h2:first-child {
+  margin-bottom: 1rem;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+/* ---- long-running games ---- */
+
+.formal .long-run {
+  padding-top: 4rem;
+}
+
+.formal .long-run > h2 {
+  font-size: var(--text-3xl);
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.formal .long-run > p {
+  max-width: 42rem;
+  margin-top: 0.5rem;
+  color: var(--muted-foreground);
+}
+
+.formal .long-run__board {
+  position: relative;
+  margin-top: 2rem;
+  /* Today. */
+  border-right: 2px solid var(--foreground);
+}
+
+.formal .long-run__years span {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: flex-end;
+  padding-left: 0.375rem;
+  border-left: 1px solid var(--border);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.formal .long-run ul {
+  position: relative;
+  display: grid;
+  gap: 1.75rem;
+  padding-block: 0.75rem 3rem;
+}
+
+.formal .long-run li {
+  position: relative;
+}
+
+.formal .long-run__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  margin-bottom: 0.375rem;
+  padding-left: var(--start);
+}
+
+/* A late start has no room on its right. */
+.formal .long-run li[data-late] .long-run__name {
+  justify-content: flex-end;
+  padding: 0 0.5rem 0 0;
+}
+
+.formal .long-run__name > * {
+  background: var(--background);
+}
+
+.formal .long-run__name a {
+  font-size: var(--text-lg);
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.formal .long-run li[data-main] .long-run__name a {
+  font-size: var(--text-2xl);
+}
+
+.formal .long-run__name a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.formal .long-run__track {
+  position: relative;
+  height: 2.5rem;
+}
+
+.formal .long-run li[data-main] .long-run__track {
+  height: 5rem;
+}
+
+.formal .long-run__bar {
+  position: absolute;
+  inset-block: 0;
+  overflow: hidden;
+  background: var(--cover, var(--foreground));
+}
+
+.formal .long-run__bar .life-cover {
+  height: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+}
+
+.formal .long-run__bar .life-cover img {
+  object-position: 50% 20%;
+}
+
+.formal .long-run__bar .life-cover__placeholder {
+  display: none;
+}

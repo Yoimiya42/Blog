@@ -29,6 +29,7 @@ const book = (
   score: null,
   hours: null,
   facts: BLANK_FACTS,
+  tags: [],
   recommendation: "",
   timesSeen: 1,
   viewings:

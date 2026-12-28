@@ -18,7 +18,7 @@ export function filterControls(
   category: LifeCategory,
   { query, filterValues, total }: PublicItemPage,
 ): FilterControl[] {
-  const { seen, latest, status: names } = lifeCategories[category];
+  const { seen, latest, layout, status: names } = lifeCategories[category];
   const params = toListParams(query);
 
   function toControl<T extends string | number>(
@@ -102,7 +102,10 @@ export function filterControls(
       { value: "year", label: "年份最新" },
     ],
   };
-  const canSort = filters.length > 0 || total > 1 || params.sort !== "";
+  // The love of a game orders its page, and nothing else does.
+  const canSort =
+    layout !== "love" &&
+    (filters.length > 0 || total > 1 || params.sort !== "");
 
   return canSort ? [...filters, sort] : filters;
 }
