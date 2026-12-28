@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/blog/privacy" }));
 
 import PersonalPrivacyPage from "@/app/(en)/(site)/(blog)/blog/privacy/page";
 import { BlogShell } from "@/components/layout/blog-shell";
@@ -43,7 +45,7 @@ describe("homepage privacy notice (FR-SITE-01)", () => {
 describe("personal site privacy notice", () => {
   it("is the notice every personal page links to", () => {
     const shell = renderToStaticMarkup(
-      BlogShell({ brand: "Test", children: null }),
+      BlogShell({ brand: "Test", hasLife: true, children: null }),
     );
     const footer = shell.slice(shell.indexOf("<footer"));
 

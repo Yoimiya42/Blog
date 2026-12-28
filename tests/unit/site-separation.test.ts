@@ -51,13 +51,15 @@ const film: PublicItem = {
 };
 
 const personalPages = {
-  shell: () => BlogShell({ brand: siteConfig.name, children: null }),
+  shell: () =>
+    BlogShell({ brand: siteConfig.name, hasLife: true, children: null }),
   privacy: () => createElement(PersonalPrivacyPage),
   "blog not found": () => createElement(BlogNotFound),
   "not found": () => createElement(NotFound),
   error: () => createElement(PublicError, { reset: () => {} }),
   login: () => createElement(LoginPanel),
-  "life shell": () => LifeShell({ brand: siteConfig.name, children: null }),
+  "life shell": () =>
+    LifeShell({ brand: siteConfig.name, hasLife: true, children: null }),
   "life movies": () =>
     ItemGrid({
       category: "movies",

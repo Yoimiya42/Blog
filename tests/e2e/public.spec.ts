@@ -21,6 +21,17 @@ test("the life list is a Chinese page and the rest stays English", async ({
   expect(await lang()).toBe("zh-Hans");
   await expect(page.getByRole("heading", { name: "影视" })).toBeVisible();
 
+  // From any part of the site to the others, in the language of the page.
+  await page.getByRole("link", { name: "动态" }).click();
+  await expect(page.getByRole("heading", { name: "Moments" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav.getByRole("link", { name: "Moments" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await nav.getByRole("link", { name: "Life" }).click();
+  await expect(page.getByRole("heading", { name: "影视" })).toBeVisible();
+
   // The two languages have separate documents, so this is a full page load.
   await page.getByRole("link", { name: "隐私说明" }).click();
   await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();

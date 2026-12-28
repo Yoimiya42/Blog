@@ -3,15 +3,20 @@ import type { ReactNode } from "react";
 
 import { siteConfig } from "@/config/site";
 
+import { PersonalNav } from "./personal-nav";
+
 /**
  * Chrome of the life list, in Chinese. It shares the look of the blog and, as
  * a personal page, never links to the homepage (FR-SITE-02).
  */
 export function LifeShell({
   brand,
+  hasLife,
   children,
 }: {
   brand: string;
+  /** Whether the life list has anything to show. */
+  hasLife: boolean;
   children: ReactNode;
 }) {
   return (
@@ -30,6 +35,7 @@ export function LifeShell({
             >
               {brand}
             </Link>
+            <PersonalNav hasLife={hasLife} locale={siteConfig.lifeLocale} />
           </div>
         </header>
         <main className="blog-main" id="content">

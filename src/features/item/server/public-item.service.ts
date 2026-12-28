@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import {
   contentTypes,
   typesInCategory,
@@ -149,4 +151,22 @@ export async function getPublicItemService(): Promise<PublicItemService> {
     items: await getItemRepository(),
     resolveCovers: (ids) => media.resolveCovers(ids),
   });
+}
+
+/**
+ * Whether the life list has anything to show, for the navigation of every
+ * personal page. A failure hides one link; it must not take the page down.
+ */
+export async function hasPublicItems(): Promise<boolean> {
+  // Before the try: it stops a static build here, by throwing.
+  await connection();
+  try {
+    const { getItemRepository } = await import("./item.repository");
+    return await (await getItemRepository()).hasAny();
+  } catch (error) {
+    console.error(
+      JSON.stringify({ event: "item.nav_failed", error: String(error) }),
+    );
+    return false;
+  }
 }

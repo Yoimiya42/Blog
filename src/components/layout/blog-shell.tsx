@@ -1,15 +1,20 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { PersonalNav } from "./personal-nav";
+
 /**
  * Chrome of the personal site. It never links to the homepage, which names the
  * owner (FR-SITE-02).
  */
 export function BlogShell({
   brand,
+  hasLife,
   children,
 }: {
   brand: string;
+  /** Whether the life list has anything to show. */
+  hasLife: boolean;
   children: ReactNode;
 }) {
   return (
@@ -22,13 +27,7 @@ export function BlogShell({
           <Link className="site-head__brand" href="/blog">
             {brand}
           </Link>
-          <nav aria-label="Primary">
-            <ul className="site-head__nav">
-              <li>
-                <Link href="/blog">Writing</Link>
-              </li>
-            </ul>
-          </nav>
+          <PersonalNav hasLife={hasLife} locale="en" />
         </div>
       </header>
       <main className="blog-main" id="content">
