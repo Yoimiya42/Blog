@@ -4,11 +4,11 @@ import {
   ITEM_CREATOR_MAX_LENGTH,
   ITEM_TITLE_MAX_LENGTH,
   ORIGINAL_LANGUAGES,
-  PROGRAMME_FIELD_MAX_LENGTH,
-  PROGRAMME_FIELDS,
+  FACT_MAX_LENGTH,
+  FACT_FIELDS,
   type ItemInput,
-  type ItemProgramme,
-  type ProgrammeField,
+  type ItemFacts,
+  type FactField,
 } from "./schema";
 
 /** The fields a source can fill. The others belong to the owner. */
@@ -19,14 +19,14 @@ export const FILL_FIELDS = [
   "originalLanguage",
   "creator",
   "year",
-  ...PROGRAMME_FIELDS,
+  ...FACT_FIELDS,
 ] as const;
 
 export type FillField = (typeof FILL_FIELDS)[number];
 
-/** Only a classical track has a programme. */
-export type ItemFill = Pick<ItemInput, Exclude<FillField, ProgrammeField>> &
-  Partial<ItemProgramme>;
+/** A fact is left out where the source has none for the type. */
+export type ItemFill = Pick<ItemInput, Exclude<FillField, FactField>> &
+  Partial<ItemFacts>;
 
 /** What a save does with the link between an entry and its work. */
 export type WorkChange =
@@ -74,8 +74,9 @@ function toClassicalFill(work: Work): ItemFill {
     nickname: programme?.nickname ?? "",
     catalogue: programme?.catalogue ?? "",
     country: programme?.country ?? "",
-    movement: clip(programme?.movement ?? "", PROGRAMME_FIELD_MAX_LENGTH),
-    performers: clip(performers, PROGRAMME_FIELD_MAX_LENGTH),
+    movement: clip(programme?.movement ?? "", FACT_MAX_LENGTH),
+    performers: clip(performers, FACT_MAX_LENGTH),
+    length: work.facts?.length ?? "",
   };
 }
 
@@ -97,6 +98,12 @@ export function toFill(work: Work): ItemFill {
     originalLanguage: original.language,
     creator: clip(work.creator ?? "", ITEM_CREATOR_MAX_LENGTH),
     year: work.year === null ? "" : String(work.year),
+    ...Object.fromEntries(
+      Object.entries(work.facts ?? {}).map(([field, text]) => [
+        field,
+        clip(text ?? "", FACT_MAX_LENGTH),
+      ]),
+    ),
   };
 }
 

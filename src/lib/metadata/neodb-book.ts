@@ -8,47 +8,81 @@ import {
 import type { Work } from "./types";
 
 /**
- * NeoDB records the edition, translated or not, and never the language of the
- * original. The country of the author stands in for it: `[日]川端康成`, or a
- * reader's tag such as `日本文学`. The owner checks the result.
+ * NeoDB records the edition, translated or not, and never the country of the
+ * author or the language of the original. Both show in the name, `[日]川端康成`,
+ * or in a reader's tag such as `日本文学`. The owner checks the result.
  */
-const COUNTRY_LANGUAGES: [names: string[], language: string][] = [
-  [
-    [
-      "美国",
-      "英国",
-      "爱尔兰",
-      "加拿大",
-      "澳大利亚",
-      "美",
-      "英",
-      "爱尔兰",
-      "加",
-      "澳",
-    ],
-    "en",
-  ],
-  [["日本", "日"], "ja"],
-  [["韩国", "韩"], "ko"],
-  [["法国", "法"], "fr"],
-  [["德国", "奥地利", "德", "奥"], "de"],
-  [["意大利", "意"], "it"],
-  [["西班牙", "哥伦比亚", "阿根廷", "智利", "秘鲁", "墨西哥", "乌拉圭"], "es"],
-  [["葡萄牙", "巴西"], "pt"],
-  [["俄罗斯", "俄国", "苏联", "俄"], "ru"],
-  [["瑞典"], "sv"],
-  [["丹麦"], "da"],
-  [["挪威"], "no"],
-  [["芬兰"], "fi"],
-  [["荷兰"], "nl"],
-  [["波兰"], "pl"],
-  [["捷克"], "cs"],
-  [["匈牙利", "匈"], "hu"],
-  [["土耳其"], "tr"],
-  [["伊朗"], "fa"],
-  [["以色列"], "he"],
-  [["印度"], "hi"],
+const COUNTRIES: [country: string, short: string, language: string][] = [
+  ["中国台湾", "台", "zh-Hant"],
+  ["中国香港", "港", "zh-Hant"],
+  ["中国", "中", "zh-Hans"],
+  ["美国", "美", "en"],
+  ["英国", "英", "en"],
+  ["爱尔兰", "爱", "en"],
+  ["加拿大", "加", "en"],
+  ["澳大利亚", "澳", "en"],
+  ["日本", "日", "ja"],
+  ["韩国", "韩", "ko"],
+  ["法国", "法", "fr"],
+  ["德国", "德", "de"],
+  ["奥地利", "奥", "de"],
+  ["意大利", "意", "it"],
+  ["西班牙", "西", "es"],
+  ["哥伦比亚", "哥", "es"],
+  ["阿根廷", "阿根廷", "es"],
+  ["智利", "智", "es"],
+  ["秘鲁", "秘", "es"],
+  ["墨西哥", "墨", "es"],
+  ["乌拉圭", "乌", "es"],
+  ["葡萄牙", "葡", "pt"],
+  ["巴西", "巴", "pt"],
+  ["俄罗斯", "俄", "ru"],
+  ["瑞典", "瑞典", "sv"],
+  ["丹麦", "丹", "da"],
+  ["挪威", "挪", "no"],
+  ["芬兰", "芬", "fi"],
+  ["荷兰", "荷", "nl"],
+  ["波兰", "波", "pl"],
+  ["捷克", "捷", "cs"],
+  ["匈牙利", "匈", "hu"],
+  ["土耳其", "土", "tr"],
+  ["伊朗", "伊", "fa"],
+  ["以色列", "以", "he"],
+  ["印度", "印", "hi"],
 ];
+/** Other names that records use. */
+const COUNTRY_ALIASES: Record<string, string> = {
+  俄国: "俄罗斯",
+  苏联: "俄罗斯",
+  台湾: "中国台湾",
+  香港: "中国香港",
+};
+
+type Country = (typeof COUNTRIES)[number];
+
+function findCountry(authors: string[], tags: string[]): Country | undefined {
+  const [, prefix = ""] =
+    /^[[(（【〔]([^\])）】〕]+)/u.exec(authors[0] ?? "") ?? [];
+  const named = COUNTRY_ALIASES[prefix] ?? prefix;
+  const byAuthor = COUNTRIES.find(
+    ([country, short]) => named === country || named === short,
+  );
+  if (byAuthor) return byAuthor;
+
+  // "日本文学" speaks of the book; "日本" alone may be where it is set, but
+  // readers mostly mean the author.
+  return COUNTRIES.find(([country]) => {
+    const names = [
+      country,
+      ...Object.keys(COUNTRY_ALIASES).filter(
+        (alias) => COUNTRY_ALIASES[alias] === country,
+      ),
+    ];
+    return names.some((name) =>
+      tags.some((tag) => tag === `${name}文学` || tag === name),
+    );
+  });
+}
 
 const BRACKETED = String.raw`(?:\([^()]*\)|（[^（）]*）|\[[^\[\]]*\]|【[^【】]*】|〔[^〔〕]*〕)`;
 const LEADING = new RegExp(`^${BRACKETED}\\s*`, "u");
@@ -70,26 +104,12 @@ function toAuthor(name: string): string {
 
 function readOriginalLanguage(
   original: string,
-  authors: string[],
-  tags: string[],
+  country: Country | undefined,
 ): string | null {
   const byScript = languageOfScript(original);
   if (byScript) return byScript;
   if (/\p{Script=Cyrillic}/u.test(original)) return "ru";
-
-  const [, prefix = ""] =
-    /^[[(（【〔]([^\])）】〕]+)/u.exec(authors[0] ?? "") ?? [];
-  const byAuthor = COUNTRY_LANGUAGES.find(([names]) => names.includes(prefix));
-  if (byAuthor) return byAuthor[1];
-
-  const byTag = COUNTRY_LANGUAGES.find(([names]) =>
-    names.some(
-      (name) =>
-        name.length > 1 &&
-        tags.some((tag) => tag === name || tag === `${name}文学`),
-    ),
-  );
-  if (byTag) return byTag[1];
+  if (country) return country[2];
 
   return /\b(?:the|of|and|a|in|to)\b/i.test(original) ? "en" : null;
 }
@@ -107,6 +127,7 @@ export function readNeodbBook(
   // A romanised form follows some titles: `雪国 [Yukiguni]`.
   const original = strip(asLine(raw.orig_title), TRAILING);
   const hasOriginal = original !== "" && original !== title;
+  const country = findCountry(authors, asLines(raw.tags));
   const translators = asLines(raw.translator).map(toAuthor);
 
   return {
@@ -115,9 +136,13 @@ export function readNeodbBook(
     title,
     originalTitle: hasOriginal ? original : null,
     originalLanguage: hasOriginal
-      ? readOriginalLanguage(original, authors, asLines(raw.tags))
+      ? readOriginalLanguage(original, country)
       : null,
     creator: toCreditLine(authors.map(toAuthor)),
+    facts: {
+      country: country?.[0] ?? "",
+      pages: /^[1-9]\d{0,4}$/.test(String(raw.pages)) ? String(raw.pages) : "",
+    },
     // The record has the year of the edition: 2013 for a novel of 1948.
     year: null,
     edition: [

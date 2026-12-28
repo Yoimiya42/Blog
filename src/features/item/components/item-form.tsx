@@ -50,9 +50,10 @@ import { uploadCover, type CoverUploadConfig } from "@/lib/upload-image";
 import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
 import { useLocalCopy } from "@/lib/use-local-copy";
 
+import { FACTS_BY_TYPE } from "../facts";
 import { applyFill, untouchedFields, type ItemFill } from "../fill";
 import {
-  BLANK_PROGRAMME,
+  BLANK_FACTS,
   ITEM_CREATOR_MAX_LENGTH,
   ITEM_RECOMMENDATION_MAX_LENGTH,
   ITEM_SCORES,
@@ -60,14 +61,13 @@ import {
   ITEM_STATUSES,
   ITEM_TITLE_MAX_LENGTH,
   ORIGINAL_LANGUAGES,
-  PROGRAMME_FIELD_MAX_LENGTH,
-  PROGRAMME_FIELDS,
+  FACT_MAX_LENGTH,
   LONG_RUNNING_LABELS,
   type ItemField,
   type ItemInput,
   type ItemStatus,
   type ItemWork,
-  type ProgrammeField,
+  type FactField,
 } from "../schema";
 import {
   createItemAction,
@@ -124,16 +124,16 @@ const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {
   DROPPED: Ban,
 };
 
-const PROGRAMME_LABELS: Record<
-  ProgrammeField,
-  { label: string; hint?: string }
-> = {
+const FACT_LABELS: Record<FactField, { label: string; hint?: string }> = {
+  country: { label: "Country", hint: "The main one first" },
+  cast: { label: "Cast" },
+  pages: { label: "Pages" },
+  length: { label: "Length", hint: "Such as 5:12" },
   nickname: { label: "Familiar name", hint: "Such as 月光" },
   catalogue: {
     label: "Catalogue numbers",
     hint: "Such as Op. 27 No. 2",
   },
-  country: { label: "Country of the composer" },
   movement: { label: "Movement or piece" },
   performers: { label: "Performers" },
 };
@@ -165,7 +165,7 @@ const BLANK: ItemInput = {
   pace: "",
   score: "",
   hours: "",
-  ...BLANK_PROGRAMME,
+  ...BLANK_FACTS,
   recommendation: "",
   tags: "",
   experiences: [],
@@ -546,20 +546,19 @@ export function ItemForm({
               value={values.year}
             />
           </div>
-          {isClassical
-            ? PROGRAMME_FIELDS.map((field) => (
-                <TextField
-                  error={errors[field]}
-                  hint={PROGRAMME_LABELS[field].hint}
-                  key={field}
-                  label={PROGRAMME_LABELS[field].label}
-                  maxLength={PROGRAMME_FIELD_MAX_LENGTH}
-                  name={field}
-                  onText={set(field)}
-                  value={values[field]}
-                />
-              ))
-            : null}
+          {FACTS_BY_TYPE[values.type as ContentType].map((field) => (
+            <TextField
+              error={errors[field]}
+              hint={FACT_LABELS[field].hint}
+              inputMode={field === "pages" ? "numeric" : undefined}
+              key={field}
+              label={FACT_LABELS[field].label}
+              maxLength={FACT_MAX_LENGTH}
+              name={field}
+              onText={set(field)}
+              value={values[field]}
+            />
+          ))}
           <CoverField
             choice={cover}
             current={item?.coverUrl ?? null}

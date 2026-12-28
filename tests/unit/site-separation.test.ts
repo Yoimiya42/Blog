@@ -25,6 +25,7 @@ import { LifeShell } from "@/components/layout/life-shell";
 import { siteConfig } from "@/config/site";
 import { LoginPanel } from "@/features/auth";
 import { homeContent } from "@/features/home";
+import { BLANK_FACTS } from "@/features/item/schema";
 import {
   CollectionPage,
   ItemCard,
@@ -50,7 +51,7 @@ const film: PublicItem = {
   pace: null,
   hours: null,
   category: "movies",
-  programme: null,
+  facts: BLANK_FACTS,
   score: 9,
   recommendation: "一家人的一生。",
   timesSeen: 2,

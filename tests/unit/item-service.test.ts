@@ -19,7 +19,7 @@ import {
 } from "@/features/item/fill";
 import { isInOrder, parsePartialDate } from "@/features/item/partial-date";
 import {
-  BLANK_PROGRAMME,
+  BLANK_FACTS,
   ItemAccessDeniedError,
   timesSeen,
   toItemInput,
@@ -114,7 +114,7 @@ const input = (patch: Partial<ItemInput> = {}): ItemInput => ({
   pace: "",
   score: "",
   hours: "",
-  ...BLANK_PROGRAMME,
+  ...BLANK_FACTS,
   recommendation: "",
   tags: "",
   experiences: [],
@@ -259,6 +259,7 @@ describe("filling the form (FR-LIFE-08)", () => {
       country: "波兰",
       movement: "",
       performers: "鲁宾斯坦",
+      length: "",
     });
     // Unknown composer: the performer is not the creator of the work.
     expect(toFill(track)).toMatchObject({
@@ -706,9 +707,11 @@ describe("item service", () => {
       performers: "肯普夫",
     };
     const item = await create({ type: "CLASSICAL", ...programme });
-    expect(item.programme).toEqual(programme);
+    expect(item.facts).toEqual({ ...BLANK_FACTS, ...programme });
     expect(toItemInput(item)).toMatchObject(programme);
-    expect((await create({ type: "SONG", ...programme })).programme).toBeNull();
+    expect((await create({ type: "SONG", ...programme })).facts).toEqual(
+      BLANK_FACTS,
+    );
 
     const result = await service.update(
       OWNER,
@@ -716,8 +719,8 @@ describe("item service", () => {
       input({ type: "CLASSICAL", catalogue: "Op. 27 No. 2" }),
       item.updatedAt,
     );
-    expect(result.ok && result.item.programme).toEqual({
-      ...BLANK_PROGRAMME,
+    expect(result.ok && result.item.facts).toEqual({
+      ...BLANK_FACTS,
       catalogue: "Op. 27 No. 2",
     });
     expect(
@@ -725,6 +728,34 @@ describe("item service", () => {
         await errorsOf({ type: "CLASSICAL", performers: "x".repeat(201) }),
       ),
     ).toEqual(["performers"]);
+  });
+
+  it("keeps the facts of each type, in the shape the displays need", async () => {
+    const all = {
+      country: "日本",
+      cast: "梁朝伟",
+      pages: "320",
+      length: "5:12",
+    };
+    const kept = async (type: string) =>
+      Object.entries((await create({ type, ...all })).facts)
+        .filter(([, text]) => text !== "")
+        .map(([field]) => field);
+    expect(await kept("FILM")).toEqual(["country", "cast"]);
+    expect(await kept("BOOK")).toEqual(["country", "pages"]);
+    expect(await kept("GAME")).toEqual([]);
+    expect(await kept("SONG")).toEqual(["length"]);
+
+    const wrong = [
+      { type: "BOOK", pages: "many" },
+      { type: "SONG", length: "5:72" },
+      { type: "FILM", cast: "x".repeat(201) },
+    ];
+    expect(
+      await Promise.all(
+        wrong.map(async (patch) => Object.keys(await errorsOf(patch))),
+      ),
+    ).toEqual([["pages"], ["length"], ["cast"]]);
   });
 
   it("requires the owner for every call", async () => {

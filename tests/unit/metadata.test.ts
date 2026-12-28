@@ -24,6 +24,7 @@ const FILM = {
   area: ["HK"],
   year: 2000,
   cover_image_url: "https://neodb.social/m/item/a.jpeg",
+  actor: ["梁朝伟", "张曼玉", "潘迪华", "萧炳林"],
 };
 const SEASON = {
   type: "TVSeason",
@@ -68,6 +69,7 @@ describe("NeoDB records", () => {
       originalLanguage: "yue",
       creator: "王家卫",
       year: 2000,
+      facts: { country: "中国香港", cast: "梁朝伟 / 张曼玉 / 潘迪华" },
       coverUrl: "https://neodb.social/m/item/a.jpeg",
     });
   });
@@ -85,6 +87,7 @@ describe("NeoDB records", () => {
       pub_year: 2013,
       pub_house: "南海出版公司",
       tags: ["小说", "日本文学"],
+      pages: 208,
       cover_image_url: "https://neodb.social/m/book/a.jpg",
     };
 
@@ -100,6 +103,7 @@ describe("NeoDB records", () => {
         creator: "川端康成",
         year: null,
         edition: "2013 · 南海出版公司 · 叶渭渠、唐月梅 译",
+        facts: { country: "日本", pages: "208" },
         coverUrl: "https://neodb.social/m/book/a.jpg",
       });
     });
@@ -130,12 +134,32 @@ describe("NeoDB records", () => {
       expect(readNeodbWork({ ...BOOK, display_title })?.title).toBe(title);
     });
 
+    it.each([
+      [["[英] 阿加莎·克里斯蒂"], ["推理"], "英国"],
+      [["（苏联）布尔加科夫"], [], "俄罗斯"],
+      [["白先勇"], ["台湾文学"], "中国台湾"],
+      [["余华"], ["中国文学", "小说"], "中国"],
+      [["佚名"], [], ""],
+    ])("finds the country of %s", (author, tags, country) => {
+      const work = readNeodbWork({ ...BOOK, author, tags });
+      expect(work?.facts?.country).toBe(country);
+    });
+
     it("cleans the names of the authors", () => {
       const author = ["（繪）岡本義朗", "[英] 阿加莎·克里斯蒂 著", "余华"];
       expect(readNeodbWork({ ...BOOK, author })?.creator).toBe(
         "岡本義朗 / 阿加莎·克里斯蒂 / 余华",
       );
     });
+  });
+
+  it("names the countries of a film in Chinese, the main one first", () => {
+    const countryOf = (area: string[]) =>
+      readNeodbWork({ ...FILM, area })?.facts?.country;
+    expect(countryOf(["TW", "FR"])).toBe("中国台湾 / 法国");
+    expect(countryOf(["KR"])).toBe("韩国");
+    expect(countryOf(["苏联"])).toBe("苏联");
+    expect(countryOf([])).toBe("");
   });
 
   it("reads a season without the series title and the episode directors", () => {
@@ -199,6 +223,7 @@ const AUTOMATIC = {
   artistName: "宇多田光",
   collectionName: "Automatic / Time Will Tell - Single",
   releaseDate: "1998-12-09T08:00:00Z",
+  trackTimeMillis: 312_067,
   trackViewUrl:
     "https://music.apple.com/hk/album/automatic/1444899395?i=1444899623&uo=4",
   artworkUrl100: "https://is1-ssl.mzstatic.com/a/100x100bb.jpg",
@@ -219,6 +244,7 @@ describe("Apple records", () => {
         creator: "宇多田光",
         year: 1998,
         edition: "Automatic / Time Will Tell - Single",
+        facts: { length: "5:12" },
         coverUrl: null,
       },
     ]);
@@ -399,6 +425,7 @@ describe("Bangumi records", () => {
       originalLanguage: "ja",
       creator: "斎藤圭一郎",
       year: 2023,
+      facts: { country: "日本" },
       coverUrl: "https://lain.bgm.tv/pic/cover/l/a.jpg",
     });
   });

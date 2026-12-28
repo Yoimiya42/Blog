@@ -32,11 +32,11 @@ export function ItemCard({
 }) {
   const facts = [
     ...creditsOf(item),
-    item.programme?.country || null,
+    item.facts.country || null,
     statusLabel(category, item),
     item.hours === null ? null : `${item.hours} 小时`,
   ].filter((fact) => fact !== null);
-  const { programme } = item;
+  const { movement, performers } = item.facts;
 
   return (
     <ItemDialog
@@ -57,11 +57,9 @@ export function ItemCard({
         {facts.length > 0 ? (
           <p className="life-card__facts">{facts.join(" · ")}</p>
         ) : null}
-        {programme?.movement ? (
-          <p className="life-card__facts">{programme.movement}</p>
-        ) : null}
-        {programme?.performers ? (
-          <p className="life-card__facts">演奏：{programme.performers}</p>
+        {movement ? <p className="life-card__facts">{movement}</p> : null}
+        {performers ? (
+          <p className="life-card__facts">演奏：{performers}</p>
         ) : null}
         <ItemScore score={item.score} />
       </div>

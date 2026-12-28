@@ -83,6 +83,13 @@ function toSongUrl(raw: unknown): string | null {
   return `${url.origin}${url.pathname}?i=${encodeURIComponent(song)}`;
 }
 
+/** 312067 milliseconds as `5:12`. */
+function toLength(milliseconds: unknown): string {
+  if (typeof milliseconds !== "number" || !(milliseconds > 0)) return "";
+  const seconds = Math.round(milliseconds / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /** Null for a record that is not a song, such as an album or a video. */
 export function readAppleSong(value: unknown): Work | null {
   const raw = asRecord(value);
@@ -105,6 +112,7 @@ export function readAppleSong(value: unknown): Work | null {
     // The year of the release listed: a remaster looks recent.
     year: asYear(raw.releaseDate),
     edition: asLine(raw.collectionName) || undefined,
+    facts: { length: toLength(raw.trackTimeMillis) },
     coverUrl: null,
   };
 }
