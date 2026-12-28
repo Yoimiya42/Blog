@@ -284,6 +284,27 @@ export function createItemService({
       : { ...refilled, reason: "invalid" };
   }
 
+  /**
+   * Runs a write that may link a work. Another tab can save the same work
+   * after `confirmWork` looked; the unique index then refuses this write.
+   */
+  async function writeWork<T>(
+    work: ItemWork | null | undefined,
+    itemId: string | null,
+    write: () => Promise<T>,
+  ): Promise<
+    { ok: true; written: T } | Extract<ItemMutationResult, { reason: "listed" }>
+  > {
+    try {
+      return { ok: true, written: await write() };
+    } catch (error) {
+      const other =
+        work && (await items.findIdByWork(work.source, work.externalId));
+      if (!other || other === itemId) throw error;
+      return { ok: false, reason: "listed", itemId: other };
+    }
+  }
+
   return {
     /**
      * Newest change first. A page past the end shows the last one, because a
@@ -353,14 +374,16 @@ export function createItemService({
       const parsed = await prepare(input, workChange, null);
       if (!parsed.ok) return parsed;
 
-      const item = await items.insert(
-        newId(),
-        parsed.details,
-        parsed.experience && { id: newExperienceId(), ...parsed.experience },
-        parsed.work ?? null,
-        now(),
+      const result = await writeWork(parsed.work, null, () =>
+        items.insert(
+          newId(),
+          parsed.details,
+          parsed.experience && { id: newExperienceId(), ...parsed.experience },
+          parsed.work ?? null,
+          now(),
+        ),
       );
-      return { ok: true, item };
+      return result.ok ? { ok: true, item: result.written } : result;
     },
 
     /** Every edit is conditional on the version the owner last read. */
@@ -379,21 +402,24 @@ export function createItemService({
       if (!current) return { ok: false, reason: "not_found" };
 
       const experienceId = current.experience?.id ?? null;
-      const item = await items.update(
-        id,
-        {
-          details: parsed.details,
-          experience: parsed.experience && {
-            id: experienceId ?? newExperienceId(),
-            ...parsed.experience,
+      const result = await writeWork(parsed.work, id, () =>
+        items.update(
+          id,
+          {
+            details: parsed.details,
+            experience: parsed.experience && {
+              id: experienceId ?? newExperienceId(),
+              ...parsed.experience,
+            },
+            removeExperienceId: parsed.experience ? null : experienceId,
+            work: parsed.work,
           },
-          removeExperienceId: parsed.experience ? null : experienceId,
-          work: parsed.work,
-        },
-        now(),
-        ifUpdatedAt,
+          now(),
+          ifUpdatedAt,
+        ),
       );
-      if (item) return { ok: true, item };
+      if (!result.ok) return result;
+      if (result.written) return { ok: true, item: result.written };
 
       return {
         ok: false,

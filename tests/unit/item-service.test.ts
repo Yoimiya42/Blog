@@ -271,6 +271,37 @@ describe("picked works (ADR-0046)", () => {
     });
   });
 
+  it("names the other entry when two tabs save one work at once", async () => {
+    works.a = { ok: true, work: work("a") };
+    const mine = await create();
+    let rival = "";
+    const racing = createItemService({
+      items,
+      isOwner: () => true,
+      // The other tab saves while this one waits for the source.
+      lookUpWork: async () => {
+        const saved = await service.create(OWNER, input(), pick("a"));
+        if (saved.ok) rival = saved.item.id;
+        return works.a;
+      },
+    });
+
+    const created = await racing.create(OWNER, input(), pick("a"));
+    expect(rival).not.toBe("");
+    expect(created).toEqual({ ok: false, reason: "listed", itemId: rival });
+
+    await service.remove(OWNER, rival);
+    const updated = await racing.update(
+      OWNER,
+      mine.id,
+      input({ title: "Changed" }),
+      mine.updatedAt,
+      pick("a"),
+    );
+    expect(updated).toEqual({ ok: false, reason: "listed", itemId: rival });
+    expect((await items.findById(mine.id))?.title).toBe(mine.title);
+  });
+
   it("keeps, replaces, and removes the link of an entry", async () => {
     works.a = { ok: true, work: work("a") };
     works.b = { ok: true, work: work("b") };
