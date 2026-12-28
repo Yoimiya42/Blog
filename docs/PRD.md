@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.76 · 2026-12-28 · Draft
+> v0.77 · 2026-12-28 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -116,9 +116,9 @@ Not planned for a release. Each item returns through a PRD change when its condi
 | `/admin/moments` | Moment management | v1 | Composer, list, edit, delete |
 | `/moments` | Moments | v1 | Reverse-chronological feed |
 | `/life` | Life list overview | v2 | In progress, latest finished, categories, and stats. Chinese interface |
-| `/life/movies` `/life/books` `/life/games` `/life/music` | Category lists | v2 | Cover-led card grid |
-| `/life/lists/[id]` | One collection | v2 | FR-LIFE-13. The v2 address ADR confirms the path |
-| `/life/[type]/[id]` | Item detail | Dropped | Entries open in place (FR-LIFE-03) |
+| `/life/movies` `/life/books` `/life/games` `/life/music` | Category lists | v2 | Cover-led card grid. `/life/movies` also holds series, documentaries, and anime |
+| `/life/lists/[id]` | One collection or playlist | v2 | FR-LIFE-13 |
+| `/life/[category]/[id]` | One entry, opened as a card | v2 | FR-LIFE-19, ADR-0047. Not a detail page (FR-LIFE-03) |
 | `/gallery` | Gallery | v2.5 | Browsed by place (FR-GALLERY-10) |
 | `/gallery/[category]` | Category gallery | v2.5 | landscape / portrait / documentary |
 | `/gallery/[id]` | Single photo | v2.5 | Large view, EXIF, story |
@@ -138,11 +138,11 @@ Not planned for a release. Each item returns through a PRD change when its condi
 - The visual system of the personal site ships in v3 (section 2.5).
 - English is the primary locale and has no path prefix.
 - Future locales use lowercase BCP 47 path prefixes: `/zh-hans`, `/zh-hant`, `/ja`, and `/fr`.
-- The personal site follows the same locale convention, with one exception: the life list is in Chinese at `/life`, without a prefix. An ADR records the exception to ADR-0007 before implementation.
+- The personal site follows the same locale convention, with one exception: the life list is in Chinese at `/life`, without a prefix (ADR-0047).
 - Language selection never redirects implicitly from browser settings.
 - Translations may ship independently. Related translations use an internal association rather than a shared slug requirement.
 
-See ADR-0007 for locale paths and ADR-0044 for the hosts.
+See ADR-0007 for locale paths, ADR-0047 for the life list, and ADR-0044 for the hosts.
 
 ### 3.3 Hidden entrance
 
@@ -224,6 +224,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-16 | Classical works | v2 | A track shows the composer, the work's Chinese name, its familiar name, catalogue numbers, year, and country. A value the owner typed is never overwritten |
 | FR-LIFE-17 | Film stills | v2 | The owner uploads stills for a film and orders them. Moves to v3 if it would delay the release |
 | FR-LIFE-18 | Life list home | v2 | `/life` shows what is in progress, the latest finished entries, and every category that has entries |
+| FR-LIFE-19 | Entry address | v2 | Each entry has one permanent address that opens its card. Opened from a page, the card appears over it, and Back returns to the same scroll position and filters. Opened directly, the category list stands behind the card. See ADR-0047 |
 
 Sources, their fallbacks, and the credit each one needs: ADR-0046. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China. Douban has no public API.
 
@@ -412,4 +413,4 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, both privacy notices | Before v3. Deferred by the owner on 2026-12-27 |
 | OQ-14 | Resolved: the personal privacy notice shows its own contact mailbox, without the owner's name and different from the homepage's. It is set as `contactEmail` in `src/config/site.ts` | FR-SITE-02 | Closed 2026-12-27 |
 | OQ-15 | Whether a public score appears beside the owner's. Proposed: store it and do not show it | FR-LIFE-01, FR-LIFE-08 | End of v2 M2, with ten real entries |
-| OQ-16 | Whether an opened entry has its own address. Proposed: yes, so it can be shared | FR-LIFE-03, routes | Before v2 M2 |
+| OQ-16 | Resolved: each entry has its own address, which opens its card | FR-LIFE-19; ADR-0047 | Closed 2026-12-28; decided by the owner |
