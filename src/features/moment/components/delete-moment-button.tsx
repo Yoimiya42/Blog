@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
+import { isNetworkError } from "@/lib/local-copy";
 
 import { deleteMomentAction } from "../server/moment.actions";
 
@@ -30,9 +31,16 @@ export function DeleteMomentButton({
 
   function remove() {
     startTransition(async () => {
-      const result = await deleteMomentAction(momentId);
-      toast(result.message, result.ok ? "success" : "error");
-      if (returnTo) router.push(returnTo);
+      try {
+        const result = await deleteMomentAction(momentId);
+        toast(result.message, result.ok ? "success" : "error");
+        if (returnTo) router.push(returnTo);
+      } catch (error) {
+        // Rethrown, a lost connection would replace the page, and with it any
+        // unsaved edit, with an error.
+        if (!isNetworkError(error)) throw error;
+        toast("Not deleted. Check the connection and try again.", "error");
+      }
     });
   }
 

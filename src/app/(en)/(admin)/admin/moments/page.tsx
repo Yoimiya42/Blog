@@ -23,7 +23,7 @@ export default async function AdminMomentsPage({
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-semibold tracking-tight">Moments</h1>
-      {page === 1 ? (
+      {feed.page === 1 ? (
         <div className="mt-6">
           <MomentComposer upload={MEDIA_UPLOAD_CONFIG} />
         </div>

@@ -228,6 +228,24 @@ describe("moment service", () => {
     expect(await moments.listPage(0)).toBeNull();
   });
 
+  it("shows the owner the last page when a delete empties the open one", async () => {
+    const moments = service();
+    for (let index = 0; index < 21; index += 1) {
+      await moments.create(OWNER, { body: `Moment ${index}`, mediaIds: [] });
+    }
+    const second = await moments.listForOwner(OWNER, 2);
+    expect(second).toMatchObject({ page: 2, moments: [{ body: "Moment 0" }] });
+
+    await moments.remove(OWNER, second!.moments[0]!.id);
+    expect(await moments.listForOwner(OWNER, 2)).toMatchObject({
+      page: 1,
+      totalPages: 1,
+    });
+    // The public address stays strict.
+    expect(await moments.listPage(2)).toBeNull();
+    expect(await moments.listForOwner(OWNER, Number.NaN)).toBeNull();
+  });
+
   it("hides a deleted moment from the feed", async () => {
     const moments = service();
     const created = await moments.create(OWNER, { body: "A", mediaIds: [] });
