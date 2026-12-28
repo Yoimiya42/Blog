@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.74 · 2026-12-27 · Draft
+> v0.75 · 2026-12-28 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -54,7 +54,10 @@ Shipped. Scope and requirements: [shipped-requirements.md](shipped-requirements.
 
 Owner publishing only. Life list: films and series, books, games, music, and collections, with the owner's scores and recommendation lines · cover and metadata fetch. Places are not a category; the gallery shows them (FR-GALLERY-10).
 
-Decisions made so far are in section 4.4. Fields and tables are settled when v2 is planned.
+- The life list's interface is Chinese. The homepage and the blog stay English (OQ-11).
+- Pages use the current restrained style. Displays designed for one category, and their motion, belong to v3.
+- Categories ship one at a time, films and series first. Requirements: section 4.4. Milestones: `ROADMAP.md`.
+- An ADR defines the fields and tables before any migration.
 
 ### 2.4 v2.5
 
@@ -87,6 +90,10 @@ Not planned for a release. Each item returns through a PRD change when its condi
 | Light Markdown, place, and mood in Moments | FR-MOMENT-03, FR-MOMENT-04 | More than 30 moments |
 | Infinite scroll in Moments | FR-MOMENT-06 | More than three pages of moments |
 | Opening the admin without a connection | None yet | The owner often starts writing offline |
+| Full-text search | FR-BLOG-09 | More than 30 posts |
+| Post series | FR-BLOG-10 | The first series |
+| Locale navigation | FR-HOME-09 | The English homepage copy is final and another language has known readers |
+| Scheduled Steam sync, film awards, and colours taken from covers | None yet | A v3 display uses them |
 
 ---
 
@@ -108,8 +115,9 @@ Not planned for a release. Each item returns through a PRD change when its condi
 | `/admin/media` | Media library | v1 | |
 | `/admin/moments` | Moment management | v1 | Composer, list, edit, delete |
 | `/moments` | Moments | v1 | Reverse-chronological feed |
-| `/life` | Life list overview | v2 | Categories and stats. Interface language: OQ-11 |
+| `/life` | Life list overview | v2 | In progress, latest finished, categories, and stats. Chinese interface |
 | `/life/movies` `/life/books` `/life/games` `/life/music` | Category lists | v2 | Cover-led card grid |
+| `/life/lists/[id]` | One collection | v2 | FR-LIFE-13. The v2 address ADR confirms the path |
 | `/life/[type]/[id]` | Item detail | Dropped | Entries open in place (FR-LIFE-03) |
 | `/gallery` | Gallery | v2.5 | Browsed by place (FR-GALLERY-10) |
 | `/gallery/[category]` | Category gallery | v2.5 | landscape / portrait / documentary |
@@ -130,7 +138,7 @@ Not planned for a release. Each item returns through a PRD change when its condi
 - The visual system of the personal site ships in v3 (section 2.5).
 - English is the primary locale and has no path prefix.
 - Future locales use lowercase BCP 47 path prefixes: `/zh-hans`, `/zh-hant`, `/ja`, and `/fr`.
-- The personal site follows the same locale convention.
+- The personal site follows the same locale convention, with one exception: the life list is in Chinese at `/life`, without a prefix. An ADR records the exception to ADR-0007 before implementation.
 - Language selection never redirects implicitly from browser settings.
 - Translations may ship independently. Related translations use an internal association rather than a shared slug requirement.
 
@@ -160,7 +168,7 @@ Serves a 30-second judgement: dense, clearly ranked, no background animation, no
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
 | FR-HOME-08 | Homepage content editable in admin | Later | Hardcoded in v1 |
-| FR-HOME-09 | Locale navigation | v2 | Explicit navigation between available locale paths; see ADR-0007 |
+| FR-HOME-09 | Locale navigation | Later | Explicit navigation between available locale paths; see ADR-0007 |
 | FR-HOME-11 | Final homepage copy and site icon | v3 | The owner writes Profile, Experience, Selected Projects, and Skills once, in final form, after the business features are complete (#130). Until then the `Placeholder` blocks and the temporary icon stay; no interim copy is published |
 
 **Placeholder rule, v0.21.** The build phase prioritises the site over its copy. Undecided content renders one visibly labelled `Placeholder` block. It never renders invented, sample, or lorem-ipsum copy. A placeholder must be identifiable at a glance and by searching for `Placeholder`. This rule replaces the earlier rule that empty sections stay unpublished.
@@ -174,8 +182,8 @@ Section order, headings, navigation labels, and typography: `shipped-requirement
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
 | FR-BLOG-08 | Math | Later | KaTeX |
-| FR-BLOG-09 | Full-text search | v2 | Client-side; revisit past 100 posts |
-| FR-BLOG-10 | Post series | v2 | Previous and next within a series |
+| FR-BLOG-09 | Full-text search | Later | Client-side; revisit past 100 posts |
+| FR-BLOG-10 | Post series | Later | Previous and next within a series |
 | FR-BLOG-11 | Comments | v2.5 | See 4.6 |
 | FR-BLOG-12 | RSS | Later | Ships with FR-SITE-04. `/rss.xml` lists published posts, newest first, with title, link, summary, and date. A standard feed reader can subscribe |
 | FR-BLOG-23 | Share metadata of the personal site | Later | Ships with FR-SITE-04. A shared link to a post or Moments shows a title, a description, and an image. A post uses its title, summary, and cover; a page without an image uses one site default. A draft exposes nothing. The homepage has its own (FR-HOME-12) |
@@ -194,6 +202,8 @@ Section order, headings, navigation labels, and typography: `shipped-requirement
 
 All categories share one structure and one component set, discriminated by `type`. See ADR-0002.
 
+The Chinese title leads, and the original title follows when it differs. Empty values are left out: no "unknown" and no zero.
+
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
 | FR-LIFE-01 | Cover-led card grid | v2 | Missing covers use a placeholder without breaking layout |
@@ -210,8 +220,12 @@ All categories share one structure and one component set, discriminated by `type
 | FR-LIFE-12 | Music | v2 | Songs, classical works, and playlists. The owner imports an Apple Music playlist where possible, and searches song by song otherwise |
 | FR-LIFE-13 | Collections | v2 | Ranked or unranked sets, such as five favourite Japanese novels. A set is laid out in the open; visitors never page from tenth to first |
 | FR-LIFE-14 | Repeat experiences | v2 | Each viewing, reading, or playthrough keeps its own date and city. Adding one takes a single action and never overwrites an earlier date |
+| FR-LIFE-15 | Games | v2 | The owner's score alone ranks a game; hours are extra data. A long-running game has its own status and its own joined and left dates. Leaving one does not change its score |
+| FR-LIFE-16 | Classical works | v2 | A track shows the composer, the work's Chinese name, its familiar name, catalogue numbers, year, and country. A value the owner typed is never overwritten |
+| FR-LIFE-17 | Film stills | v2 | The owner uploads stills for a film and orders them. Moves to v3 if it would delay the release |
+| FR-LIFE-18 | Life list home | v2 | `/life` shows what is in progress, the latest finished entries, and every category that has entries |
 
-Sources: TMDB (films), Google Books or Open Library (books), IGDB (games, needs a Twitch account). The music source is open. v2 re-checks this list before implementation. Douban has no public API. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China.
+Candidate sources, none of which needs a key: NeoDB (films, series, books), Bangumi (anime, games), and Apple's search (songs). A trial from a Worker tests them, and an ADR fixes the list before implementation. TMDB, Open Library, and IGDB are the fallbacks. Douban has no public API. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China.
 
 ### 4.5 Gallery (FR-GALLERY)
 
@@ -250,9 +264,10 @@ A new screen is accepted on a desktop browser and on a phone, as the shipped one
 
 | ID | Requirement | Version | Acceptance |
 |---|---|---|---|
-| FR-ADMIN-12 | Item entry with cover fetch | v2 | |
+| FR-ADMIN-12 | Item entry with cover fetch | v2 | On a phone or a desktop, the owner searches a title, picks the work, adds status, score, date, and recommendation line, and saves in under a minute. The entry is public at once. A work already in the list opens its entry instead of a second one. An entry can be typed by hand when no source has the work. A stale edit is refused |
 | FR-ADMIN-13 | Batch photo upload with EXIF extraction | v2.5 | |
 | FR-ADMIN-14 | Comment and whisper moderation | v2.5 | |
+| FR-ADMIN-34 | Collection editor | v2 | The owner adds entries from the list, orders them, and writes a note for each. Ordering works with buttons on a phone. Playlists use the same editor |
 | FR-ADMIN-33 | Scheduled publishing | Later | Split from FR-ADMIN-07 |
 
 ### 4.8 Two sites (FR-SITE)
@@ -265,6 +280,7 @@ The owner shares no personal link before the personal site has its own domain (F
 |---|---|---|---|
 | FR-SITE-04 | Personal site on its own domain | Later | Personal pages, the admin, sign-in, the media source, and the mail sender use the new domain. The hidden entrance opens it. Old personal addresses on `fangmingluan.com` return not found, without a redirect. The owner signs in and adds the admin to the home screen once more |
 | FR-SITE-05 | Homepage without `Writing` | Later | The `Writing` section, its navigation label, and the recent posts are gone; this ends FR-HOME-06. The hidden entrance (3.3) is then the only link to the personal site |
+| FR-SITE-06 | Personal site navigation | v2 | The blog, Moments, and the life list link to each other. In v1.5 no public page links to Moments |
 
 ---
 
@@ -340,6 +356,12 @@ Target £15–70 per year. Server-side code highlighting exceeds the 10 ms per-r
 
 Gallery growth will exceed the R2 free tier; overage is ~$0.015/GB/month.
 
+### 6.7 Backup
+
+- The production database is exported to private storage every week.
+- A restore from an export is rehearsed before the owner enters real life-list entries. D1 Time Travel alone reaches back 7 days on Workers Free.
+- An export leaves out sessions, sign-in codes, and rate-limit rows, so it never outlives the periods in 6.5.
+
 ---
 
 ## 7. Technology
@@ -385,7 +407,9 @@ Workflow: `CONTRIBUTING.md`. AI rules: `AGENTS.md`.
 | OQ-08 | Resolved: do not publish a CV in v1; add it after the source document is complete and reviewed | FR-HOME-05 | Closed 2026-09-01 |
 | OQ-09 | Resolved: build against a fixed content structure and add source content incrementally; no v1 bulk import | Content preparation | Closed 2026-09-01; `launch-content.md` |
 | OQ-10 | Allow fully anonymous whispers | FR-SOCIAL-06 | Before v2.5 |
-| OQ-11 | Interface language of the life list. Proposed: Chinese. The address is settled: `/life` on the personal site (ADR-0044) | Routes, locale paths | Before v2 |
+| OQ-11 | Resolved: the life list's interface is Chinese, at `/life` on the personal site. The homepage and the blog stay English | Routes, locale paths; section 3.2 | Closed 2026-12-28 |
 | OQ-12 | Where visitor ratings and comments on an entry appear, now that entries have no page | FR-LIFE-11, FR-SOCIAL-01, FR-SOCIAL-05 | Before v2.5 |
 | OQ-13 | Traffic analytics: a cookie-free service or none. Google Analytics needs an ADR that revises NFR-CN-02 and section 6.5 | Section 7, both privacy notices | Before v3. Deferred by the owner on 2026-12-27 |
 | OQ-14 | Resolved: the personal privacy notice shows its own contact mailbox, without the owner's name and different from the homepage's. It is set as `contactEmail` in `src/config/site.ts` | FR-SITE-02 | Closed 2026-12-27 |
+| OQ-15 | Whether a public score appears beside the owner's. Proposed: store it and do not show it | FR-LIFE-01, FR-LIFE-08 | End of v2 M2, with ten real entries |
+| OQ-16 | Whether an opened entry has its own address. Proposed: yes, so it can be shared | FR-LIFE-03, routes | Before v2 M2 |
