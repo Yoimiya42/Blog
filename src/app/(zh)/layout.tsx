@@ -10,6 +10,7 @@ import "../globals.css";
 import "@/styles/formal.css";
 import "@/styles/blog.css";
 import "@/styles/life.css";
+import "@/styles/tickets.css";
 
 export const metadata: Metadata = {
   title: siteConfig.name,

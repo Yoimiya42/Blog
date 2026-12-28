@@ -76,6 +76,7 @@ const personalPages = {
       list: {
         items: [film],
         query: {
+          type: null,
           status: "DOING",
           year: null,
           tag: null,
@@ -87,6 +88,7 @@ const personalPages = {
         categories: ["movies", "books"],
         collections: [{ id: "abc123def456", title: "十佳" }],
         filterValues: {
+          types: ["FILM"],
           statuses: ["DOING", "DONE"],
           years: [1994],
           lacksYear: false,

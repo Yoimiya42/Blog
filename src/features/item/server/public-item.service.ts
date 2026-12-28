@@ -242,6 +242,7 @@ export function createPublicItemService({
       if (!Number.isInteger(page) || page < 1) return null;
 
       const types = typesInCategory(category);
+      if (filter.type && !types.includes(filter.type)) return null;
       const total = await items.countByTypes(types, filter);
       const totalPages = Math.max(1, Math.ceil(total / PUBLIC_ITEMS_PER_PAGE));
       if (page > totalPages) return null;
@@ -271,7 +272,7 @@ export function createPublicItemService({
 
     /** What visitors see first: now, lately, and the way to the rest. */
     async getHome(): Promise<PublicHome> {
-      const anything = { year: null, tag: null };
+      const anything = { type: null, year: null, tag: null };
       const [current, finished, types, byYear, byScore] = await Promise.all([
         items.listByTypes(
           CONTENT_TYPES,

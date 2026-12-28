@@ -4,15 +4,22 @@
  * database check, so a new type is one entry here.
  */
 export const contentTypes = {
-  FILM: { adminLabel: "Film", category: "movies" },
-  SERIES: { adminLabel: "Series", category: "movies" },
-  DOCUMENTARY: { adminLabel: "Documentary", category: "movies" },
-  ANIME: { adminLabel: "Anime", category: "movies" },
-  BOOK: { adminLabel: "Book", category: "books" },
-  GAME: { adminLabel: "Game", category: "games" },
-  SONG: { adminLabel: "Song", category: "music" },
-  CLASSICAL: { adminLabel: "Classical", category: "music" },
-} as const satisfies Record<string, { adminLabel: string; category: string }>;
+  FILM: { adminLabel: "Film", label: "电影", category: "movies" },
+  SERIES: { adminLabel: "Series", label: "剧集", category: "movies" },
+  DOCUMENTARY: {
+    adminLabel: "Documentary",
+    label: "纪录片",
+    category: "movies",
+  },
+  ANIME: { adminLabel: "Anime", label: "番剧", category: "movies" },
+  BOOK: { adminLabel: "Book", label: "书", category: "books" },
+  GAME: { adminLabel: "Game", label: "游戏", category: "games" },
+  SONG: { adminLabel: "Song", label: "单曲", category: "music" },
+  CLASSICAL: { adminLabel: "Classical", label: "古典", category: "music" },
+} as const satisfies Record<
+  string,
+  { adminLabel: string; label: string; category: string }
+>;
 
 export type ContentType = keyof typeof contentTypes;
 
@@ -34,8 +41,10 @@ interface CategoryText {
   admin: { time: string; again: string };
   /** Works before this year are mistakes. */
   firstYear: number;
-  /** Covers lead a grid. Songs read better as rows of text. */
-  layout: "grid" | "rows";
+  /** Heading of its page; the label names it everywhere else. */
+  heading: string;
+  /** Its display (PRD 2.3). */
+  layout: "tickets" | "grid" | "rows";
 }
 
 /** Public categories, in the order visitors see them, in Chinese (ADR-0047). */
@@ -49,7 +58,8 @@ export const lifeCategories = {
     collection: "片单",
     admin: { time: "viewing", again: "Seen again today" },
     firstYear: 1870,
-    layout: "grid",
+    heading: "票根",
+    layout: "tickets",
   },
   books: {
     label: "书籍",
@@ -60,6 +70,7 @@ export const lifeCategories = {
     collection: "书单",
     admin: { time: "reading", again: "Read again today" },
     firstYear: 1000,
+    heading: "书籍",
     layout: "grid",
   },
   games: {
@@ -71,6 +82,7 @@ export const lifeCategories = {
     collection: "游戏单",
     admin: { time: "playthrough", again: "Played again today" },
     firstYear: 1950,
+    heading: "游戏",
     layout: "grid",
   },
   music: {
@@ -83,6 +95,7 @@ export const lifeCategories = {
     collection: "歌单",
     admin: { time: "listening", again: "Heard again today" },
     firstYear: 1000,
+    heading: "音乐",
     layout: "rows",
   },
 } as const satisfies Record<
