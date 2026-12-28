@@ -19,6 +19,8 @@ export const BACKUP_TABLES = [
   "item",
   "item_experience",
   "item_facet",
+  "collection",
+  "collection_item",
 ] as const;
 
 /** Short-lived records. A backup must not outlive their periods (PRD 6.5). */

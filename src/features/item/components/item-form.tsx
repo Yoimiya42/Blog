@@ -18,7 +18,6 @@ import {
 import Link from "next/link";
 import {
   useActionState,
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -38,15 +37,11 @@ import {
   lifeCategories,
   type ContentType,
 } from "@/config/content-types";
-import {
-  createLocalCopyKeeper,
-  isActionRedirect,
-  isNetworkError,
-  type LocalCopy,
-} from "@/lib/local-copy";
+import { isActionRedirect, isNetworkError } from "@/lib/local-copy";
 import { WORK_SOURCES, type WorkKind, type WorkSource } from "@/lib/metadata";
 import { uploadCover, type CoverUploadConfig } from "@/lib/upload-image";
 import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
+import { useLocalCopy } from "@/lib/use-local-copy";
 
 import { applyFill, untouchedFields, type ItemFill } from "../fill";
 import {
@@ -81,7 +76,7 @@ import {
   draftText,
   isDraftStored,
   itemCopyKey,
-  readItemCopy,
+  isItemDraft,
   toDraft,
   type ItemDraft,
 } from "./item-local-copy";
@@ -168,12 +163,99 @@ export function ItemForm({
   );
   const [rows, setRows] = useState(storedRows);
   const [cover, setCover] = useState<CoverChoice>({ kind: "keep" });
-  const [copy] = useState(() =>
-    createLocalCopyKeeper<ItemDraft>(itemCopyKey(item?.id)),
-  );
   const uploaded = useRef<{ file: File; mediaId: string } | null>(null);
   // Errors name a viewing by its place in the save, and rows can move after it.
   const submittedKeys = useRef<string[]>([]);
+  const [values, setValues] = useState(stored);
+  const [work, setWork] = useState(item?.work ?? null);
+  const [workChange, setWorkChange] = useState<"keep" | "pick" | "remove">(
+    "keep",
+  );
+  const [filled, setFilled] = useState(() => initialFill(!item));
+  const [kind, setKind] = useState(() => kindOf(stored.type));
+  const interactive = useIsInteractive();
+  const form = useRef<HTMLFormElement>(null);
+  const category = categoryOf(values.type as ContentType);
+
+  const set = (field: ItemField) => (value: string) =>
+    setValues((current) => ({ ...current, [field]: value }));
+
+  function changeStatus(status: string) {
+    set("status")(status);
+    setRows((current) => rowsForStatus(current, status, newKey));
+  }
+
+  /** The type follows the search until the owner or a work decides it. */
+  function changeKind(next: WorkKind) {
+    setKind(next);
+    if (work || values.type !== filled.type) return;
+    const type = next === "SCREEN" ? "FILM" : next;
+    set("type")(type);
+    setFilled((current) => ({ ...current, type }));
+  }
+
+  function pick(result: Extract<PickResult, { ok: true }>) {
+    const next = applyFill(
+      latest.current.values,
+      result.fill,
+      latest.current.filled,
+    );
+    setValues(next.values);
+    setFilled(next.filled);
+    setWork(result.work);
+    setWorkChange("pick");
+  }
+
+  const version = item?.version ?? "";
+
+  function restore(draft: ItemDraft) {
+    const restoredValues = { ...stored, ...draft.values };
+    setValues(restoredValues);
+    setKind(kindOf(restoredValues.type));
+    setRows(draft.rows.map((row) => ({ ...row, key: newKey() })));
+    // An untouched link is the server's to tell.
+    if (draft.workChange !== "keep") setWork(draft.work);
+    setWorkChange(draft.workChange);
+    setFilled(draft.filled);
+    if (draft.cover === "fetch" || draft.cover === "remove") {
+      setCover({ kind: draft.cover });
+    }
+  }
+
+  function discard() {
+    setValues(stored);
+    setKind(kindOf(stored.type));
+    setRows(storedRows);
+    setWork(item?.work ?? null);
+    setWorkChange("keep");
+    setFilled(initialFill(!item));
+    setCover({ kind: "keep" });
+    copy.forgetRestored();
+  }
+
+  // The answer to a pick arrives later; the owner may have typed meanwhile.
+  const latest = useRef({ values, filled });
+  useEffect(() => {
+    latest.current = { values, filled };
+  }, [values, filled]);
+
+  const draft = toDraft({ values, rows, work, workChange, filled, cover });
+  const isStored = (tested: ItemDraft, isNewer: boolean) =>
+    isDraftStored(
+      tested,
+      { values: stored, work: item?.work ?? null },
+      storedRows,
+      isNewer,
+    );
+  const copy = useLocalCopy({
+    copyKey: itemCopyKey(item?.id),
+    version,
+    draft,
+    isDraft: isItemDraft,
+    isStored,
+    onRestore: restore,
+  });
+
   const [state, formAction, pending] = useActionState(
     async (previous: ItemFormState, formData: FormData) => {
       submittedKeys.current = rows.map((row) => row.key);
@@ -211,141 +293,7 @@ export function ItemForm({
     },
     INITIAL_STATE,
   );
-  const [values, setValues] = useState(stored);
-  const [work, setWork] = useState(item?.work ?? null);
-  const [workChange, setWorkChange] = useState<"keep" | "pick" | "remove">(
-    "keep",
-  );
-  const [filled, setFilled] = useState(() => initialFill(!item));
-  const [kind, setKind] = useState(() => kindOf(stored.type));
-  const interactive = useIsInteractive();
-  const form = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors;
-  const category = categoryOf(values.type as ContentType);
-
-  const set = (field: ItemField) => (value: string) =>
-    setValues((current) => ({ ...current, [field]: value }));
-
-  function changeStatus(status: string) {
-    set("status")(status);
-    setRows((current) => rowsForStatus(current, status, newKey));
-  }
-
-  /** The type follows the search until the owner or a work decides it. */
-  function changeKind(next: WorkKind) {
-    setKind(next);
-    if (work || values.type !== filled.type) return;
-    const type = next === "SCREEN" ? "FILM" : next;
-    set("type")(type);
-    setFilled((current) => ({ ...current, type }));
-  }
-
-  function pick(result: Extract<PickResult, { ok: true }>) {
-    const next = applyFill(
-      latest.current.values,
-      result.fill,
-      latest.current.filled,
-    );
-    setValues(next.values);
-    setFilled(next.filled);
-    setWork(result.work);
-    setWorkChange("pick");
-  }
-
-  const version = item?.version ?? "";
-  const [choice, setChoice] = useState<LocalCopy<ItemDraft> | null>(null);
-  const [restored, setRestored] = useState<ItemDraft | null>(null);
-
-  function restore(draft: ItemDraft) {
-    const restoredValues = { ...stored, ...draft.values };
-    setValues(restoredValues);
-    setKind(kindOf(restoredValues.type));
-    setRows(draft.rows.map((row) => ({ ...row, key: newKey() })));
-    // An untouched link is the server's to tell.
-    if (draft.workChange !== "keep") setWork(draft.work);
-    setWorkChange(draft.workChange);
-    setFilled(draft.filled);
-    if (draft.cover === "fetch" || draft.cover === "remove") {
-      setCover({ kind: draft.cover });
-    }
-    setChoice(null);
-    setRestored(draft);
-  }
-
-  function discard() {
-    setValues(stored);
-    setKind(kindOf(stored.type));
-    setRows(storedRows);
-    setWork(item?.work ?? null);
-    setWorkChange("keep");
-    setFilled(initialFill(!item));
-    setCover({ kind: "keep" });
-    setRestored(null);
-  }
-
-  // Also for the answer to a pick, which arrives later: the owner may have
-  // typed meanwhile.
-  const latest = useRef({ values, rows, work, workChange, filled, cover });
-
-  /** Whether saving the draft would change nothing. */
-  const isUnchanged = useCallback(
-    (draft: ItemDraft, isNewer = false) =>
-      isDraftStored(
-        draft,
-        { values: stored, work: item?.work ?? null },
-        storedRows,
-        isNewer,
-      ),
-    [item, stored, storedRows],
-  );
-
-  useEffect(() => copy.start(), [copy]);
-
-  // Only a change is kept or cleared: the first render must not remove a copy
-  // that is still to be restored.
-  useEffect(() => {
-    const now = { values, rows, work, workChange, filled, cover };
-    const before = latest.current;
-    if (
-      (Object.keys(now) as (keyof typeof now)[]).every(
-        (name) => now[name] === before[name],
-      )
-    ) {
-      return;
-    }
-    latest.current = now;
-    const draft = toDraft(now);
-    if (isUnchanged(draft)) copy.clear();
-    else copy.keep(version, draft);
-  }, [
-    copy,
-    cover,
-    filled,
-    isUnchanged,
-    rows,
-    values,
-    version,
-    work,
-    workChange,
-  ]);
-
-  useEffect(() => {
-    const found = readItemCopy(item?.id);
-    if (!found) return;
-
-    const isNewer = found.version !== version;
-    if (isUnchanged(found.data, isNewer)) {
-      // The save arrived, only its answer was lost.
-      copy.clear();
-    } else if (isNewer) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setChoice(found);
-    } else {
-      restore(found.data);
-    }
-    // Once per opening.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   function removeWork() {
     setWork(null);
@@ -369,23 +317,25 @@ export function ItemForm({
     <>
       <LocalCopyDialog
         device={
-          choice && { at: choice.at, text: draftText(choice.data.values) }
+          copy.choice && {
+            at: copy.choice.at,
+            text: draftText(copy.choice.data.values),
+          }
         }
-        onUseDevice={() => choice && restore(choice.data)}
-        onUseServer={() => {
-          copy.clear();
-          setChoice(null);
-        }}
+        onUseDevice={copy.useDevice}
+        onUseServer={copy.useServer}
         server={{ at: Number(version), text: draftText(stored) }}
       />
-      {restored ? (
+      {copy.restored ? (
         <div
           className="mt-4 flex items-center justify-between gap-3 rounded-card border border-border bg-card py-2 pr-2 pl-4 text-sm"
           role="status"
         >
           <p>
             Unsaved entry restored.
-            {restored.cover === "upload" ? " Choose the cover file again." : ""}
+            {copy.restored.cover === "upload"
+              ? " Choose the cover file again."
+              : ""}
           </p>
           <Button onClick={discard} size="sm" type="button" variant="outline">
             <Trash2 aria-hidden />
@@ -394,7 +344,7 @@ export function ItemForm({
         </div>
       ) : null}
       <WorkFinder
-        isDirty={() => !isUnchanged(toDraft(latest.current))}
+        isDirty={() => !isStored(draft, false)}
         isNew={!item}
         itemId={item?.id ?? null}
         kind={kind}

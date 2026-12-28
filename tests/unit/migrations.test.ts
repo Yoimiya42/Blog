@@ -74,6 +74,8 @@ describe("migration replay", () => {
     expect(results.map((row) => row.name)).toEqual([
       "account",
       "category",
+      "collection",
+      "collection_item",
       "editor_background",
       "item",
       "item_experience",

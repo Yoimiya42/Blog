@@ -22,6 +22,15 @@ export {
   type PublicItemPage,
 } from "./server/public-item.service";
 
+export {
+  getCollectionService,
+  type CollectionService,
+} from "./server/collection.service";
+
+export { CollectionAdminList } from "./components/collection-admin-list";
+export { CollectionForm } from "./components/collection-form";
+export { DeleteCollectionButton } from "./components/delete-collection-button";
+export { LifeAdminHead } from "./components/life-admin-head";
 export { DeleteItemButton } from "./components/delete-item-button";
 export { ItemAdminList } from "./components/item-admin-list";
 export { ItemForm } from "./components/item-form";
