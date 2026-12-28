@@ -11,6 +11,7 @@ import {
   Gamepad2,
   LoaderCircle,
   LogOut,
+  Music,
   Play,
   Save,
   Sparkles,
@@ -99,12 +100,13 @@ const TYPE_ICONS: Record<ContentType, LucideIcon> = {
   ANIME: Sparkles,
   BOOK: BookOpen,
   GAME: Gamepad2,
+  SONG: Music,
 };
 
 /** Where an entry of a type is searched. */
 function kindOf(type: string): WorkKind {
-  return type === "ANIME" || type === "BOOK" || type === "GAME"
-    ? type
+  return ["ANIME", "BOOK", "GAME", "SONG"].includes(type)
+    ? (type as WorkKind)
     : "SCREEN";
 }
 
@@ -192,7 +194,7 @@ export function ItemForm({
       isLongRunningGame(stored),
     ),
   );
-  const [rows, setRows] = useState(storedRows);
+  const [allRows, setRows] = useState(storedRows);
   const [cover, setCover] = useState<CoverChoice>({ kind: "keep" });
   const uploaded = useRef<{ file: File; mediaId: string } | null>(null);
   // Errors name a viewing by its place in the save, and rows can move after it.
@@ -207,6 +209,10 @@ export function ItemForm({
   const interactive = useIsInteractive();
   const form = useRef<HTMLFormElement>(null);
   const category = categoryOf(values.type as ContentType);
+
+  // A song asks for no date: only what the owner added counts.
+  const rows =
+    category === "music" ? allRows.filter((row) => !row.isOffered) : allRows;
 
   const set = (field: ItemField) => (value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
@@ -290,7 +296,14 @@ export function ItemForm({
     latest.current = { values, filled };
   }, [values, filled]);
 
-  const draft = toDraft({ values, rows, work, workChange, filled, cover });
+  const draft = toDraft({
+    values,
+    rows: allRows,
+    work,
+    workChange,
+    filled,
+    cover,
+  });
   const isStored = (tested: ItemDraft, isNewer: boolean) =>
     isDraftStored(
       tested,
@@ -508,7 +521,11 @@ export function ItemForm({
             current={item?.coverUrl ?? null}
             isNewWork={workChange === "pick"}
             onChange={setCover}
-            sourceName={work ? WORK_SOURCES[work.source].name : null}
+            sourceName={
+              work && WORK_SOURCES[work.source].hasCovers
+                ? WORK_SOURCES[work.source].name
+                : null
+            }
           />
         </Card>
 

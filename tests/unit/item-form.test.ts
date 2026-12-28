@@ -462,6 +462,20 @@ describe("item form (FR-ADMIN-12)", () => {
     ]);
   });
 
+  it("asks for no date of a song, and keeps one that was added", async () => {
+    vi.mocked(createItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render();
+    await press("Song");
+    expect(field("finishedOn")).toBeNull();
+    await submit();
+    expect(sent(createItemAction)).toEqual([]);
+
+    await press("Add a listening today");
+    await type("city", "香港");
+    await submit();
+    expect(sent(createItemAction)).toMatchObject([{ city: "香港" }]);
+  });
+
   describe("a long-running game (FR-LIFE-15)", () => {
     const toggle = () =>
       act(async () =>

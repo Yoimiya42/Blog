@@ -8,5 +8,6 @@ export {
   type WorkSource,
 } from "./types";
 export { downloadCover } from "./cover";
-export { lookUpWork } from "./lookup";
+export { SONGS_PER_LOOKUP } from "./apple";
+export { lookUpSongs, lookUpWork } from "./lookup";
 export { searchWorks, type WorkKind } from "./search";

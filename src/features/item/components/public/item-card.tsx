@@ -38,7 +38,12 @@ export function ItemCard({
       path={itemPath(category, item.id)}
       title={item.title}
     >
-      <ItemCover eager item={item} sizes="(min-width: 40rem) 13rem, 6rem" />
+      <ItemCover
+        category={category}
+        eager
+        item={item}
+        sizes="(min-width: 40rem) 13rem, 6rem"
+      />
       <div className="life-card__head">
         <h2 className="life-card__title">{item.title}</h2>
         <OriginalTitle className="life-card__original" item={item} />
@@ -55,7 +60,9 @@ export function ItemCard({
         {item.source ? (
           <p className="life-card__source">
             <a href={item.source.url} rel="noopener noreferrer" target="_blank">
-              资料来自 {item.source.name}
+              {category === "music"
+                ? `在 ${item.source.name} 上听`
+                : `资料来自 ${item.source.name}`}
               <ExternalLink aria-hidden="true" />
             </a>
           </p>

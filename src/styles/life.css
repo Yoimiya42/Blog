@@ -25,6 +25,10 @@ html:has(.life-card:modal) {
   background: var(--muted);
 }
 
+.formal .life-cover--square {
+  aspect-ratio: 1;
+}
+
 .formal .life-cover img {
   display: block;
   width: 100%;
@@ -298,6 +302,38 @@ html:has(.life-card:modal) {
   color: var(--muted-foreground);
 }
 
+/* ---- rows of text (FR-LIFE-12) ---- */
+
+.formal .life-rows {
+  border-bottom: 1px solid var(--border);
+}
+
+.formal .life-row {
+  position: relative;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--border);
+}
+
+.formal .life-row__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.formal .life-row .life-tile__title {
+  margin-top: 0;
+  font-size: var(--text-base);
+}
+
+.formal .life-row__line {
+  margin-top: 0.25rem;
+  font-family: var(--font-serif);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .formal .life-score {
   display: inline-flex;
   align-items: center;
@@ -447,6 +483,11 @@ html:has(.life-card:modal) {
   padding: 1.5rem 2.5rem 1.5rem 0.25rem;
 }
 
+/* Without a cover the text takes the whole card. */
+.formal .life-card__in:not(:has(.life-cover)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (min-width: 40rem) {
   .formal .life-card__in {
     grid-template-columns: 13rem minmax(0, 1fr);
@@ -471,5 +512,17 @@ html:has(.life-card:modal) {
 
   .formal .life-card__title {
     font-size: var(--text-2xl);
+  }
+}
+
+@media (min-width: 40rem) {
+  .formal .life-card__in:not(:has(.life-cover)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .formal .life-card__in:not(:has(.life-cover)) > :not(.life-card__close) {
+    grid-row: auto;
+    grid-column: 1;
   }
 }

@@ -5,6 +5,7 @@ import {
   Clapperboard,
   Gamepad2,
   LoaderCircle,
+  Music,
   Save,
   Trash2,
   type LucideIcon,
@@ -53,6 +54,7 @@ const CATEGORY_ICONS: Record<LifeCategory, LucideIcon> = {
   movies: Clapperboard,
   books: BookOpen,
   games: Gamepad2,
+  music: Music,
 };
 
 const BLANK: CollectionInput = {
@@ -224,7 +226,7 @@ export function CollectionForm({
             <ToggleGroup
               aria-describedby="category-hint"
               aria-labelledby="category"
-              className="grid-cols-3"
+              className="grid-cols-2 sm:grid-cols-4"
               // Every work belongs to the category.
               disabled={values.entries.length > 0}
               onValueChange={(category) => category && change({ category })}

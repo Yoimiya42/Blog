@@ -5,7 +5,12 @@ import {
   type ContentType,
 } from "@/config/content-types";
 import { parseTagNames } from "@/features/tag";
-import type { Work, WorkLookup, WorkSource } from "@/lib/metadata";
+import {
+  WORK_SOURCES,
+  type Work,
+  type WorkLookup,
+  type WorkSource,
+} from "@/lib/metadata";
 
 import {
   toFill,
@@ -450,7 +455,9 @@ export function createItemService({
       }
       case "keep":
         // Like every other field, a cover is filled only when it is missing.
-        if (!picked) return undefined;
+        if (!picked || !WORK_SOURCES[picked.source].hasCovers) {
+          return undefined;
+        }
         if (item.coverId && (await covers.isLive(item.coverId))) {
           return undefined;
         }

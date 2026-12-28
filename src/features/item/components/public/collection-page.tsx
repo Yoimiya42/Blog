@@ -59,6 +59,7 @@ export function CollectionPage({
                 </span>
               ) : null}
               <ItemCover
+                category={category}
                 eager={index < EAGER_COVERS}
                 item={item}
                 sizes="5rem"
