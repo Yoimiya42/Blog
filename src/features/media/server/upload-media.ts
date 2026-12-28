@@ -1,5 +1,5 @@
 import { mediaUrl } from "../delivery";
-import { MediaAccessDeniedError } from "../schema";
+import { MediaAccessDeniedError, MEDIA_KINDS } from "../schema";
 import { MediaRejectedError } from "../upload/errors";
 import { MAX_UPLOAD_BYTES } from "../upload/process";
 
@@ -8,6 +8,9 @@ export const MEDIA_UPLOAD_PATH = "/api/media";
 
 /** Request header with the URI-encoded alt text; headers must be ASCII. */
 export const MEDIA_ALT_HEADER = "X-Media-Alt";
+
+/** Request header that files an upload as a life list cover. */
+export const MEDIA_KIND_HEADER = "X-Media-Kind";
 
 export interface MediaUploadResponse {
   id: string;
@@ -100,12 +103,16 @@ export async function uploadMedia(request: Request): Promise<Response> {
   const alt = readAlt(request);
   if (alt === null) return failure(400, "Unreadable alt text");
 
+  const requestedKind = request.headers.get(MEDIA_KIND_HEADER) ?? "UPLOAD";
+  const kind = MEDIA_KINDS.find((known) => known === requestedKind);
+  if (!kind) return failure(400, "Unknown kind of image");
+
   const bytes = await readBody(request.body, length);
   if (!bytes) return failure(400, "The upload was incomplete.");
 
   try {
     const service = await getMediaService();
-    const media = await service.upload(session, bytes, alt);
+    const media = await service.upload(session, bytes, alt, kind);
 
     return json(201, {
       id: media.id,

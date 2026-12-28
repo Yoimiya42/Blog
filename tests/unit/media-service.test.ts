@@ -420,6 +420,36 @@ describe("media library", () => {
   });
 });
 
+describe("covers in the library (FR-ADMIN-35)", () => {
+  it("lists uploads unless covers are asked for", async () => {
+    const { media } = service();
+    const upload = await media.upload(OWNER, buildJpeg(), "Harbour");
+    const cover = await media.upload(OWNER, buildJpeg(), "花样年华", "COVER");
+    const ids = async (...kind: ["COVER"] | []) =>
+      (await media.list(OWNER, ...kind)).map((item) => item.id);
+
+    expect(await ids()).toEqual([upload.id]);
+    expect(await ids("COVER")).toEqual([cover.id]);
+
+    expect(await media.isLiveCover(upload.id)).toBe(false);
+    expect(await media.isLiveCover(cover.id)).toBe(true);
+    await media.remove(OWNER, cover.id);
+    expect(await media.isLiveCover(cover.id)).toBe(false);
+  });
+
+  it("keeps an image from before the column as an upload", async () => {
+    await db
+      .prepare(
+        `INSERT INTO media (id, storage_key, mime_type, width, height, size_bytes)
+         VALUES ('old', 'media/old.jpg', 'image/jpeg', 1, 1, 1)`,
+      )
+      .run();
+    expect((await service().media.list(OWNER)).map(({ id }) => id)).toEqual([
+      "old",
+    ]);
+  });
+});
+
 describe("media constraints", () => {
   const insert = (values: Record<string, unknown>) => {
     const row = {

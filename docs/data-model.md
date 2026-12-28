@@ -13,7 +13,7 @@ Better Auth tables are not listed. Every other field in the logical model is def
 | `Tag` | `id`, `slug`, `name` |
 | `Category` | `id`, `name`, `createdAt` |
 | `PostTag` | `postId`, `tagId` |
-| `Media` | `id`, `storageKey`, `mimeType`, `width`, `height`, `sizeBytes`, `alt`, `gpsLatitude`, `gpsLongitude`, `createdAt`, `updatedAt`, `deletedAt` |
+| `Media` | `id`, `kind`, `storageKey`, `mimeType`, `width`, `height`, `sizeBytes`, `alt`, `gpsLatitude`, `gpsLongitude`, `createdAt`, `updatedAt`, `deletedAt` |
 | `EditorBackground` | `userId`, `mediaId`, `opacity`, `updatedAt` |
 | `PostEditorBackground` | `postId`, `mediaId`, `opacity`, `updatedAt` |
 | `Moment` | `id`, `body`, `createdAt`, `updatedAt`, `deletedAt` |
@@ -36,6 +36,7 @@ Better Auth tables are not listed. Every other field in the logical model is def
 - Deferred `Post` fields: `visibility`, `readingMin`, `seriesId`. Reading time is derived at render. The view count lives in `PostView`, not on `Post` (ADR-0037).
 - `PostView` holds one row per viewed post, created by the first view. Writes never change `Post.updatedAt`.
 - `Reaction` holds one row per like: `targetType` is `POST` and `kind` is `LIKE` in v1; `visitorId` is the anonymous `visitor_id` cookie value. Like counts are derived. It has no foreign key, so moments can reuse it (FR-MOMENT-08).
+- `Media.kind` is `UPLOAD`, or `COVER` for an image that belongs to one life list entry. Lists and pickers read uploads unless covers are asked for (FR-ADMIN-35).
 - `Media.width` and `height` are the displayed dimensions after EXIF orientation. `alt` is empty for a decorative image. Coordinates are owner-only. Deletion is soft through `deletedAt`; a deleted image no longer resolves and blocks publishing a post that references it.
 - Deferred `Media` fields: `blurhash`, `exif`. `url` is derived from `storageKey`, not stored.
 - `EditorBackground` holds one row per owner (FR-ADMIN-26). `mediaId` is null for no background; `opacity` is `0`, `25`, `50`, `75`, or `100`. A deleted `Media` row stays referenced and no longer resolves.
@@ -58,17 +59,17 @@ Decided by ADR-0048.
 - `facet` starts with `TAG`, `COUNTRY`, and `GENRE`.
 - `meta` holds display-only fields per type, among them the public score (OQ-15).
 - `source` is `NEODB` or `BANGUMI`, `externalId` is the id of the work there, and `externalUrl` is its public page. The Worker writes all three from the source's own answer (ADR-0046); all are null for an entry typed by hand. At most one non-deleted entry holds a work.
-- `pace`, `coverId`, and `meta` have no writer yet. The admin form edits the first `ItemExperience` of an entry and creates it once a date or a city is known.
+- `coverId` names a `Media` row of kind `COVER` that no other entry uses. Changing the cover or deleting the entry deletes the old one. It may still name a deleted cover; the entry then shows its placeholder.
+- `pace` and `meta` have no writer yet. The admin form edits the first `ItemExperience` of an entry and creates it once a date or a city is known.
 
 ## Life list tables (planned)
 
-Decided by ADR-0048; not migrated yet. M2 adds `Media.kind`. M3 creates `Collection` and `CollectionItem`.
+Decided by ADR-0048; not migrated yet. M3 creates `Collection` and `CollectionItem`.
 
 | Table | Fields |
 |---|---|
 | `Collection` | `id`, `category`, `title`, `description`, `ranked`, `createdAt`, `updatedAt`, `deletedAt` |
 | `CollectionItem` | `collectionId`, `itemId`, `position`, `note` |
-| `Media` | Gains `kind`: `UPLOAD` or `COVER` |
 
 ## Planned entities (draft)
 

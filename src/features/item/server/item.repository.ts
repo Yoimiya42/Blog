@@ -387,6 +387,40 @@ export function createItemRepository(db: D1Database) {
       return row?.total ?? 0;
     },
 
+    /**
+     * Swaps the cover if the entry still has `previous`. Leaves `updated_at`
+     * alone: the form holds no cover, so no open edit goes stale.
+     */
+    async setCover(
+      id: string,
+      coverId: string | null,
+      previous: string | null,
+    ): Promise<boolean> {
+      const result = await db
+        .prepare(
+          `UPDATE item SET cover_id = ?
+           WHERE id = ? AND deleted_at IS NULL AND cover_id IS ?`,
+        )
+        .bind(coverId, id, previous)
+        .run();
+
+      return result.meta.changes > 0;
+    },
+
+    /** Live entries that show this cover. */
+    async listByCover(
+      coverId: string,
+    ): Promise<{ id: string; title: string }[]> {
+      const { results } = await db
+        .prepare(
+          "SELECT id, title FROM item WHERE cover_id = ? AND deleted_at IS NULL",
+        )
+        .bind(coverId)
+        .all<{ id: string; title: string }>();
+
+      return results;
+    },
+
     /** Every tag of a live entry, for the picker. */
     async listTags(): Promise<string[]> {
       const { results } = await db

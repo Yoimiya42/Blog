@@ -1,9 +1,19 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   applyFill,
   toFill,
   untouchedFields,
+  type CoverChange,
   type FillField,
   type WorkChange,
 } from "@/features/item/fill";
@@ -21,6 +31,7 @@ import {
 import {
   createItemService,
   newItemId,
+  type ItemCoverStore,
   type ItemService,
 } from "@/features/item/server/item.service";
 import type { Work, WorkLookup } from "@/lib/metadata";
@@ -42,6 +53,31 @@ let clock: number;
 /** Answers of the source by asked id. An unknown id is `unavailable`. */
 let works: Record<string, WorkLookup>;
 let lookups: string[];
+/** Ids of live covers. A fetch of an address with "bad" in it fails. */
+let live: Set<string>;
+
+async function addCover(id: string): Promise<string> {
+  await database.db
+    .prepare(
+      `INSERT INTO media (id, kind, storage_key, mime_type, width, height, size_bytes)
+       VALUES (?1, 'COVER', ?1, 'image/jpeg', 200, 300, 1)`,
+    )
+    .bind(id)
+    .run();
+  live.add(id);
+  return id;
+}
+
+const covers: ItemCoverStore = {
+  fetch: async (_actor, url) => {
+    if (url.includes("bad")) throw new Error("no such cover");
+    return addCover(`${url}#${live.size}-${clock}`);
+  },
+  isLive: async (id) => live.has(id),
+  remove: async (_actor, id) => {
+    live.delete(id);
+  },
+};
 
 const work = (id: string, patch: Partial<Work> = {}): Work => ({
   source: "NEODB",
@@ -53,6 +89,7 @@ const work = (id: string, patch: Partial<Work> = {}): Work => ({
   originalLanguage: "yue",
   creator: "王家卫",
   year: 2000,
+  coverUrl: null,
   ...patch,
 });
 const pick = (id: string, filled: FillField[] = []): WorkChange => ({
@@ -105,6 +142,7 @@ beforeEach(async () => {
   clock = START.getTime();
   works = {};
   lookups = [];
+  live = new Set();
   service = createItemService({
     items,
     isOwner: (actor) => actor?.user.role === "OWNER",
@@ -112,6 +150,7 @@ beforeEach(async () => {
       lookups.push(id);
       return works[id] ?? { ok: false, reason: "unavailable" };
     },
+    covers,
     // Each call is one second later than the one before.
     now: () => new Date((clock += 1000)),
   });
@@ -284,6 +323,7 @@ describe("picked works (ADR-0046)", () => {
         if (saved.ok) rival = saved.item.id;
         return works.a;
       },
+      covers,
     });
 
     const created = await racing.create(OWNER, input(), pick("a"));
@@ -324,6 +364,130 @@ describe("picked works (ADR-0046)", () => {
     expect(await save()).toBe("a");
     expect(await save(pick("b"))).toBe("b");
     expect(await save({ kind: "remove" })).toBeNull();
+  });
+});
+
+describe("covers (ADR-0048)", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    works.a = { ok: true, work: work("a", { coverUrl: "https://a" }) };
+    works.bad = { ok: true, work: work("bad", { coverUrl: "https://bad" }) };
+    works.none = { ok: true, work: work("none") };
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const add = async (change?: WorkChange) => {
+    const result = await service.create(OWNER, input(), change);
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    return result;
+  };
+  const edit = async (
+    { id }: Item,
+    cover?: CoverChange,
+    change?: WorkChange,
+  ) => {
+    const item = (await items.findById(id))!;
+    const result = await service.update(
+      OWNER,
+      id,
+      toItemInput(item),
+      item.updatedAt,
+      change,
+      cover,
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    // What a visitor's page would read.
+    const stored = (await items.findById(id))!.coverId;
+    expect(result.item.coverId).toBe(stored);
+    return { ...result, stored };
+  };
+
+  it("stores the cover of a picked work", async () => {
+    const { item, coverFailed } = await add(pick("a"));
+
+    expect(coverFailed).toBe(false);
+    expect([...live]).toEqual([item.coverId]);
+    expect((await items.findById(item.id))?.coverId).toBe(item.coverId);
+  });
+
+  it.each(["bad", "none"])(
+    "saves the entry without its cover: %s",
+    async (id) => {
+      const { item, coverFailed } = await add(pick(id));
+
+      expect(coverFailed).toBe(true);
+      expect(await items.findById(item.id)).toMatchObject({ coverId: null });
+    },
+  );
+
+  it("tries again on request, and replaces the old cover", async () => {
+    const { item } = await add(pick("bad"));
+    works.bad = works.a;
+    const first = await edit(item, { kind: "fetch" });
+    expect(first.coverFailed).toBe(false);
+
+    const second = await edit(item, { kind: "fetch" });
+    expect(second.stored).not.toBe(first.stored);
+    expect([...live]).toEqual([second.stored]);
+
+    // A failed try costs nothing.
+    works.bad = { ok: false, reason: "busy" };
+    const third = await edit(item, { kind: "fetch" });
+    expect(third).toMatchObject({ coverFailed: true, stored: second.stored });
+    expect([...live]).toEqual([second.stored]);
+  });
+
+  it("keeps a cover when another work is picked, unless it is gone", async () => {
+    const { item } = await add();
+    const mine = await addCover("mine");
+    await edit(item, { kind: "upload", mediaId: mine });
+
+    expect((await edit(item, undefined, pick("a"))).stored).toBe(mine);
+
+    // Deleted in the library.
+    live.delete(mine);
+    expect((await edit(item, undefined, pick("a"))).stored).not.toBe(mine);
+  });
+
+  it("takes only a live cover that no entry uses", async () => {
+    const first = (await add(pick("a"))).item;
+    const second = (await add()).item;
+
+    for (const mediaId of ["unknown", first.coverId!]) {
+      const result = await edit(second, { kind: "upload", mediaId });
+      expect(result).toMatchObject({ coverFailed: true, stored: null });
+    }
+    expect(live.has(first.coverId!)).toBe(true);
+  });
+
+  it("drops a cover on request and with its entry", async () => {
+    const first = (await add(pick("a"))).item;
+    expect((await edit(first, { kind: "remove" })).stored).toBeNull();
+    expect(live.size).toBe(0);
+
+    await edit(first, { kind: "fetch" });
+    expect(live.size).toBe(1);
+    await service.remove(OWNER, first.id);
+    expect(live.size).toBe(0);
+  });
+
+  it("deletes the entry even when its cover cannot be deleted", async () => {
+    const { item } = await add(pick("a"));
+    vi.spyOn(covers, "remove").mockRejectedValueOnce(new Error("r2 down"));
+
+    expect(await service.remove(OWNER, item.id)).toBe(true);
+    expect(await items.findById(item.id)).toBeNull();
+  });
+
+  it("names the live entry that uses an image", async () => {
+    const { item } = await add(pick("a"));
+
+    expect(await service.findReferencingMedia(item.coverId!)).toEqual([
+      { id: item.id, title: item.title, href: `/admin/life/${item.id}` },
+    ]);
+    expect(await service.findReferencingMedia("other")).toEqual([]);
   });
 });
 

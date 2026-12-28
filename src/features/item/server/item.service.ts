@@ -2,7 +2,12 @@ import { contentTypes, type ContentType } from "@/config/content-types";
 import { parseTagNames } from "@/features/tag";
 import type { Work, WorkLookup, WorkSource } from "@/lib/metadata";
 
-import { toFill, type ItemFill, type WorkChange } from "../fill";
+import {
+  toFill,
+  type CoverChange,
+  type ItemFill,
+  type WorkChange,
+} from "../fill";
 import { isInOrder, parsePartialDate } from "../partial-date";
 import {
   ITEM_CITY_MAX_LENGTH,
@@ -66,11 +71,28 @@ export function newItemId(): string {
   return id;
 }
 
+/** Covers as the media module keeps them (ADR-0048). */
+export interface ItemCoverStore {
+  /** Downloads a cover from its source and stores it. Returns its id. */
+  fetch(actor: ItemActor, url: string, title: string): Promise<string>;
+  /** False for a deleted cover and for any other image. */
+  isLive(id: string): Promise<boolean>;
+  remove(actor: ItemActor, id: string): Promise<void>;
+}
+
+/** A life list entry that shows an image (ADR-0025). */
+export interface ItemMediaReference {
+  id: string;
+  title: string;
+  href: string;
+}
+
 interface ItemServiceDependencies {
   items: ItemRepository;
   /** The auth module owns the owner rule; the service only applies it. */
   isOwner: (actor: ItemActor) => boolean;
   lookUpWork: (source: WorkSource, id: string) => Promise<WorkLookup>;
+  covers: ItemCoverStore;
   now?: () => Date;
   newId?: () => string;
   newExperienceId?: () => string;
@@ -203,6 +225,7 @@ export function createItemService({
   items,
   isOwner,
   lookUpWork,
+  covers,
   now = () => new Date(),
   newId = newItemId,
   newExperienceId = () => crypto.randomUUID(),
@@ -258,7 +281,11 @@ export function createItemService({
     change: WorkChange,
     itemId: string | null,
   ): Promise<
-    | (Extract<Parsed, { ok: true }> & { work?: ItemWork | null })
+    | (Extract<Parsed, { ok: true }> & {
+        work?: ItemWork | null;
+        /** The source's answer, when a work was picked. */
+        picked?: Work;
+      })
     | Exclude<ItemMutationResult, { ok: true }>
   > {
     const parsed = parse(input, now());
@@ -280,7 +307,11 @@ export function createItemService({
       now(),
     );
     return refilled.ok
-      ? { ...refilled, work: toItemWork(confirmed.work) }
+      ? {
+          ...refilled,
+          work: toItemWork(confirmed.work),
+          picked: confirmed.work,
+        }
       : { ...refilled, reason: "invalid" };
   }
 
@@ -302,6 +333,99 @@ export function createItemService({
         work && (await items.findIdByWork(work.source, work.externalId));
       if (!other || other === itemId) throw error;
       return { ok: false, reason: "listed", itemId: other };
+    }
+  }
+
+  /** An unused cover stays in the library, where the owner can delete it. */
+  async function discardCover(actor: ItemActor, id: string): Promise<void> {
+    try {
+      await covers.remove(actor, id);
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: "item.cover_orphan",
+          mediaId: id,
+          error: String(error),
+        }),
+      );
+    }
+  }
+
+  async function fetchCover(
+    actor: ItemActor,
+    item: Item,
+    picked: Work | undefined,
+  ): Promise<string> {
+    let work = picked;
+    if (!work && item.work) {
+      const found = await lookUpWork(item.work.source, item.work.externalId);
+      if (found.ok) work = found.work;
+    }
+    if (!work?.coverUrl) throw new Error("the source gave no cover");
+
+    return covers.fetch(actor, work.coverUrl, item.title);
+  }
+
+  /** The cover to change to: null for none, undefined for no change. */
+  async function chooseCover(
+    actor: ItemActor,
+    item: Item,
+    picked: Work | undefined,
+    change: CoverChange,
+  ): Promise<string | null | undefined> {
+    switch (change.kind) {
+      case "remove":
+        return null;
+      case "upload": {
+        // The id comes from the browser: only a cover that nothing uses.
+        const { mediaId } = change;
+        const isFree =
+          (await covers.isLive(mediaId)) &&
+          (await items.listByCover(mediaId)).length === 0;
+        if (!isFree) throw new Error("the uploaded cover cannot be used");
+        return mediaId;
+      }
+      case "keep":
+        // Like every other field, a cover is filled only when it is missing.
+        if (!picked) return undefined;
+        if (item.coverId && (await covers.isLive(item.coverId))) {
+          return undefined;
+        }
+    }
+    return fetchCover(actor, item, picked);
+  }
+
+  /**
+   * Runs after the entry is stored, so a cover never costs the owner a save
+   * (ADR-0046). Reports a failure instead of throwing.
+   */
+  async function settleCover(
+    actor: ItemActor,
+    item: Item,
+    picked: Work | undefined,
+    change: CoverChange,
+  ): Promise<Extract<ItemMutationResult, { ok: true }>> {
+    try {
+      const coverId = await chooseCover(actor, item, picked, change);
+      if (coverId === undefined || coverId === item.coverId) {
+        return { ok: true, item, coverFailed: false };
+      }
+      if (!(await items.setCover(item.id, coverId, item.coverId))) {
+        // Deleted or given another cover in the meantime.
+        if (coverId) await discardCover(actor, coverId);
+        return { ok: true, item, coverFailed: true };
+      }
+      if (item.coverId) await discardCover(actor, item.coverId);
+      return { ok: true, item: { ...item, coverId }, coverFailed: false };
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: "item.cover_failed",
+          itemId: item.id,
+          error: String(error),
+        }),
+      );
+      return { ok: true, item, coverFailed: true };
     }
   }
 
@@ -369,6 +493,7 @@ export function createItemService({
       actor: ItemActor,
       input: ItemInput,
       workChange: WorkChange = { kind: "keep" },
+      coverChange: CoverChange = { kind: "keep" },
     ): Promise<ItemMutationResult> {
       assertOwner(actor);
       const parsed = await prepare(input, workChange, null);
@@ -383,7 +508,9 @@ export function createItemService({
           now(),
         ),
       );
-      return result.ok ? { ok: true, item: result.written } : result;
+      return result.ok
+        ? settleCover(actor, result.written, parsed.picked, coverChange)
+        : result;
     },
 
     /** Every edit is conditional on the version the owner last read. */
@@ -393,6 +520,7 @@ export function createItemService({
       input: ItemInput,
       ifUpdatedAt: Date,
       workChange: WorkChange = { kind: "keep" },
+      coverChange: CoverChange = { kind: "keep" },
     ): Promise<ItemMutationResult> {
       assertOwner(actor);
       const parsed = await prepare(input, workChange, id);
@@ -419,7 +547,9 @@ export function createItemService({
         ),
       );
       if (!result.ok) return result;
-      if (result.written) return { ok: true, item: result.written };
+      if (result.written) {
+        return settleCover(actor, result.written, parsed.picked, coverChange);
+      }
 
       return {
         ok: false,
@@ -430,7 +560,19 @@ export function createItemService({
     /** Returns false when the entry was already gone. */
     async remove(actor: ItemActor, id: string): Promise<boolean> {
       assertOwner(actor);
-      return items.softDelete(id, now());
+      const item = await items.findById(id);
+      if (!item || !(await items.softDelete(id, now()))) return false;
+
+      if (item.coverId) await discardCover(actor, item.coverId);
+      return true;
+    },
+
+    /** No owner check: the media service checks the owner before it asks. */
+    async findReferencingMedia(mediaId: string): Promise<ItemMediaReference[]> {
+      return (await items.listByCover(mediaId)).map((item) => ({
+        ...item,
+        href: `/admin/life/${item.id}`,
+      }));
     },
   };
 }
@@ -440,16 +582,33 @@ export type ItemService = ReturnType<typeof createItemService>;
 export async function getItemService(): Promise<ItemService> {
   // Loaded lazily: the repository and auth modules need the Workers runtime,
   // and static imports would pull it into client consumers.
-  const [{ getItemRepository }, { isOwnerSession }, { lookUpWork }] =
-    await Promise.all([
-      import("./item.repository"),
-      import("@/features/auth"),
-      import("@/lib/metadata"),
-    ]);
+  const [
+    { getItemRepository },
+    { isOwnerSession },
+    { downloadCover, lookUpWork },
+    { getMediaService },
+  ] = await Promise.all([
+    import("./item.repository"),
+    import("@/features/auth"),
+    import("@/lib/metadata"),
+    import("@/features/media"),
+  ]);
+  const media = await getMediaService();
 
   return createItemService({
     items: await getItemRepository(),
     isOwner: isOwnerSession,
     lookUpWork: (source, id) => lookUpWork(source, id),
+    covers: {
+      async fetch(actor, url, title) {
+        const bytes = await downloadCover(url);
+        return (await media.upload(actor, bytes, title, "COVER")).id;
+      },
+      isLive: (id) => media.isLiveCover(id),
+      async remove(actor, id) {
+        // The entry has already let go of it.
+        await media.remove(actor, id, { confirmReferenced: true });
+      },
+    },
   });
 }

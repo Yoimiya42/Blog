@@ -36,7 +36,8 @@ import {
   type ContentType,
 } from "@/config/content-types";
 import { isNetworkError } from "@/lib/local-copy";
-import type { WorkSource } from "@/lib/metadata";
+import { WORK_SOURCES, type WorkSource } from "@/lib/metadata";
+import { uploadCover, type CoverUploadConfig } from "@/lib/upload-image";
 import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
 
 import { applyFill, untouchedFields, type ItemFill } from "../fill";
@@ -59,6 +60,7 @@ import {
   type ItemFormState,
 } from "../server/item.actions";
 import type { PickResult } from "../server/item.service";
+import { CoverField, type CoverChoice } from "./cover-field";
 import { WorkFinder } from "./work-finder";
 
 const INITIAL_STATE: ItemFormState = { fieldErrors: {} };
@@ -128,6 +130,7 @@ export function ItemForm({
   item,
   tagSuggestions,
   tagLimit,
+  coverUpload,
 }: {
   /** Absent for a new entry. */
   item?: {
@@ -135,13 +138,36 @@ export function ItemForm({
     version: string;
     values: ItemInput;
     work: ItemWork | null;
+    /** Address of the stored cover. Null for none, or for a deleted one. */
+    coverUrl: string | null;
   };
+  coverUpload: CoverUploadConfig;
   tagSuggestions: readonly string[];
   tagLimit: number;
 }) {
   const action = item ? updateItemAction.bind(null, item.id) : createItemAction;
+  const [cover, setCover] = useState<CoverChoice>({ kind: "keep" });
+  const uploaded = useRef<{ file: File; mediaId: string } | null>(null);
   const [state, formAction, pending] = useActionState(
     async (previous: ItemFormState, formData: FormData) => {
+      if (cover.kind === "upload") {
+        // Kept across a refused save, so the file is sent once.
+        if (uploaded.current?.file !== cover.file) {
+          const result = await uploadCover(
+            coverUpload,
+            cover.file,
+            String(formData.get("title")).trim(),
+          );
+          if (!result.ok) {
+            return {
+              fieldErrors: {},
+              formError: `Not saved. Cover: ${result.message}`,
+            };
+          }
+          uploaded.current = { file: cover.file, mediaId: result.mediaId };
+        }
+        formData.set("coverId", uploaded.current.mediaId);
+      }
       try {
         // A save redirects: without a state, or by rejecting.
         const next = (await action(previous, formData)) as
@@ -200,6 +226,10 @@ export function ItemForm({
 
   function removeWork() {
     setWork(null);
+    // Without a work there is nothing to fetch a cover from.
+    setCover((current) =>
+      current.kind === "fetch" ? { kind: "keep" } : current,
+    );
     setWorkChange(item?.work ? "remove" : "keep");
   }
 
@@ -217,6 +247,7 @@ export function ItemForm({
       <WorkFinder
         isAnime={values.type === "ANIME"}
         isDirty={() =>
+          cover.kind !== "keep" ||
           JSON.stringify(latest.current) !== JSON.stringify(stored)
         }
         isNew={!item}
@@ -236,6 +267,7 @@ export function ItemForm({
           <input name="version" type="hidden" value={item.version} />
         ) : null}
         <input name="work" type="hidden" value={workChange} />
+        <input name="cover" type="hidden" value={cover.kind} />
         {workChange === "pick" && work ? (
           <WorkFields
             filled={untouchedFields(values, filled).join(",")}
@@ -317,6 +349,13 @@ export function ItemForm({
               value={values.year}
             />
           </div>
+          <CoverField
+            choice={cover}
+            current={item?.coverUrl ?? null}
+            isNewWork={workChange === "pick"}
+            onChange={setCover}
+            sourceName={work ? WORK_SOURCES[work.source].name : null}
+          />
         </Card>
 
         <Card heading="Your record">

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireOwner, service } = vi.hoisted(() => ({
+const { requireOwner, service, setFlash } = vi.hoisted(() => ({
+  setFlash: vi.fn(),
   requireOwner: vi.fn(),
   service: {
     create: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${path}`);
   },
 }));
-vi.mock("@/lib/flash", () => ({ setFlash: vi.fn() }));
+vi.mock("@/lib/flash", () => ({ setFlash }));
 vi.mock("@/features/auth", () => ({ requireOwner }));
 vi.mock("@/features/item/server/item.service", () => ({
   getItemService: async () => service,
@@ -65,6 +66,26 @@ describe("item actions", () => {
       title: "活着",
       score: "",
     });
+  });
+
+  it("passes the cover change, and says when the cover failed", async () => {
+    service.update.mockResolvedValue({ ok: true, coverFailed: true });
+    const save = (fields: Record<string, string>) =>
+      updateItemAction("id", NO_ERRORS, form({ version: "1", ...fields }));
+
+    await expect(save({ cover: "upload", coverId: "m1" })).rejects.toThrow(
+      "redirect",
+    );
+    expect(service.update.mock.lastCall![5]).toEqual({
+      kind: "upload",
+      mediaId: "m1",
+    });
+    expect(setFlash.mock.lastCall![0]).toContain("The cover failed");
+
+    for (const forged of ["upload", "x", ""]) {
+      await expect(save({ cover: forged })).rejects.toThrow("redirect");
+      expect(service.update.mock.lastCall![5]).toEqual({ kind: "keep" });
+    }
   });
 
   it("passes a picked work by source and id, and drops forged fields", async () => {

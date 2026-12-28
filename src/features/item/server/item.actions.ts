@@ -7,7 +7,7 @@ import { requireOwner } from "@/features/auth";
 import { setFlash } from "@/lib/flash";
 import { isWorkSource, WORK_SOURCES } from "@/lib/metadata";
 
-import { FILL_FIELDS, type WorkChange } from "../fill";
+import { FILL_FIELDS, type CoverChange, type WorkChange } from "../fill";
 import {
   fromItemVersion,
   type ItemField,
@@ -76,10 +76,23 @@ function readWorkChange(formData: FormData): WorkChange {
   };
 }
 
+/** Anything malformed keeps the stored cover. */
+function readCoverChange(formData: FormData): CoverChange {
+  const kind = formData.get("cover");
+  const mediaId = formData.get("coverId");
+  if (kind === "fetch" || kind === "remove") return { kind };
+
+  return kind === "upload" && typeof mediaId === "string"
+    ? { kind, mediaId }
+    : { kind: "keep" };
+}
+
 /** A saved entry is public at once (FR-ADMIN-12). */
 function revalidateEntries(): void {
   revalidatePath("/life", "layout");
   revalidatePath(ADMIN_PATH, "layout");
+  // A save or a delete can add or drop a cover.
+  revalidatePath("/admin/media");
 }
 
 function failure(
@@ -110,6 +123,12 @@ function failure(
   };
 }
 
+function savedMessage(saved: string, coverFailed: boolean): string {
+  return coverFailed
+    ? `${saved} The cover failed: open the entry to try again.`
+    : saved;
+}
+
 export async function createItemAction(
   _previous: ItemFormState,
   formData: FormData,
@@ -121,11 +140,12 @@ export async function createItemAction(
     session,
     readInput(formData),
     readWorkChange(formData),
+    readCoverChange(formData),
   );
   if (!result.ok) return failure(result);
 
   revalidateEntries();
-  await setFlash("Entry added.");
+  await setFlash(savedMessage("Entry added.", result.coverFailed));
   redirect(ADMIN_PATH);
 }
 
@@ -150,11 +170,12 @@ export async function updateItemAction(
     readInput(formData),
     ifUpdatedAt,
     readWorkChange(formData),
+    readCoverChange(formData),
   );
   if (!result.ok) return failure(result);
 
   revalidateEntries();
-  await setFlash("Entry updated.");
+  await setFlash(savedMessage("Entry updated.", result.coverFailed));
   redirect(ADMIN_PATH);
 }
 

@@ -33,6 +33,16 @@ export type WorkChange =
       filled: FillField[];
     };
 
+/** What a save does with the cover of an entry. */
+export type CoverChange =
+  /** Keeps a cover, or takes one from a newly picked work. */
+  | { kind: "keep" }
+  /** Downloads the work's cover again. */
+  | { kind: "fetch" }
+  | { kind: "remove" }
+  /** An image that the form has already uploaded as a cover. */
+  | { kind: "upload"; mediaId: string };
+
 /** Cuts by character, so an emoji is never halved. */
 function clip(text: string, max: number): string {
   return [...text].slice(0, max).join("").trimEnd();

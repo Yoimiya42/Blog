@@ -32,8 +32,8 @@ function ErrorMessage({ message }: { message: string | null }) {
 }
 
 /**
- * Two steps for every item, and a third for an item a post shows: the server
- * names the posts, and only the action bound to `true` deletes it anyway
+ * Two steps for every item, and a third for an item in use: the server
+ * names each place, and only the action bound to `true` deletes it anyway
  * (ADR-0025).
  */
 export function DeleteMediaButton({
@@ -98,9 +98,8 @@ export function DeleteMediaButton({
       <form action={force} className="space-y-3">
         <div className="text-sm" role="alert">
           <p className="font-medium text-destructive">
-            Used in{" "}
-            {count === 1 ? "1 post or moment" : `${count} posts or moments`}.
-            Its place will be empty.
+            Used in {count === 1 ? "1 place" : `${count} places`}, which will be
+            empty.
           </p>
           <ul className="mt-2 list-disc pl-5">
             {checkState.posts.map((post) => (
