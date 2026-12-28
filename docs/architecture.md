@@ -147,23 +147,23 @@ Adding a type (podcast, exhibition, album) must not duplicate the film module.
 
 ```ts
 export const contentTypes = {
-  movie: {
-    key: 'movie',
-    label: 'Films',
-    route: '/life/movies',
+  FILM: {
+    label: '电影',
+    category: 'movies',              // /life/movies
     icon: FilmIcon,
     coverAspect: '2/3',
     metadataProvider: 'neodb',
-    extraFields: ['director', 'runtime', 'country'],
-    features: { rating: true, review: true, visitorRating: true },
+    meta: filmMetaSchema,            // zod: runtime, public score
   },
-  book:  { /* coverAspect: '2/3', provider: 'neodb'   */ },
-  game:  { /* coverAspect: '3/4', provider: 'bangumi' */ },
-  place: { /* coverAspect: '3/2', provider: null          */ },
+  SERIES: { /* category: 'movies', provider: 'neodb'   */ },
+  ANIME:  { /* category: 'movies', provider: 'bangumi' */ },
+  BOOK:   { /* category: 'books',  provider: 'neodb'   */ },
+  GAME:   { /* category: 'games',  provider: 'bangumi' */ },
+  SONG:   { /* category: 'music',  provider: 'apple'   */ },
 } satisfies Record<string, ContentTypeConfig>
 ```
 
-List pages, detail pages, and admin forms render from this config. A new content type is one entry here, with no changes elsewhere.
+List pages, entry cards, and admin forms render from this config (ADR-0048). A new content type is one entry here, with no changes elsewhere.
 
 ### 3.2 Article content — `features/post/content`
 

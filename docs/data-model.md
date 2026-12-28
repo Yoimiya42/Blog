@@ -40,51 +40,44 @@ Issue #38 implements only these tables. Every other field in the logical model i
 - `MomentMedia` orders a moment's images by `position`, `0` to `8`. Each image appears at most once per moment. A deleted `Media` row stays referenced and is left out of the feed.
 - `EditorBackground` is the owner default. `PostEditorBackground` holds a post's own choice and overrides the default; deleting the row returns the post to the default. It lives outside `Post`, so it never changes `Post.updatedAt`.
 
+## Life list tables (planned)
+
+Decided by ADR-0048; not migrated yet. M2 creates `Item`, `ItemExperience`, `ItemFacet`, and `Media.kind`. M3 creates `Collection` and `CollectionItem`.
+
+| Table | Fields |
+|---|---|
+| `Item` | `id`, `type`, `title`, `originalTitle`, `originalLanguage`, `creator`, `year`, `status`, `pace`, `score`, `recommendation`, `coverId`, `source`, `externalId`, `externalUrl`, `meta`, `createdAt`, `updatedAt`, `deletedAt` |
+| `ItemExperience` | `id`, `itemId`, `startedOn`, `finishedOn`, `city`, `createdAt` |
+| `ItemFacet` | `itemId`, `facet`, `value`, `position` |
+| `Collection` | `id`, `category`, `title`, `description`, `ranked`, `createdAt`, `updatedAt`, `deletedAt` |
+| `CollectionItem` | `collectionId`, `itemId`, `position`, `note` |
+| `Media` | Gains `kind`: `UPLOAD` or `COVER` |
+
+- `type` is `FILM`, `SERIES`, `DOCUMENTARY`, `ANIME`, `BOOK`, `GAME`, `SONG`, or `CLASSICAL`. `status` is `WISHLIST`, `DOING`, `DONE`, or `DROPPED`. The application checks both.
+- `title` is the Chinese title when there is one. `originalLanguage` is the language tag of `originalTitle` (ADR-0047).
+- `creator` is one display line: director, author, studio, artist, or composer.
+- `year` is the first release or publication, not the edition owned. For a classical work it is the first year of composition; `meta` keeps the full wording.
+- `score` is an integer from 1 to 10, or null. `recommendation` is the owner's own line and may be empty.
+- `pace` is `MAIN` or `CASUAL` for a long-running game and null otherwise.
+- `updatedAt` is the concurrency token, as for `Post`. Deletion is soft through `deletedAt`.
+- `startedOn` and `finishedOn` are partial dates: `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`. Either may be null.
+- `facet` starts with `TAG`, `COUNTRY`, and `GENRE`.
+- `meta` holds display-only fields per type, among them the public score (OQ-15).
+
 ## Planned entities (draft)
 
 The compact notation below covers only entities not yet migrated; it is a logical model, not executable SQL. Fields are cheap to add; relations are not — review those first.
 
-1. All life-list categories share one `Item` table, discriminated by `type`, category-specific fields in `meta`. See ADR-0002.
-2. Comments are polymorphic (`targetType` + `targetId`), serving posts, moments, items, photos.
-3. All images go through `Media`. Business tables store a Media id, so compression, CDN, and cleanup live in one place.
+1. Comments are polymorphic (`targetType` + `targetId`), serving posts, moments, items, photos.
+2. All images go through `Media`. Business tables store a Media id, so compression, CDN, and cleanup live in one place.
 
 ```text
 // ---------- Existing tables, future fields ----------
 // User (Better Auth, with role and lastSeenAt; migrations 0001-0005) gains
 //   comments, itemRatings, whispers, and subscription relations in v2.5.
 enum Visibility { PUBLIC MEMBER FRIEND PRIVATE }   // reserved; deferred Post, Moment, Item field
-// Tag gains the ItemTags relation in v2.
 
-// ---------- Life list ----------
-model Item {
-  id            String     @id @default(cuid())
-  type          ItemType
-  title         String
-  originalTitle String?
-  year          Int?
-  creator       String?                     // director / author / studio / country
-  coverId       String?
-  cover         Media?     @relation(fields: [coverId], references: [id])
-  externalId    String?                     // NeoDB / Bangumi / Apple / Wikidata
-  externalUrl   String?
-  status        ItemStatus @default(WISHLIST)
-  myRating      Float?                      // 0.5-5.0, half steps
-  myShort       String?                     // shown on the card
-  myReview      String?                     // Markdown, detail page
-  startedAt     DateTime?
-  finishedAt    DateTime?
-  meta          Json?                       // runtime, pages, platform, coordinates
-  tags          Tag[]      @relation("ItemTags")
-  photos        Media[]    @relation("ItemPhotos")
-  visitorRatings ItemRating[]
-  visibility    Visibility @default(PUBLIC)
-  sortWeight    Int        @default(0)
-  createdAt     DateTime   @default(now())
-}
-
-enum ItemType   { MOVIE BOOK GAME PLACE }
-enum ItemStatus { DONE DOING WISHLIST }
-
+// ---------- Life list, v2.5 ----------
 model ItemRating {
   id        String   @id @default(cuid())
   itemId    String
@@ -161,12 +154,3 @@ model Subscription {
 }
 
 ```
-
-### Decisions newer than the draft
-
-The `Item` sketch predates these owner decisions. An ADR defines the v2 tables before any migration; do not implement the sketch as written.
-
-- `myRating` is an integer from 1 to 10 (FR-LIFE-04).
-- `PLACE` is dropped (FR-LIFE-09). Songs and collections are added (FR-LIFE-12, FR-LIFE-13).
-- Each viewing, reading, or playthrough is its own row with a date and a city (FR-LIFE-14). A single `finishedAt` cannot hold them.
-- `myReview` has no detail page to appear on (FR-LIFE-03, FR-LIFE-05).
