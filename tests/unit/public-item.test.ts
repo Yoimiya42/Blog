@@ -124,7 +124,13 @@ describe("public life list", () => {
   });
 
   it("gives visitors no admin fields, and no repeated title", async () => {
-    await insert("same", { original_title: "same", original_language: "en" });
+    await insert("same", {
+      original_title: "same",
+      original_language: "en",
+      source: "NEODB",
+      external_id: "a",
+      external_url: "https://neodb.social/movie/a",
+    });
 
     expect(await service.get("movies", id("same"))).toEqual({
       id: id("same"),
@@ -136,6 +142,7 @@ describe("public life list", () => {
       score: null,
       recommendation: "",
       cover: null,
+      source: { name: "NeoDB", url: "https://neodb.social/movie/a" },
     });
   });
 
@@ -167,6 +174,7 @@ describe("life list markup", () => {
     score: null,
     recommendation: "",
     cover: null,
+    source: null,
   };
   const card = (item: PublicItem) =>
     renderToStaticMarkup(ItemCard({ category: "movies", item, over: false }));
@@ -192,6 +200,15 @@ describe("life list markup", () => {
       expect(html).toContain("弃了");
       expect(html).toMatch(/评分<\/span>3/);
     }
+  });
+
+  it("names the source on the card and links to its page", () => {
+    const source = { name: "NeoDB", url: "https://neodb.social/movie/abc" };
+
+    expect(card({ ...bare, source })).toMatch(
+      /<a href="https:\/\/neodb\.social\/movie\/abc" rel="noopener[^>]*>资料来自 NeoDB/,
+    );
+    expect(card(bare)).not.toContain("资料来自");
   });
 
   it("opens in the HTML, before any script", () => {

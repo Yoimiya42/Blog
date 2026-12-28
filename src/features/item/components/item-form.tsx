@@ -14,6 +14,7 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import {
   useActionState,
   useEffect,
@@ -35,8 +36,10 @@ import {
   type ContentType,
 } from "@/config/content-types";
 import { isNetworkError } from "@/lib/local-copy";
+import type { WorkSource } from "@/lib/metadata";
 import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
 
+import { applyFill, untouchedFields, type ItemFill } from "../fill";
 import {
   ITEM_CITY_MAX_LENGTH,
   ITEM_CREATOR_MAX_LENGTH,
@@ -48,12 +51,15 @@ import {
   ORIGINAL_LANGUAGES,
   type ItemInput,
   type ItemStatus,
+  type ItemWork,
 } from "../schema";
 import {
   createItemAction,
   updateItemAction,
   type ItemFormState,
 } from "../server/item.actions";
+import type { PickResult } from "../server/item.service";
+import { WorkFinder } from "./work-finder";
 
 const INITIAL_STATE: ItemFormState = { fieldErrors: {} };
 const NOT_SENT = "Not sent. Check the connection and save again.";
@@ -124,7 +130,12 @@ export function ItemForm({
   tagLimit,
 }: {
   /** Absent for a new entry. */
-  item?: { id: string; version: string; values: ItemInput };
+  item?: {
+    id: string;
+    version: string;
+    values: ItemInput;
+    work: ItemWork | null;
+  };
   tagSuggestions: readonly string[];
   tagLimit: number;
 }) {
@@ -151,6 +162,14 @@ export function ItemForm({
   const [placeShown, setPlaceShown] = useState(
     stored.status !== "WISHLIST" || stored.city !== "",
   );
+  const [work, setWork] = useState(item?.work ?? null);
+  const [workChange, setWorkChange] = useState<"keep" | "pick" | "remove">(
+    "keep",
+  );
+  // A new entry starts as a film only until a work says otherwise.
+  const [filled, setFilled] = useState<Partial<ItemFill>>(
+    item ? {} : { type: BLANK.type },
+  );
   const interactive = useIsInteractive();
   const form = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors;
@@ -165,6 +184,25 @@ export function ItemForm({
     setPlaceShown(status !== "WISHLIST" || next.city !== "");
   }
 
+  // The answer to a pick arrives later; the owner may have typed meanwhile.
+  const latest = useRef(values);
+  useEffect(() => {
+    latest.current = values;
+  }, [values]);
+
+  function pick(result: Extract<PickResult, { ok: true }>) {
+    const next = applyFill(latest.current, result.fill, filled);
+    setValues(next.values);
+    setFilled(next.filled);
+    setWork(result.work);
+    setWorkChange("pick");
+  }
+
+  function removeWork() {
+    setWork(null);
+    setWorkChange(item?.work ? "remove" : "keep");
+  }
+
   useEffect(() => {
     // The field may be off screen on a phone.
     const invalid = form.current?.querySelector<HTMLElement>(
@@ -175,200 +213,253 @@ export function ItemForm({
   }, [state]);
 
   return (
-    <form action={formAction} autoComplete="off" ref={form}>
-      {item ? (
-        <input name="version" type="hidden" value={item.version} />
-      ) : null}
-
-      <Card heading="Work">
-        <ChoiceField
-          columns="grid-cols-2 sm:grid-cols-4"
-          error={errors.type}
-          label="Type"
-          name="type"
-          onChange={(value) => value && set("type")(value)}
-          options={CONTENT_TYPES.map((type) => ({
-            value: type,
-            label: contentTypes[type].adminLabel,
-            icon: TYPE_ICONS[type],
-          }))}
-          value={values.type}
-        />
-        <TextField
-          autoFocus={!item}
-          error={errors.title}
-          label="Title"
-          maxLength={ITEM_TITLE_MAX_LENGTH}
-          name="title"
-          onText={set("title")}
-          value={values.title}
-        />
-        <div className="grid gap-4 sm:grid-cols-[1fr_13rem]">
-          <TextField
-            error={errors.originalTitle}
-            label="Original title"
-            maxLength={ITEM_TITLE_MAX_LENGTH}
-            name="originalTitle"
-            onText={set("originalTitle")}
-            value={values.originalTitle}
+    <>
+      <WorkFinder
+        isAnime={values.type === "ANIME"}
+        isDirty={() =>
+          JSON.stringify(latest.current) !== JSON.stringify(stored)
+        }
+        isNew={!item}
+        itemId={item?.id ?? null}
+        onPick={pick}
+        onRemove={removeWork}
+        onTypeByHand={(title) => {
+          if (values.title === "") set("title")(title);
+          form.current
+            ?.querySelector<HTMLInputElement>('[name="title"]')
+            ?.focus();
+        }}
+        work={work}
+      />
+      <form action={formAction} autoComplete="off" ref={form}>
+        {item ? (
+          <input name="version" type="hidden" value={item.version} />
+        ) : null}
+        <input name="work" type="hidden" value={workChange} />
+        {workChange === "pick" && work ? (
+          <WorkFields
+            filled={untouchedFields(values, filled).join(",")}
+            source={work.source}
+            workId={work.externalId}
           />
+        ) : null}
+
+        <Card heading="Work">
+          <ChoiceField
+            columns="grid-cols-2 sm:grid-cols-4"
+            error={errors.type}
+            label="Type"
+            name="type"
+            onChange={(value) => value && set("type")(value)}
+            options={CONTENT_TYPES.map((type) => ({
+              value: type,
+              label: contentTypes[type].adminLabel,
+              icon: TYPE_ICONS[type],
+            }))}
+            value={values.type}
+          />
+          <TextField
+            error={errors.title}
+            label="Title"
+            maxLength={ITEM_TITLE_MAX_LENGTH}
+            name="title"
+            onText={set("title")}
+            value={values.title}
+          />
+          <div className="grid gap-4 sm:grid-cols-[1fr_13rem]">
+            <TextField
+              error={errors.originalTitle}
+              label="Original title"
+              maxLength={ITEM_TITLE_MAX_LENGTH}
+              name="originalTitle"
+              onText={set("originalTitle")}
+              value={values.originalTitle}
+            />
+            <Field
+              error={errors.originalLanguage}
+              label="Original language"
+              name="originalLanguage"
+            >
+              {(props) => (
+                <NativeSelect
+                  {...props}
+                  onChange={(event) =>
+                    set("originalLanguage")(event.target.value)
+                  }
+                  value={values.originalLanguage}
+                >
+                  <option value="">Not set</option>
+                  {Object.entries(ORIGINAL_LANGUAGES).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+          </div>
+          <div className="grid grid-cols-[1fr_6rem] gap-4 sm:grid-cols-[1fr_13rem]">
+            <TextField
+              error={errors.creator}
+              label="Creator"
+              maxLength={ITEM_CREATOR_MAX_LENGTH}
+              name="creator"
+              onText={set("creator")}
+              value={values.creator}
+            />
+            <TextField
+              error={errors.year}
+              inputMode="numeric"
+              label="Year"
+              maxLength={4}
+              name="year"
+              onText={set("year")}
+              value={values.year}
+            />
+          </div>
+        </Card>
+
+        <Card heading="Your record">
+          <ChoiceField
+            columns="grid-cols-2 sm:grid-cols-4"
+            error={errors.status}
+            label="Status"
+            name="status"
+            onChange={(value) => value && changeStatus(value)}
+            options={ITEM_STATUSES.map((status) => ({
+              value: status,
+              label: ITEM_STATUS_LABELS[status],
+              icon: STATUS_ICONS[status],
+            }))}
+            value={values.status}
+          />
+          <ChoiceField
+            columns="grid-cols-5 sm:grid-cols-10"
+            error={errors.score}
+            hint="Tap the score again to clear it."
+            label="Score"
+            name="score"
+            onChange={set("score")}
+            options={ITEM_SCORES.map((score) => ({
+              value: String(score),
+              label: String(score),
+            }))}
+            value={values.score}
+          />
+          {dates.map((field) => (
+            <div className="flex items-start gap-2" key={field}>
+              <div className="min-w-0 flex-1">
+                <TextField
+                  error={errors[field]}
+                  hint="2025, 2025-10, or 2025-10-03"
+                  inputMode="numeric"
+                  label={field === "startedOn" ? "Started" : "Finished"}
+                  maxLength={10}
+                  name={field}
+                  onText={set(field)}
+                  value={values[field]}
+                />
+              </div>
+              <Button
+                className="mt-5"
+                onClick={() => set(field)(today())}
+                type="button"
+                variant="outline"
+              >
+                <CalendarCheck aria-hidden />
+                Today
+              </Button>
+            </div>
+          ))}
+          {placeShown ? (
+            <TextField
+              error={errors.city}
+              label="City"
+              maxLength={ITEM_CITY_MAX_LENGTH}
+              name="city"
+              onText={set("city")}
+              value={values.city}
+            />
+          ) : null}
           <Field
-            error={errors.originalLanguage}
-            label="Original language"
-            name="originalLanguage"
+            error={errors.recommendation}
+            label="Recommendation"
+            name="recommendation"
           >
             {(props) => (
-              <NativeSelect
+              <RecommendationInput
                 {...props}
-                onChange={(event) =>
-                  set("originalLanguage")(event.target.value)
-                }
-                value={values.originalLanguage}
-              >
-                <option value="">Not set</option>
-                {Object.entries(ORIGINAL_LANGUAGES).map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </NativeSelect>
+                onText={set("recommendation")}
+                // Stored text waits for React, which would put it back over
+                // anything typed earlier.
+                readOnly={stored.recommendation !== "" && !interactive}
+                value={values.recommendation}
+              />
             )}
           </Field>
-        </div>
-        <div className="grid grid-cols-[1fr_6rem] gap-4 sm:grid-cols-[1fr_13rem]">
-          <TextField
-            error={errors.creator}
-            label="Creator"
-            maxLength={ITEM_CREATOR_MAX_LENGTH}
-            name="creator"
-            onText={set("creator")}
-            value={values.creator}
-          />
-          <TextField
-            error={errors.year}
-            inputMode="numeric"
-            label="Year"
-            maxLength={4}
-            name="year"
-            onText={set("year")}
-            value={values.year}
-          />
-        </div>
-      </Card>
-
-      <Card heading="Your record">
-        <ChoiceField
-          columns="grid-cols-2 sm:grid-cols-4"
-          error={errors.status}
-          label="Status"
-          name="status"
-          onChange={(value) => value && changeStatus(value)}
-          options={ITEM_STATUSES.map((status) => ({
-            value: status,
-            label: ITEM_STATUS_LABELS[status],
-            icon: STATUS_ICONS[status],
-          }))}
-          value={values.status}
-        />
-        <ChoiceField
-          columns="grid-cols-5 sm:grid-cols-10"
-          error={errors.score}
-          hint="Tap the score again to clear it."
-          label="Score"
-          name="score"
-          onChange={set("score")}
-          options={ITEM_SCORES.map((score) => ({
-            value: String(score),
-            label: String(score),
-          }))}
-          value={values.score}
-        />
-        {dates.map((field) => (
-          <div className="flex items-start gap-2" key={field}>
-            <div className="min-w-0 flex-1">
-              <TextField
-                error={errors[field]}
-                hint="2025, 2025-10, or 2025-10-03"
-                inputMode="numeric"
-                label={field === "startedOn" ? "Started" : "Finished"}
-                maxLength={10}
-                name={field}
-                onText={set(field)}
-                value={values[field]}
-              />
-            </div>
-            <Button
-              className="mt-5"
-              onClick={() => set(field)(today())}
-              type="button"
-              variant="outline"
-            >
-              <CalendarCheck aria-hidden />
-              Today
-            </Button>
-          </div>
-        ))}
-        {placeShown ? (
-          <TextField
-            error={errors.city}
-            label="City"
-            maxLength={ITEM_CITY_MAX_LENGTH}
-            name="city"
-            onText={set("city")}
-            value={values.city}
-          />
-        ) : null}
-        <Field
-          error={errors.recommendation}
-          label="Recommendation"
-          name="recommendation"
-        >
-          {(props) => (
-            <RecommendationInput
-              {...props}
-              onText={set("recommendation")}
-              // Stored text waits for React, which would put it back over
-              // anything typed earlier.
-              readOnly={stored.recommendation !== "" && !interactive}
-              value={values.recommendation}
+          <div>
+            <p className="mb-1.5 text-sm font-medium">Tags</p>
+            <input name="tags" type="hidden" value={values.tags} />
+            <TagPicker
+              describedBy={errors.tags ? "item-tags-error" : undefined}
+              invalid={errors.tags ? true : undefined}
+              limit={tagLimit}
+              onChange={set("tags")}
+              suggestions={tagSuggestions}
+              value={values.tags}
             />
-          )}
-        </Field>
-        <div>
-          <p className="mb-1.5 text-sm font-medium">Tags</p>
-          <input name="tags" type="hidden" value={values.tags} />
-          <TagPicker
-            describedBy={errors.tags ? "item-tags-error" : undefined}
-            invalid={errors.tags ? true : undefined}
-            limit={tagLimit}
-            onChange={set("tags")}
-            suggestions={tagSuggestions}
-            value={values.tags}
-          />
-          <FieldError id="item-tags-error" message={errors.tags} />
-        </div>
-      </Card>
+            <FieldError id="item-tags-error" message={errors.tags} />
+          </div>
+        </Card>
 
-      {/* Within reach of the thumb; the tab bar is hidden on this page. */}
-      <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:flex md:justify-end md:border-0 md:bg-transparent md:p-0">
-        {state.formError ? (
-          <p
-            className="mb-2 text-sm text-destructive md:mr-4 md:mb-0 md:self-center"
-            role="alert"
-          >
-            {state.formError}
-          </p>
-        ) : null}
-        <Button className="w-full md:w-auto" disabled={pending} type="submit">
-          {pending ? (
-            <LoaderCircle aria-hidden className="animate-spin" />
-          ) : (
-            <Save aria-hidden />
-          )}
-          {pending ? "Saving…" : "Save"}
-        </Button>
-      </div>
-    </form>
+        {/* Within reach of the thumb; the tab bar is hidden on this page. */}
+        <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:flex md:justify-end md:border-0 md:bg-transparent md:p-0">
+          {state.formError ? (
+            <p
+              className="mb-2 text-sm text-destructive md:mr-4 md:mb-0 md:self-center"
+              role="alert"
+            >
+              {state.formError}
+              {state.listedId ? (
+                <Link
+                  className="ml-1 underline underline-offset-4"
+                  href={`/admin/life/${state.listedId}`}
+                >
+                  Open it
+                </Link>
+              ) : null}
+            </p>
+          ) : null}
+          <Button className="w-full md:w-auto" disabled={pending} type="submit">
+            {pending ? (
+              <LoaderCircle aria-hidden className="animate-spin" />
+            ) : (
+              <Save aria-hidden />
+            )}
+            {pending ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+/** The picked work, by source and id. The server asks for the rest itself. */
+function WorkFields({
+  source,
+  workId,
+  filled,
+}: {
+  source: WorkSource;
+  workId: string;
+  filled: string;
+}) {
+  return (
+    <>
+      <input name="workSource" type="hidden" value={source} />
+      <input name="workId" type="hidden" value={workId} />
+      <input name="filled" type="hidden" value={filled} />
+    </>
   );
 }
 
@@ -455,10 +546,7 @@ function TextField({
   hint?: string;
   error?: string;
   onText: (value: string) => void;
-} & Pick<
-  ComponentProps<"input">,
-  "autoFocus" | "inputMode" | "maxLength" | "value"
->) {
+} & Pick<ComponentProps<"input">, "inputMode" | "maxLength" | "value">) {
   const field = useEarlyInput<HTMLInputElement>(onText);
 
   return (

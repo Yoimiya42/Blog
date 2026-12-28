@@ -171,7 +171,7 @@ export const contentTypes = {
 } satisfies Record<string, ContentTypeConfig>
 ```
 
-The file holds the fields in use: `adminLabel` and `category`. The others arrive with the slice that reads them. `lifeCategories` in the same file holds the Chinese label and status names of each category.
+The file holds the fields in use: `adminLabel` and `category`. `lib/metadata/search.ts` chooses the source, because the owner searches before the type is known. The others arrive with the slice that reads them. `lifeCategories` in the same file holds the Chinese label and status names of each category.
 
 A new category needs three route files that pass its name to `ItemGrid` and `ItemCard`: the list, the entry, and the entry in the `@card` slot. The list goes inside `KeepBehindCard` with every query value that chose it; without that, a card opened over a filtered list shows the unfiltered one behind it.
 
@@ -199,6 +199,8 @@ export interface StorageAdapter {
 The storage adapter returns no URL: delivery derives public URLs and reads originals through the protected source domain (ADR-0022).
 
 Swapping a provider changes one line in `index.ts`. Mail and metadata follow the same shape: one adapter per source, listed in ADR-0046.
+
+`lib/metadata` has two entry points. `searchWorks` runs in the browser and only shows results. `lookUpWork` runs in the Worker, asks for one work by id, and is the only answer that is stored. Both read a record with the same function. The host list in `lookup.ts` grows with each source.
 
 ### 3.4 Polymorphic interactions
 

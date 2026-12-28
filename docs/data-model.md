@@ -57,7 +57,8 @@ Decided by ADR-0048.
 - `startedOn` and `finishedOn` are partial dates: `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`. Either may be null.
 - `facet` starts with `TAG`, `COUNTRY`, and `GENRE`.
 - `meta` holds display-only fields per type, among them the public score (OQ-15).
-- `pace`, `coverId`, `source`, `externalId`, `externalUrl`, and `meta` have no writer yet. The admin form edits the first `ItemExperience` of an entry and creates it once a date or a city is known.
+- `source` is `NEODB` or `BANGUMI`, `externalId` is the id of the work there, and `externalUrl` is its public page. The Worker writes all three from the source's own answer (ADR-0046); all are null for an entry typed by hand. At most one non-deleted entry holds a work.
+- `pace`, `coverId`, and `meta` have no writer yet. The admin form edits the first `ItemExperience` of an entry and creates it once a date or a city is known.
 
 ## Life list tables (planned)
 

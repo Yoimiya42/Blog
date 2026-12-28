@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import {
+  applyFill,
+  toFill,
+  untouchedFields,
+  type FillField,
+  type WorkChange,
+} from "@/features/item/fill";
 import { isInOrder, parsePartialDate } from "@/features/item/partial-date";
 import {
   ItemAccessDeniedError,
@@ -16,6 +23,7 @@ import {
   newItemId,
   type ItemService,
 } from "@/features/item/server/item.service";
+import type { Work, WorkLookup } from "@/lib/metadata";
 
 import {
   clearContentTables,
@@ -31,6 +39,28 @@ let database: TestDatabase;
 let items: ItemRepository;
 let service: ItemService;
 let clock: number;
+/** Answers of the source by asked id. An unknown id is `unavailable`. */
+let works: Record<string, WorkLookup>;
+let lookups: string[];
+
+const work = (id: string, patch: Partial<Work> = {}): Work => ({
+  source: "NEODB",
+  id,
+  url: `https://neodb.social/movie/${id}`,
+  type: "FILM",
+  title: "花样年华",
+  originalTitle: "花樣年華",
+  originalLanguage: "yue",
+  creator: "王家卫",
+  year: 2000,
+  ...patch,
+});
+const pick = (id: string, filled: FillField[] = []): WorkChange => ({
+  kind: "pick",
+  source: "NEODB",
+  id,
+  filled,
+});
 
 const input = (patch: Partial<ItemInput> = {}): ItemInput => ({
   type: "FILM",
@@ -73,9 +103,15 @@ afterAll(async () => {
 beforeEach(async () => {
   await clearContentTables(database.db);
   clock = START.getTime();
+  works = {};
+  lookups = [];
   service = createItemService({
     items,
     isOwner: (actor) => actor?.user.role === "OWNER",
+    lookUpWork: async (_source, id) => {
+      lookups.push(id);
+      return works[id] ?? { ok: false, reason: "unavailable" };
+    },
     // Each call is one second later than the one before.
     now: () => new Date((clock += 1000)),
   });
@@ -113,6 +149,181 @@ describe("partial dates (ADR-0048)", () => {
   it("compares at the shorter precision", () => {
     expect(isInOrder("2025-10", "2025")).toBe(true);
     expect(isInOrder("2025-10", "2025-09-30")).toBe(false);
+  });
+});
+
+describe("filling the form (FR-LIFE-08)", () => {
+  it("changes empty fields only, and keeps a title with its language", () => {
+    const stored = input({ title: "Mine", creator: "" });
+    const { values, filled } = applyFill(stored, toFill(work("a")), {});
+
+    expect(values).toMatchObject({
+      type: "FILM",
+      title: "Mine",
+      originalTitle: "花樣年華",
+      originalLanguage: "yue",
+      creator: "王家卫",
+      year: "2000",
+    });
+    expect(filled).not.toHaveProperty("title");
+
+    const typed = input({ originalTitle: "Mine", originalLanguage: "" });
+    expect(applyFill(typed, toFill(work("a")), {}).values).toMatchObject({
+      originalTitle: "Mine",
+      originalLanguage: "",
+    });
+  });
+
+  it("replaces what an earlier pick filled, not what was typed since", () => {
+    const first = applyFill(input({ title: "" }), toFill(work("a")), {
+      type: "FILM",
+    });
+    const edited = { ...first.values, creator: "Typed" };
+    const next = toFill(
+      work("b", { type: "SERIES", title: "繁花", creator: "X", year: null }),
+    );
+    const second = applyFill(edited, next, first.filled);
+
+    expect(second.values).toMatchObject({
+      type: "SERIES",
+      title: "繁花",
+      creator: "Typed",
+      year: "",
+    });
+    expect(
+      untouchedFields({ ...second.values, title: "Other" }, second.filled),
+    ).toEqual(["type", "originalTitle", "originalLanguage", "year"]);
+  });
+
+  it("leaves out an original title whose language the form lacks", () => {
+    expect(toFill(work("a", { originalLanguage: "is" }))).toMatchObject({
+      originalTitle: "",
+      originalLanguage: "",
+    });
+  });
+});
+
+describe("picked works (ADR-0046)", () => {
+  it("stores the source's answer, not the browser's facts", async () => {
+    works.a = { ok: true, work: work("a") };
+    const result = await service.create(
+      OWNER,
+      input({ title: "Forged", creator: "Typed", year: "1999" }),
+      pick("a", ["title", "year"]),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      item: {
+        title: "花样年华",
+        year: 2000,
+        creator: "Typed",
+        work: {
+          source: "NEODB",
+          externalId: "a",
+          url: "https://neodb.social/movie/a",
+        },
+      },
+    });
+  });
+
+  it("writes nothing when the source fails, and a hand-typed save works", async () => {
+    const failed = await service.create(OWNER, input(), pick("a"));
+    expect(failed).toMatchObject({
+      reason: "work_failed",
+      failure: "unavailable",
+    });
+    expect(await items.count("")).toBe(0);
+
+    expect((await create()).work).toBeNull();
+  });
+
+  it("reads the form before it asks the source", async () => {
+    const result = await service.create(
+      OWNER,
+      input({ finishedOn: "2025-13" }),
+      pick("a"),
+    );
+    expect(result).toMatchObject({ reason: "invalid" });
+    expect(lookups).toEqual([]);
+  });
+
+  it("finds the entry of a known work, also under a merged id", async () => {
+    works.a = { ok: true, work: work("a") };
+    works.old = { ok: true, work: work("a") };
+    const first = await service.create(OWNER, input(), pick("a"));
+    if (!first.ok) throw new Error("not created");
+    const listed = { ok: false, reason: "listed", itemId: first.item.id };
+
+    expect(await service.pickWork(OWNER, "NEODB", "a", null)).toEqual(listed);
+    expect(await service.pickWork(OWNER, "NEODB", "old", null)).toEqual(listed);
+    expect(await service.create(OWNER, input(), pick("a"))).toEqual(listed);
+
+    // The entry itself may be filled again.
+    expect(
+      await service.pickWork(OWNER, "NEODB", "a", first.item.id),
+    ).toMatchObject({ ok: true, fill: { title: "花样年华" } });
+
+    // A deleted entry frees its work.
+    await service.remove(OWNER, first.item.id);
+    expect(await service.pickWork(OWNER, "NEODB", "a", null)).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("names the other entry when two tabs save one work at once", async () => {
+    works.a = { ok: true, work: work("a") };
+    const mine = await create();
+    let rival = "";
+    const racing = createItemService({
+      items,
+      isOwner: () => true,
+      // The other tab saves while this one waits for the source.
+      lookUpWork: async () => {
+        const saved = await service.create(OWNER, input(), pick("a"));
+        if (saved.ok) rival = saved.item.id;
+        return works.a;
+      },
+    });
+
+    const created = await racing.create(OWNER, input(), pick("a"));
+    expect(rival).not.toBe("");
+    expect(created).toEqual({ ok: false, reason: "listed", itemId: rival });
+
+    await service.remove(OWNER, rival);
+    const updated = await racing.update(
+      OWNER,
+      mine.id,
+      input({ title: "Changed" }),
+      mine.updatedAt,
+      pick("a"),
+    );
+    expect(updated).toEqual({ ok: false, reason: "listed", itemId: rival });
+    expect((await items.findById(mine.id))?.title).toBe(mine.title);
+  });
+
+  it("keeps, replaces, and removes the link of an entry", async () => {
+    works.a = { ok: true, work: work("a") };
+    works.b = { ok: true, work: work("b") };
+    const created = await service.create(OWNER, input(), pick("a"));
+    if (!created.ok) throw new Error("not created");
+    let item = created.item;
+    const save = async (change?: WorkChange) => {
+      const result = await service.update(
+        OWNER,
+        item.id,
+        toItemInput(item),
+        item.updatedAt,
+        change,
+      );
+      if (!result.ok) throw new Error(JSON.stringify(result));
+      item = result.item;
+      return item.work?.externalId ?? null;
+    };
+
+    expect(await save()).toBe("a");
+    expect(await save(pick("b"))).toBe("b");
+    expect(await save({ kind: "remove" })).toBeNull();
   });
 });
 
@@ -191,6 +402,7 @@ describe("item service", () => {
         () => service.listForOwner(actor, 1),
         () => service.get(actor, id),
         () => service.listTags(actor),
+        () => service.pickWork(actor, "NEODB", "a", null),
         () => service.create(actor, input()),
         () => service.update(actor, id, input(), updatedAt),
         () => service.remove(actor, id),

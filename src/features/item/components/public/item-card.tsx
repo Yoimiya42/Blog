@@ -1,3 +1,5 @@
+import { ExternalLink } from "lucide-react";
+
 import type { LifeCategory } from "@/config/content-types";
 
 import { itemPath } from "../../schema";
@@ -43,6 +45,14 @@ export function ItemCard({
       </div>
       {item.recommendation ? (
         <p className="life-card__line">{item.recommendation}</p>
+      ) : null}
+      {item.source ? (
+        <p className="life-card__source">
+          <a href={item.source.url} rel="noopener noreferrer" target="_blank">
+            资料来自 {item.source.name}
+            <ExternalLink aria-hidden="true" />
+          </a>
+        </p>
       ) : null}
     </ItemDialog>
   );

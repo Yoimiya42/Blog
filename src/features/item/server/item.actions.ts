@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 
 import { requireOwner } from "@/features/auth";
 import { setFlash } from "@/lib/flash";
+import { isWorkSource, WORK_SOURCES } from "@/lib/metadata";
 
+import { FILL_FIELDS, type WorkChange } from "../fill";
 import {
   fromItemVersion,
   type ItemField,
@@ -13,7 +15,7 @@ import {
   type ItemInput,
   type ItemMutationResult,
 } from "../schema";
-import { getItemService } from "./item.service";
+import { getItemService, type PickResult } from "./item.service";
 
 const ADMIN_PATH = "/admin/life";
 
@@ -24,6 +26,8 @@ const ITEM_CHANGED =
 export interface ItemFormState {
   fieldErrors: ItemFieldErrors;
   formError?: string;
+  /** An entry that already holds the picked work. */
+  listedId?: string;
 }
 
 /** A forged request can send files or repeat a field; treat those as blank. */
@@ -50,6 +54,28 @@ function readInput(formData: FormData): ItemInput {
   };
 }
 
+/**
+ * The form names a picked work by source and id only. Anything malformed
+ * keeps the stored link, and an unknown field name is dropped.
+ */
+function readWorkChange(formData: FormData): WorkChange {
+  const kind = formData.get("work");
+  const source = formData.get("workSource");
+  const id = formData.get("workId");
+  if (kind === "remove") return { kind };
+  if (kind !== "pick" || !isWorkSource(source) || typeof id !== "string") {
+    return { kind: "keep" };
+  }
+
+  const filled = String(formData.get("filled") ?? "").split(",");
+  return {
+    kind,
+    source,
+    id,
+    filled: FILL_FIELDS.filter((field) => filled.includes(field)),
+  };
+}
+
 /** A saved entry is public at once (FR-ADMIN-12). */
 function revalidateEntries(): void {
   revalidatePath("/life", "layout");
@@ -60,6 +86,23 @@ function failure(
   result: Exclude<ItemMutationResult, { ok: true }>,
 ): ItemFormState {
   if (result.reason === "invalid") return { fieldErrors: result.fieldErrors };
+  if (result.reason === "listed") {
+    return {
+      fieldErrors: {},
+      formError: "Not saved. This work is already in the list.",
+      listedId: result.itemId,
+    };
+  }
+  if (result.reason === "work_failed") {
+    const { name } = WORK_SOURCES[result.source];
+    return {
+      fieldErrors: {},
+      formError:
+        result.failure === "not_found"
+          ? `Not saved. ${name} no longer has this work. Remove the link, then save.`
+          : `Not saved. ${name} did not answer. Save again, or remove the link first.`,
+    };
+  }
 
   return {
     fieldErrors: {},
@@ -74,7 +117,11 @@ export async function createItemAction(
   const session = await requireOwner();
   const service = await getItemService();
 
-  const result = await service.create(session, readInput(formData));
+  const result = await service.create(
+    session,
+    readInput(formData),
+    readWorkChange(formData),
+  );
   if (!result.ok) return failure(result);
 
   revalidateEntries();
@@ -102,12 +149,29 @@ export async function updateItemAction(
     itemId,
     readInput(formData),
     ifUpdatedAt,
+    readWorkChange(formData),
   );
   if (!result.ok) return failure(result);
 
   revalidateEntries();
   await setFlash("Entry updated.");
   redirect(ADMIN_PATH);
+}
+
+/**
+ * Fills the form from a search result. The arguments come from the browser:
+ * the service asks the source itself and trusts nothing but the answer.
+ */
+export async function pickWorkAction(
+  source: string,
+  workId: string,
+  itemId: string | null,
+): Promise<PickResult> {
+  const session = await requireOwner();
+  if (!isWorkSource(source)) throw new Error("unknown metadata source");
+
+  const service = await getItemService();
+  return service.pickWork(session, source, String(workId), itemId);
 }
 
 /** Returns the message the list shows; the caller stays on its page. */

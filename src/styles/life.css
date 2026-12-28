@@ -225,6 +225,27 @@ html:has(.life-card:modal) {
   overflow-wrap: anywhere;
 }
 
+.formal .life-card__source {
+  grid-column: 1 / -1;
+  align-self: end;
+  /* The link is tall enough to tap; the text keeps its place. */
+  margin-block: -0.75rem;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.formal .life-card__source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+}
+
+.formal .life-card__source svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
 .formal .life-card__missing {
   grid-column: 1 / -1;
   padding: 1.5rem 2.5rem 1.5rem 0.25rem;
@@ -233,18 +254,23 @@ html:has(.life-card:modal) {
 @media (min-width: 40rem) {
   .formal .life-card__in {
     grid-template-columns: 13rem minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     gap: 1.5rem 2rem;
     padding: 2rem;
   }
 
   .formal .life-card .life-cover {
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
     align-self: start;
   }
 
-  .formal .life-card__line {
+  .formal .life-card__line,
+  .formal .life-card__source {
     grid-column: 2;
+  }
+
+  .formal .life-card__source {
+    grid-row: 3;
   }
 
   .formal .life-card__title {

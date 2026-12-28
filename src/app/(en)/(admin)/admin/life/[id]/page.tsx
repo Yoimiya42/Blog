@@ -48,10 +48,13 @@ export default async function EditLifeEntryPage({
         <DeleteItemButton itemId={item.id} returnTo="/admin/life" />
       </div>
       <ItemForm
+        // One entry can lead to another: a work already in the list opens it.
+        key={item.id}
         item={{
           id: item.id,
           version: toItemVersion(item.updatedAt),
           values: toItemInput(item),
+          work: item.work,
         }}
         tagLimit={TAGS_PER_POST_MAX}
         tagSuggestions={tags}

@@ -6,12 +6,14 @@ import {
   toEpochMilliseconds,
   type EpochMilliseconds,
 } from "@/lib/db/types";
+import type { WorkSource } from "@/lib/metadata";
 
 import type {
   Item,
   ItemDetails,
   ItemExperience,
   ItemStatus,
+  ItemWork,
   OriginalLanguage,
 } from "../schema";
 
@@ -27,6 +29,9 @@ interface ItemRow {
   score: number | null;
   recommendation: string;
   cover_id: string | null;
+  source: string | null;
+  external_id: string | null;
+  external_url: string | null;
   /** JSON array of tag names in position order. */
   tags: string;
   /** JSON object of the first viewing, or null. */
@@ -37,7 +42,8 @@ interface ItemRow {
 
 // One query per page: tags and the first viewing come back as JSON.
 const ITEM_COLUMNS = `id, type, title, original_title, original_language,
-  creator, year, status, score, recommendation, cover_id, created_at, updated_at,
+  creator, year, status, score, recommendation, cover_id, source, external_id,
+  external_url, created_at, updated_at,
   (SELECT json_group_array(value) FROM (
      SELECT value FROM item_facet
      WHERE item_id = item.id AND facet = 'TAG'
@@ -70,6 +76,15 @@ function toItem(row: ItemRow): Item {
     score: row.score,
     recommendation: row.recommendation,
     coverId: row.cover_id,
+    // The three are always written together.
+    work:
+      row.source === null
+        ? null
+        : {
+            source: row.source as WorkSource,
+            externalId: row.external_id!,
+            url: row.external_url!,
+          },
     tags: JSON.parse(row.tags) as string[],
     experience:
       row.experience === null
@@ -99,6 +114,10 @@ function detailValues(details: ItemDetails) {
     details.score,
     details.recommendation,
   ];
+}
+
+function workValues(work: ItemWork | null) {
+  return [work?.source ?? null, work?.externalId ?? null, work?.url ?? null];
 }
 
 export function createItemRepository(db: D1Database) {
@@ -181,6 +200,7 @@ export function createItemRepository(db: D1Database) {
       id: string,
       details: ItemDetails,
       experience: ItemExperience | null,
+      work: ItemWork | null,
       now: Date,
     ): Promise<Item> {
       const timestamp = toEpochMilliseconds(now);
@@ -189,10 +209,17 @@ export function createItemRepository(db: D1Database) {
           .prepare(
             `INSERT INTO item (
                id, type, title, original_title, original_language, creator,
-               year, status, score, recommendation, created_at, updated_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               year, status, score, recommendation, source, external_id,
+               external_url, created_at, updated_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(id, ...detailValues(details), timestamp, timestamp),
+          .bind(
+            id,
+            ...detailValues(details),
+            ...workValues(work),
+            timestamp,
+            timestamp,
+          ),
         ...tagReplacement(id, details.tags, ALWAYS),
         ...(experience
           ? [experienceUpsert(id, experience, timestamp, ALWAYS)]
@@ -217,6 +244,8 @@ export function createItemRepository(db: D1Database) {
         details: ItemDetails;
         experience: ItemExperience | null;
         removeExperienceId: string | null;
+        /** Left out to keep the stored one. */
+        work?: ItemWork | null;
       },
       now: Date,
       ifUpdatedAt: Date,
@@ -255,11 +284,18 @@ export function createItemRepository(db: D1Database) {
             `UPDATE item SET
                type = ?, title = ?, original_title = ?, original_language = ?,
                creator = ?, year = ?, status = ?, score = ?,
-               recommendation = ?, updated_at = max(?, updated_at + 1)
+               recommendation = ?,
+               ${change.work === undefined ? "" : "source = ?, external_id = ?, external_url = ?,"}
+               updated_at = max(?, updated_at + 1)
              WHERE ${filter}
              RETURNING id`,
           )
-          .bind(...detailValues(change.details), timestamp, ...filterValues),
+          .bind(
+            ...detailValues(change.details),
+            ...(change.work === undefined ? [] : workValues(change.work)),
+            timestamp,
+            ...filterValues,
+          ),
       );
 
       const results = await db.batch<{ id: string }>(statements);
@@ -269,6 +305,22 @@ export function createItemRepository(db: D1Database) {
     },
 
     findById: findLive,
+
+    /** The live entry filled from this work. There is at most one. */
+    async findIdByWork(
+      source: WorkSource,
+      externalId: string,
+    ): Promise<string | null> {
+      const row = await db
+        .prepare(
+          `SELECT id FROM item
+           WHERE source = ? AND external_id = ? AND deleted_at IS NULL`,
+        )
+        .bind(source, externalId)
+        .first<{ id: string }>();
+
+      return row?.id ?? null;
+    },
 
     /** Live entries whose title or original title holds `query`. */
     async list(query: string, limit: number, offset: number): Promise<Item[]> {
