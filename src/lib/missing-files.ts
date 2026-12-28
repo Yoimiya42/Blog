@@ -7,10 +7,15 @@
  * and must not depend on one of them.
  */
 
-/** One reload each. Together longer than the 14 seconds measured in #195. */
-export const RELOAD_DELAYS_MS = [500, 2_000, 5_000, 10_000];
-/** After this long, a missing file belongs to another deploy. */
-export const RELOAD_WINDOW_MS = 60_000;
+/**
+ * One reload each, 77 seconds in all. Production mixed two versions for more
+ * than 30 seconds, and one Worker Preview for 50 (#195, ADR-0051).
+ */
+export const RELOAD_DELAYS_MS = [
+  500, 2_000, 4_000, 6_000, 8_000, 10_000, 12_000, 15_000, 20_000,
+];
+/** This long after the last reload, a missing file belongs to another deploy. */
+export const RELOAD_WINDOW_MS = 120_000;
 export const RELOAD_KEY = "missing-file-reloads";
 
 export const missingFilesScript = `(function () {
@@ -27,7 +32,7 @@ export const missingFilesScript = `(function () {
     var now = Date.now();
     var past = null;
     try { past = JSON.parse(sessionStorage.getItem("${RELOAD_KEY}")); } catch (e) {}
-    if (!past || !(now - past.since < ${RELOAD_WINDOW_MS})) past = { since: now, count: 0 };
+    if (!past || !(now - past.at < ${RELOAD_WINDOW_MS})) past = { at: now, count: 0 };
     if (past.count >= delays.length) return;
     busy = true;
     setTimeout(function () {
@@ -37,6 +42,7 @@ export const missingFilesScript = `(function () {
       fetch(url, { cache: "no-store" }).then(function () {
         if (typed) return;
         past.count += 1;
+        past.at = Date.now();
         // Without a stored count the reloads could go on for ever.
         try { sessionStorage.setItem("${RELOAD_KEY}", JSON.stringify(past)); } catch (e) { return; }
         location.reload();

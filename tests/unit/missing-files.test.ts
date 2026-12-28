@@ -97,14 +97,13 @@ describe("missing script files (ADR-0050)", () => {
 
   it("gives up on a file that stays missing, and starts afresh later", async () => {
     const tab = openTab();
-    for (let load = 0; load < 10; load += 1) {
+    // Slow page loads between the reloads must not start a new round.
+    for (let load = 0; load < 30; load += 1) {
       tab.load().fail();
-      await tab.wait(Math.max(...RELOAD_DELAYS_MS));
+      await tab.wait(30_000);
+      if (tab.reload.mock.calls.length <= load) break;
     }
-    // Ten loads in the time of one deploy and a half: two rounds at most.
-    expect(tab.reload.mock.calls.length).toBeLessThanOrEqual(
-      RELOAD_DELAYS_MS.length * 2,
-    );
+    expect(tab.reload).toHaveBeenCalledTimes(RELOAD_DELAYS_MS.length);
 
     tab.reload.mockClear();
     await tab.wait(RELOAD_WINDOW_MS);
