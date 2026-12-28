@@ -8,13 +8,13 @@ export const metadata: Metadata = {
   description: "What this site collects, why, and for how long.",
 };
 
-const UPDATED = "2026-12-27";
+const UPDATED = "2026-12-28";
 
 /**
  * PRD 6.5 privacy notice of the personal site; the homepage has its own
  * (FR-SITE-01). Every period here is enforced in code: cookie
- * lifetimes in their options, deletions by the daily purge (ADR-0043). Change
- * both together.
+ * lifetimes in their options, deletions by the daily purge (ADR-0043), and
+ * backups by the bucket's lifecycle rule (ADR-0049). Change both together.
  */
 export default function PrivacyPage() {
   const email = siteConfig.contactEmail;
@@ -64,6 +64,12 @@ export default function PrivacyPage() {
             <strong>Server logs.</strong> The site runs on Cloudflare Workers.
             Cloudflare logs each request, which can include your IP address and
             browser, and keeps those logs for up to seven days.
+          </li>
+          <li>
+            <strong>Backups.</strong> The database is copied to private storage
+            every week, and each copy is deleted after 90 days. A copy includes
+            likes, so a like you remove can stay in older copies until then.
+            Sign-in codes, sessions, and network addresses are never copied.
           </li>
           <li>
             <strong>Photos.</strong> Location data is removed from every
