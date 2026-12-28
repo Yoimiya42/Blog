@@ -261,12 +261,48 @@ describe("life list home (FR-LIFE-18)", () => {
     expect(html.indexOf("此刻")).toBeLessThan(html.indexOf("最近"));
   });
 
+  it("counts repeats in their own year and dropped works in none", async () => {
+    await insert("twice", { score: 9 }, ["2024", "2026-05"]);
+    await insert("book", { type: "BOOK", score: 8 }, ["2026-02-03"]);
+    await insert("undated", { score: 8 }, [null]);
+    await insert("dropped", { status: "DROPPED", score: 1 }, ["2026"]);
+    await insert("left", { type: "GAME", pace: "MAIN", score: 10 }, ["2025"]);
+    await insert("gone", { deleted_at: 1, score: 1 }, ["2026"]);
+
+    const { numbers } = await service.getHome();
+    expect(numbers.years).toEqual([
+      {
+        year: 2026,
+        total: 2,
+        sizes: [
+          { category: "movies", size: 1 },
+          { category: "books", size: 1 },
+        ],
+      },
+      { year: 2024, total: 1, sizes: [{ category: "movies", size: 1 }] },
+    ]);
+    // 9, 8, 8, and 10: leaving a game keeps its score.
+    expect(numbers.average).toBe(8.8);
+    expect(numbers.scores).toHaveLength(10);
+    expect(numbers.scores.slice(0, 3)).toEqual([
+      { score: 10, total: 1 },
+      { score: 9, total: 1 },
+      { score: 8, total: 2 },
+    ]);
+
+    const html = renderToStaticMarkup(
+      LifeHome({ home: await service.getHome() }),
+    );
+    expect(html).toContain("影视 1 · 书籍 1");
+    expect(html).toContain("平均 8.8");
+  });
+
   it("leaves out what is empty", async () => {
     const empty = renderToStaticMarkup(
       LifeHome({ home: await service.getHome() }),
     );
     expect(empty).toContain("还没有内容。");
-    expect(empty).not.toMatch(/此刻|最近|分类/);
+    expect(empty).not.toMatch(/此刻|最近|分类|每年|评分/);
   });
 });
 

@@ -584,6 +584,43 @@ export function createItemRepository(db: D1Database) {
       return added.meta.changes > 0;
     },
 
+    /**
+     * Times through a work that ended in a known year, per year and type
+     * (FR-LIFE-07). A repeat counts in its own year. A dropped work counts in
+     * none, and a long-running game has periods, not times (`timesSeen`).
+     */
+    async countFinishedByYear(): Promise<
+      { year: number; type: ContentType; total: number }[]
+    > {
+      const { results } = await db
+        .prepare(
+          `SELECT CAST(substr(finished_on, 1, 4) AS INTEGER) AS year, type,
+             count(*) AS total
+           FROM item_experience
+           JOIN item ON item.id = item_experience.item_id
+           WHERE finished_on IS NOT NULL AND deleted_at IS NULL
+             AND status <> 'DROPPED' AND pace IS NULL
+           GROUP BY 1, type`,
+        )
+        .all<{ year: number; type: ContentType; total: number }>();
+
+      return results;
+    },
+
+    /** Live entries at each score. */
+    async countByScore(): Promise<{ score: number; total: number }[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT score, count(*) AS total FROM item
+           WHERE deleted_at IS NULL AND score IS NOT NULL
+             AND status <> 'DROPPED'
+           GROUP BY score`,
+        )
+        .all<{ score: number; total: number }>();
+
+      return results;
+    },
+
     /** Live entries of each type that has any. */
     async countEachType(): Promise<{ type: ContentType; total: number }[]> {
       const { results } = await db
