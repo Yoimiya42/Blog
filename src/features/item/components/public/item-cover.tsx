@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Cloudflare Images serves fixed widths (ADR-0021). */
+import type { LifeCategory } from "@/config/content-types";
+
 import type { PublicItem } from "../../server/public-item.service";
 
 /**
@@ -10,15 +12,20 @@ export function ItemCover({
   item,
   sizes,
   eager = false,
+  category,
 }: {
   item: PublicItem;
   sizes: string;
   eager?: boolean;
+  category: LifeCategory;
 }) {
   const { cover } = item;
+  const isMusic = category === "music";
+  // Most songs have no cover, and an empty frame says nothing about them.
+  if (isMusic && !cover) return null;
 
   return (
-    <div className="life-cover">
+    <div className={isMusic ? "life-cover life-cover--square" : "life-cover"}>
       {cover ? (
         <img
           alt=""

@@ -10,6 +10,7 @@ export const contentTypes = {
   ANIME: { adminLabel: "Anime", category: "movies" },
   BOOK: { adminLabel: "Book", category: "books" },
   GAME: { adminLabel: "Game", category: "games" },
+  SONG: { adminLabel: "Song", category: "music" },
 } as const satisfies Record<string, { adminLabel: string; category: string }>;
 
 export type ContentType = keyof typeof contentTypes;
@@ -32,6 +33,8 @@ interface CategoryText {
   admin: { time: string; again: string };
   /** Works before this year are mistakes. */
   firstYear: number;
+  /** Covers lead a grid. Songs read better as rows of text. */
+  layout: "grid" | "rows";
 }
 
 /** Public categories, in the order visitors see them, in Chinese (ADR-0047). */
@@ -45,6 +48,7 @@ export const lifeCategories = {
     collection: "片单",
     admin: { time: "viewing", again: "Seen again today" },
     firstYear: 1870,
+    layout: "grid",
   },
   books: {
     label: "书籍",
@@ -55,6 +59,7 @@ export const lifeCategories = {
     collection: "书单",
     admin: { time: "reading", again: "Read again today" },
     firstYear: 1000,
+    layout: "grid",
   },
   games: {
     label: "游戏",
@@ -65,6 +70,19 @@ export const lifeCategories = {
     collection: "游戏单",
     admin: { time: "playthrough", again: "Played again today" },
     firstYear: 1950,
+    layout: "grid",
+  },
+  music: {
+    label: "音乐",
+    seen: "听过",
+    status: { WISHLIST: "想听", DOING: "在听", DROPPED: "不听了" },
+    // A song is not finished on a day; without one, the newest entry leads.
+    latest: "最近加入",
+    unit: "首",
+    collection: "歌单",
+    admin: { time: "listening", again: "Heard again today" },
+    firstYear: 1000,
+    layout: "rows",
   },
 } as const satisfies Record<
   (typeof contentTypes)[ContentType]["category"],

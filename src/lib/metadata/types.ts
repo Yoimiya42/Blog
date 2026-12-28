@@ -2,8 +2,10 @@ import type { ContentType } from "@/config/content-types";
 
 /** Catalogues that entries are filled from (ADR-0046). */
 export const WORK_SOURCES = {
-  NEODB: { name: "NeoDB" },
-  BANGUMI: { name: "Bangumi" },
+  NEODB: { name: "NeoDB", hasCovers: true },
+  BANGUMI: { name: "Bangumi", hasCovers: true },
+  // Its covers may stand only beside Apple's badge (ADR-0046).
+  APPLE: { name: "Apple Music", hasCovers: false },
 } as const;
 
 export type WorkSource = keyof typeof WORK_SOURCES;

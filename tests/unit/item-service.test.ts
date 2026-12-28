@@ -436,6 +436,20 @@ describe("covers (ADR-0048)", () => {
     },
   );
 
+  it("never takes a cover from a source that may not share it", async () => {
+    works.song = {
+      ok: true,
+      work: work("song", { source: "APPLE", type: "SONG" }),
+    };
+    const { item, coverFailed } = await add({
+      kind: "pick",
+      source: "APPLE",
+      id: "song",
+      filled: [],
+    });
+    expect([item.coverId, coverFailed]).toEqual([null, false]);
+  });
+
   it("tries again on request, and replaces the old cover", async () => {
     const { item } = await add(pick("bad"));
     works.bad = works.a;

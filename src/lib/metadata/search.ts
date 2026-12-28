@@ -1,3 +1,4 @@
+import { appleSearchUrl, readAppleSongs } from "./apple";
 import {
   BANGUMI_SEARCH_URL,
   bangumiSearchRequest,
@@ -9,12 +10,13 @@ import {
   readNeodbResults,
   type NeodbCategory,
 } from "./neodb";
+import { failureOf } from "./request";
 import type { Work, WorkSearch, WorkSource } from "./types";
 
 const TIMEOUT_MS = 10_000;
 
 /** What the owner looks for, which decides the source (ADR-0046). */
-export type WorkKind = "SCREEN" | "ANIME" | "BOOK" | "GAME";
+export type WorkKind = "SCREEN" | "ANIME" | "BOOK" | "GAME" | "SONG";
 
 /** Runs in the browser. Never rejects, unless `signal` stopped it. */
 async function search(
@@ -33,8 +35,7 @@ async function search(
   try {
     const response = await fetch(url, { ...init, signal: request.signal });
     if (!response.ok) {
-      const reason = response.status === 429 ? "busy" : "unavailable";
-      return { ok: false, source, reason };
+      return { ok: false, source, reason: failureOf(response.status) };
     }
     return { ok: true, source, works: read(await response.json()) };
   } catch {
@@ -59,6 +60,9 @@ export async function searchWorks(
       readNeodbResults,
       signal,
     );
+  if (kind === "SONG") {
+    return search("APPLE", appleSearchUrl(query), {}, readAppleSongs, signal);
+  }
   if (kind === "BOOK") return searchNeodb("book");
   if (kind === "SCREEN") return searchNeodb("movie,tv");
 

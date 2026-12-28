@@ -1,9 +1,21 @@
+import type { WorkFailure } from "./types";
+
 /** Every host the Worker may read for the life list (ADR-0046). */
-const ALLOWED_HOSTS = ["neodb.social", "api.bgm.tv", "lain.bgm.tv"];
+const ALLOWED_HOSTS = [
+  "neodb.social",
+  "api.bgm.tv",
+  "lain.bgm.tv",
+  "itunes.apple.com",
+];
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 8_000;
 /** Bangumi asks clients to name their project (ADR-0046). */
 const USER_AGENT = "Yoimiya42/Blog (https://github.com/Yoimiya42/Blog)";
+
+/** Apple answers 403, not 429, to more than about 20 requests a minute. */
+export function failureOf(status: number): WorkFailure {
+  return status === 429 || status === 403 ? "busy" : "unavailable";
+}
 
 /** Follows redirects by hand, because each host must be allowed. */
 export async function requestSource(

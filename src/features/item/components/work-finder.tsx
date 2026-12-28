@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Gamepad2,
   LoaderCircle,
+  Music,
   PencilLine,
   Search,
   Sparkles,
@@ -52,10 +53,9 @@ function failureText(
 }
 
 function factsLine(work: Work): string {
-  const kind =
-    work.type === "BOOK" || work.type === "GAME"
-      ? null
-      : contentTypes[work.type].adminLabel;
+  const kind = ["BOOK", "GAME", "SONG"].includes(work.type)
+    ? null
+    : contentTypes[work.type].adminLabel;
 
   return [kind, work.year, work.creator, work.edition, work.originalTitle]
     .filter(Boolean)
@@ -205,7 +205,7 @@ export function WorkFinder({
       <form className="mt-4 space-y-3" onSubmit={runSearch} role="search">
         <ToggleGroup
           aria-label="What to search"
-          className="grid-cols-2 sm:grid-cols-4"
+          className="grid-cols-3 sm:grid-cols-5"
           onValueChange={(value) => value && onKind(value as WorkKind)}
           type="single"
           value={kind}
@@ -225,6 +225,10 @@ export function WorkFinder({
           <ToggleGroupItem value="GAME">
             <Gamepad2 aria-hidden />
             Game
+          </ToggleGroupItem>
+          <ToggleGroupItem value="SONG">
+            <Music aria-hidden />
+            Song
           </ToggleGroupItem>
         </ToggleGroup>
         <div className="flex gap-2">

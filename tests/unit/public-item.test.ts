@@ -516,6 +516,32 @@ describe("life list markup", () => {
     expect(html).not.toContain("看");
   });
 
+  it("lists songs as rows with the owner's line, without empty frames", () => {
+    const song: PublicItem = {
+      ...bare,
+      title: "Automatic",
+      creator: "宇多田光",
+      year: 1998,
+      recommendation: "十五岁写的。",
+    };
+    const render = (item: PublicItem) =>
+      renderToStaticMarkup(
+        ItemGrid({ category: "music", list: listOf([item]) }),
+      );
+    expect(render(song)).toContain("宇多田光 · 1998");
+    expect(render(song)).toContain("十五岁写的。");
+    expect(render(song)).not.toContain("life-cover");
+
+    address.category = "music";
+    const card = (item: PublicItem) =>
+      renderToStaticMarkup(ItemCard({ category: "music", item, over: false }));
+    expect(card(song)).not.toContain("life-cover");
+    expect(card({ ...song, cover: COVER })).toContain("life-cover--square");
+    const source = { name: "Apple Music", url: "https://music.apple.com/hk/a" };
+    expect(card({ ...song, source })).toContain("在 Apple Music 上听");
+    address.category = "movies";
+  });
+
   it("tells an empty result from an empty category", () => {
     const empty = page([], {
       query: { ...DEFAULT_LIST_QUERY, tag: "gone" },

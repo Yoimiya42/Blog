@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { downloadCover, lookUpWork, searchWorks } from "@/lib/metadata";
+import {
+  downloadCover,
+  lookUpSongs,
+  lookUpWork,
+  searchWorks,
+} from "@/lib/metadata";
 import { MAX_COVER_BYTES } from "@/lib/metadata/cover";
+import { appleSearchUrl, readAppleSongs } from "@/lib/metadata/apple";
 import { readBangumiWork } from "@/lib/metadata/bangumi";
 import { readNeodbWork } from "@/lib/metadata/neodb";
 
@@ -185,6 +191,129 @@ const STAR_RAIL = {
     { key: "发行", value: "米哈游" },
   ],
 };
+
+const AUTOMATIC = {
+  kind: "song",
+  trackId: 1444899623,
+  trackName: "Automatic",
+  artistName: "宇多田光",
+  collectionName: "Automatic / Time Will Tell - Single",
+  releaseDate: "1998-12-09T08:00:00Z",
+  trackViewUrl:
+    "https://music.apple.com/hk/album/automatic/1444899395?i=1444899623&uo=4",
+  artworkUrl100: "https://is1-ssl.mzstatic.com/a/100x100bb.jpg",
+  previewUrl: "https://audio-ssl.itunes.apple.com/a.m4a",
+};
+
+describe("Apple records", () => {
+  it("reads a song without its cover and its preview", () => {
+    expect(readAppleSongs({ results: [AUTOMATIC] })).toEqual([
+      {
+        source: "APPLE",
+        id: "1444899623",
+        url: "https://music.apple.com/hk/album/automatic/1444899395?i=1444899623",
+        type: "SONG",
+        title: "Automatic",
+        originalTitle: null,
+        originalLanguage: null,
+        creator: "宇多田光",
+        year: 1998,
+        edition: "Automatic / Time Will Tell - Single",
+        coverUrl: null,
+      },
+    ]);
+  });
+
+  it.each([
+    ["an album", { kind: "album" }],
+    ["no id", { trackId: undefined }],
+    ["an address elsewhere", { trackViewUrl: "https://evil.example/?i=1" }],
+    [
+      "an address without a song",
+      { trackViewUrl: "https://music.apple.com/hk" },
+    ],
+    ["a broken address", { trackViewUrl: "javascript:1" }],
+  ])("refuses %s", (_name, patch) => {
+    expect(readAppleSongs({ results: [{ ...AUTOMATIC, ...patch }] })).toEqual(
+      [],
+    );
+  });
+
+  it.each([
+    ["首爱 初恋", "hk"],
+    ["宇多田ヒカル", "jp"],
+    ["Yesterday Beatles", "us"],
+  ])("searches %s in the store %s", (query, store) => {
+    const { searchParams } = new URL(appleSearchUrl(query));
+    expect([searchParams.get("term"), searchParams.get("country")]).toEqual([
+      query,
+      store,
+    ]);
+  });
+
+  /** Answers by store; a store without an entry sells nothing. */
+  const stores = (answers: Record<string, object[]>) =>
+    vi.fn(async (input: RequestInfo | URL) => {
+      const country = new URL(String(input)).searchParams.get("country")!;
+      return json({ results: answers[country] ?? [] });
+    });
+  const asked = (fetcher: ReturnType<typeof stores>) =>
+    fetcher.mock.calls.map(([url]) => {
+      const { searchParams } = new URL(String(url));
+      return `${searchParams.get("country")} ${searchParams.get("id")}`;
+    });
+
+  it("takes simplified titles from China and Japanese ones from Japan", async () => {
+    const chinese = { ...AUTOMATIC, trackId: 201575679, trackName: "海阔天空" };
+    const latin = {
+      ...AUTOMATIC,
+      trackId: 1428767877,
+      trackName: "Hanataba Wo Kimini",
+      primaryGenreName: "J-Pop",
+    };
+    const fetcher = stores({
+      cn: [chinese, latin],
+      jp: [{ ...latin, trackName: "花束を君に" }],
+      us: [{ ...AUTOMATIC, trackId: 1441164805, trackName: "Yesterday" }],
+    });
+    const found = await lookUpSongs(
+      ["201575679", "1428767877", "1441164805", "99999", "x"],
+      fetcher,
+    );
+    expect(
+      found.ok && [...found.songs].map(([id, { title }]) => [id, title]),
+    ).toEqual([
+      ["201575679", "海阔天空"],
+      ["1428767877", "花束を君に"],
+      ["1441164805", "Yesterday"],
+    ]);
+    expect(asked(fetcher)).toEqual([
+      "cn 201575679,1428767877,1441164805,99999",
+      "jp 1428767877",
+      "hk 1441164805,99999",
+      "jp 1441164805,99999",
+      "us 1441164805,99999",
+    ]);
+  });
+
+  it("asks nothing about an id of another shape", async () => {
+    const fetcher = stores({});
+    expect(await lookUpWork("APPLE", "1&x=1", fetcher)).toEqual({
+      ok: false,
+      reason: "not_found",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("reads 403 as a rate limit", async () => {
+    const refused = vi.fn(async () => json({}, 403));
+    expect(await lookUpWork("APPLE", "1444899623", refused)).toEqual({
+      ok: false,
+      reason: "busy",
+    });
+    expect(refused).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("Bangumi records", () => {
   it("reads a game", () => {
@@ -414,6 +543,15 @@ describe("search in the browser (ADR-0046)", () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toContain(
       "query=%E8%8A%B1%E6%A0%B7+%26+%E5%B9%B4%E5%8D%8E",
     );
+  });
+
+  it("asks Apple for songs", async () => {
+    answers({ "itunes.apple.com": () => json({ results: [AUTOMATIC] }) });
+    expect(await searchWorks("SONG", "Automatic", signal)).toMatchObject({
+      ok: true,
+      source: "APPLE",
+      works: [{ type: "SONG" }],
+    });
   });
 
   it("asks NeoDB for books", async () => {

@@ -5,7 +5,10 @@ import { lifeCategories, type LifeCategory } from "@/config/content-types";
 
 import { isFiltered, listPath, toListParams } from "../../list-query";
 import { collectionPath, itemPath } from "../../schema";
-import type { PublicItemPage } from "../../server/public-item.service";
+import type {
+  PublicItem,
+  PublicItemPage,
+} from "../../server/public-item.service";
 import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
 import { ItemCover } from "./item-cover";
@@ -17,7 +20,95 @@ const SIZES = "(min-width: 62.5rem) 12.5rem, (min-width: 48rem) 23vw, 30vw";
 /** The first row at the widest layout. */
 const EAGER_COVERS = 5;
 
-/** One category as a cover-led grid (FR-LIFE-01). */
+interface ItemsProps {
+  category: LifeCategory;
+  items: PublicItem[];
+}
+
+function ItemTiles({ category, items }: ItemsProps) {
+  return (
+    <ul className="life-grid">
+      {items.map((item, index) => {
+        const href = itemPath(category, item.id);
+        const status = statusLabel(category, item);
+
+        return (
+          <li className="life-tile" key={item.id}>
+            <ItemCover
+              category={category}
+              eager={index < EAGER_COVERS}
+              item={item}
+              sizes={SIZES}
+            />
+            <h2 className="life-tile__title">
+              {/* The card opens over the list, which must not move. Up to 60
+                    links: prefetched, each would render a page (#58). */}
+              <Link
+                data-entry={href}
+                href={href}
+                prefetch={false}
+                scroll={false}
+              >
+                {item.title}
+              </Link>
+            </h2>
+            <OriginalTitle className="life-tile__original" item={item} />
+            {item.year !== null || item.score !== null || status ? (
+              <p className="life-tile__facts">
+                {item.year === null ? null : <span>{item.year}</span>}
+                {status ? <span>{status}</span> : null}
+                <ItemScore score={item.score} />
+              </p>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Songs (FR-LIFE-12): the title, who sings it, and the owner's line. */
+function ItemRows({ category, items }: ItemsProps) {
+  return (
+    <ul className="life-rows">
+      {items.map((item) => {
+        const href = itemPath(category, item.id);
+        const facts = [
+          item.creator,
+          item.year,
+          statusLabel(category, item),
+        ].filter((fact) => fact !== null);
+
+        return (
+          <li className="life-row" key={item.id}>
+            <div className="life-row__head">
+              <h2 className="life-tile__title">
+                <Link
+                  data-entry={href}
+                  href={href}
+                  prefetch={false}
+                  scroll={false}
+                >
+                  {item.title}
+                </Link>
+              </h2>
+              <ItemScore score={item.score} />
+            </div>
+            <OriginalTitle className="life-tile__original" item={item} />
+            {facts.length > 0 ? (
+              <p className="life-tile__facts">{facts.join(" · ")}</p>
+            ) : null}
+            {item.recommendation ? (
+              <p className="life-row__line">{item.recommendation}</p>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One category: a grid led by covers (FR-LIFE-01), or rows of text. */
 export function ItemGrid({
   category,
   list,
@@ -69,42 +160,11 @@ export function ItemGrid({
       ) : total === 0 ? (
         <p>还没有内容。</p>
       ) : null}
-      <ul className="life-grid">
-        {items.map((item, index) => {
-          const href = itemPath(category, item.id);
-          const status = statusLabel(category, item);
-
-          return (
-            <li className="life-tile" key={item.id}>
-              <ItemCover
-                eager={index < EAGER_COVERS}
-                item={item}
-                sizes={SIZES}
-              />
-              <h2 className="life-tile__title">
-                {/* The card opens over the list, which must not move. Up to 60
-                    links: prefetched, each would render a page (#58). */}
-                <Link
-                  data-entry={href}
-                  href={href}
-                  prefetch={false}
-                  scroll={false}
-                >
-                  {item.title}
-                </Link>
-              </h2>
-              <OriginalTitle className="life-tile__original" item={item} />
-              {item.year !== null || item.score !== null || status ? (
-                <p className="life-tile__facts">
-                  {item.year === null ? null : <span>{item.year}</span>}
-                  {status ? <span>{status}</span> : null}
-                  <ItemScore score={item.score} />
-                </p>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      {lifeCategories[category].layout === "rows" ? (
+        <ItemRows category={category} items={items} />
+      ) : (
+        <ItemTiles category={category} items={items} />
+      )}
 
       {totalPages > 1 ? (
         <nav aria-label="分页" className="pagination">
