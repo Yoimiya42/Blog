@@ -1,0 +1,50 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { createElement, type FunctionComponent } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: () => {}, refresh: () => {} }),
+}));
+
+import EnglishRootLayout from "@/app/(en)/layout";
+import ChineseRootLayout from "@/app/(zh)/layout";
+
+const app = join(process.cwd(), "src", "app");
+const render = (layout: unknown) =>
+  renderToStaticMarkup(
+    createElement(layout as FunctionComponent, null, "content"),
+  );
+
+describe("page language (ADR-0047)", () => {
+  it("declares Chinese below /life and English elsewhere", () => {
+    expect(render(EnglishRootLayout)).toMatch(/^<html lang="en">/);
+    expect(render(ChineseRootLayout)).toMatch(/^<html lang="zh-Hans">/);
+  });
+
+  it("keeps every page under one of the two root layouts", () => {
+    // A layout above the groups would give both the same language.
+    expect(existsSync(join(app, "layout.tsx"))).toBe(false);
+
+    const pages = readdirSync(app, { recursive: true, encoding: "utf8" })
+      .map((path) => path.replaceAll("\\", "/"))
+      .filter((path) => /(^|\/)page\.tsx$/.test(path));
+    const chinese = pages.filter((path) => path.startsWith("(zh)/"));
+
+    expect(pages.every((path) => /^\((en|zh)\)\//.test(path))).toBe(true);
+    expect(chinese.length).toBeGreaterThan(0);
+    expect(chinese.every((path) => path.startsWith("(zh)/life/"))).toBe(true);
+    expect(pages.some((path) => /^\(en\)\/(.*\/)?life\//.test(path))).toBe(
+      false,
+    );
+  });
+
+  it("marks the English parts of the Chinese shell", () => {
+    const html = render(ChineseRootLayout);
+
+    expect(html).toMatch(/<a[^>]*lang="en"[^>]*>Yoimiya/);
+    expect(html).toContain('hrefLang="en"');
+  });
+});

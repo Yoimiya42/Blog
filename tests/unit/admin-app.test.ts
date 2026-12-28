@@ -18,9 +18,9 @@ vi.mock("@/features/auth/server/owner-session", () => ({
   readOwnerSession: () => readOwnerSession(),
 }));
 
-import { metadata as homeMetadata } from "@/app/(site)/page";
-import { metadata as rootMetadata } from "@/app/layout";
-import LoginPage, { metadata as loginMetadata } from "@/app/login/page";
+import { metadata as homeMetadata } from "@/app/(en)/(site)/page";
+import { metadata as rootMetadata } from "@/app/(en)/layout";
+import LoginPage, { metadata as loginMetadata } from "@/app/(en)/login/page";
 import { adminAppMetadata } from "@/config/site";
 import { homeContent } from "@/features/home";
 
@@ -58,7 +58,7 @@ describe("admin on the home screen (FR-ADMIN-15)", () => {
 
   it("is offered by the admin and the sign-in page only", () => {
     const layout = readFileSync(
-      join(root, "src", "app", "(admin)", "admin", "layout.tsx"),
+      join(root, "src", "app", "(en)", "(admin)", "admin", "layout.tsx"),
       "utf8",
     );
 

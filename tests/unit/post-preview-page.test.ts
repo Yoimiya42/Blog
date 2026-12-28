@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import PostPreviewPage from "@/app/(admin)/admin/posts/[id]/preview/page";
+import PostPreviewPage from "@/app/(en)/(admin)/admin/posts/[id]/preview/page";
 import { PostArticle, PostEditorHeader } from "@/features/post";
 
 const SESSION = { user: { role: "OWNER" } };

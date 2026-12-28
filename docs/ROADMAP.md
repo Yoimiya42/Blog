@@ -63,6 +63,18 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 4. Weekly database export and a rehearsed restore (#178).
 5. Build tooling upgrade (#122). It waits for Node 22.19 or later on the owner's computer and does not block M2.
 
+### Slices (M2)
+
+1. Chinese pages and proven card addresses (#185). It is the riskiest part, so it runs first.
+2. Add and edit an entry by hand (#186).
+3. The public list and its cards (#187).
+4. Search a source and fill the form (#188).
+5. Covers in the site's own storage (#189).
+6. Every viewing with its date and city (#190).
+7. Filters and sorting (#191).
+8. Links between the blog, Moments, and the life list (#192).
+9. Ten real films, and the decision on public scores (#193). It waits for the first scheduled backup (#178).
+
 ### Scope notes
 
 - Films and series run through every layer first, from search to the public page. Books then test the shared structure (ADR-0002) while a change is still cheap.

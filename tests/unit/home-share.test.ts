@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { metadata } from "@/app/(site)/page";
+import { metadata } from "@/app/(en)/(site)/page";
 import { homeContent, homeShare } from "@/features/home";
 
 const root = process.cwd();
@@ -37,7 +37,7 @@ describe("homepage share metadata (FR-HOME-12)", () => {
         /openGraph|twitter/.test(readFileSync(join(app, path), "utf8")),
     );
 
-    expect(sharing).toEqual([join("(site)", "page.tsx")]);
+    expect(sharing).toEqual([join("(en)", "(site)", "page.tsx")]);
     expect(
       files.filter((path) => /(opengraph|twitter)-image/.test(path)),
     ).toEqual([]);
