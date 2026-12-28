@@ -21,11 +21,13 @@ async function typeBeforeScripts(
   path: string,
   field: { role: "textbox" | "searchbox"; name: string },
   text: string,
+  whileHeld: () => Promise<void> = async () => {},
 ) {
   const release = await holdScripts(page);
   await page.goto(path, { waitUntil: "commit" });
   const input = page.getByRole(field.role, { name: field.name, exact: true });
   await input.fill(text);
+  await whileHeld();
   release();
   await waitForReact(input);
   await expect(input).toHaveValue(text);
@@ -68,7 +70,15 @@ test("text typed before the page is ready counts", async ({ page }) => {
     "/login",
     { role: "textbox", name: "Email" },
     "early@example.test",
+    async () => {
+      // Sent by the browser, the form would put the address into the URL.
+      await expect(
+        page.getByRole("button", { name: "Continue" }),
+      ).toBeDisabled();
+      await page.getByRole("textbox", { name: "Email" }).press("Enter");
+    },
   );
+  await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("button", { name: "Continue" }).click();
   expect((await request).postDataJSON()).toMatchObject({
     email: "early@example.test",
