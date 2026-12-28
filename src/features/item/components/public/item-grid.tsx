@@ -3,9 +3,12 @@ import Link from "next/link";
 
 import { lifeCategories, type LifeCategory } from "@/config/content-types";
 
+import { isFiltered, listPath, toListParams } from "../../list-query";
 import { itemPath } from "../../schema";
 import type { PublicItemPage } from "../../server/public-item.service";
+import { filterControls } from "./filter-controls";
 import { ItemCover } from "./item-cover";
+import { ItemFilterBar } from "./item-filter-bar";
 import { ItemScore, OriginalTitle, statusLabel } from "./item-facts";
 
 /** Column widths of `.life-grid` in life.css. */
@@ -21,13 +24,32 @@ export function ItemGrid({
   category: LifeCategory;
   list: PublicItemPage;
 }) {
-  const { items, page, totalPages } = list;
-  const path = `/life/${category}`;
+  const { items, query, total, totalPages } = list;
+  const params = toListParams({ ...query, page: 1 });
+  const { page } = query;
+  const pagePath = (target: number) =>
+    listPath(category, toListParams({ ...query, page: target }));
+  const controls = filterControls(category, list);
+  const filtered = isFiltered(query);
 
   return (
     <div className="life-page">
       <h1 className="blog-page__title">{lifeCategories[category].label}</h1>
-      {items.length === 0 ? <p>还没有内容。</p> : null}
+      {controls.length > 0 ? (
+        <ItemFilterBar
+          category={category}
+          controls={controls}
+          isFiltered={filtered}
+          params={params}
+        />
+      ) : null}
+      {filtered ? (
+        <p className={total > 0 ? "sr-only" : undefined} role="status">
+          {total > 0 ? `找到 ${total} 部。` : "没有符合条件的内容。"}
+        </p>
+      ) : total === 0 ? (
+        <p>还没有内容。</p>
+      ) : null}
       <ul className="life-grid">
         {items.map((item, index) => {
           const href = itemPath(category, item.id);
@@ -62,7 +84,7 @@ export function ItemGrid({
       {totalPages > 1 ? (
         <nav aria-label="分页" className="pagination">
           {page > 1 ? (
-            <Link href={page === 2 ? path : `${path}?page=${page - 1}`}>
+            <Link href={pagePath(page - 1)}>
               <ChevronLeft aria-hidden="true" className="size-4" />
               上一页
             </Link>
@@ -73,7 +95,7 @@ export function ItemGrid({
             {page} / {totalPages}
           </span>
           {page < totalPages ? (
-            <Link href={`${path}?page=${page + 1}`}>
+            <Link href={pagePath(page + 1)}>
               下一页
               <ChevronRight aria-hidden="true" className="size-4" />
             </Link>

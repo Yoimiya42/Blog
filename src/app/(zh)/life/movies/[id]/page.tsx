@@ -27,7 +27,7 @@ export default async function MoviePage({ params }: Props) {
   const item = await loadItem(id);
   if (!item) notFound();
 
-  const list = await (await getPublicItemService()).listPage("movies", 1);
+  const list = await (await getPublicItemService()).listPage("movies");
 
   return (
     <>

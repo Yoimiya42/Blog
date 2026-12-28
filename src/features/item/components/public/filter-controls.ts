@@ -1,0 +1,78 @@
+import { lifeCategories, type LifeCategory } from "@/config/content-types";
+
+import { toListParams } from "../../list-query";
+import type { ItemStatus } from "../../schema";
+import type { PublicItemPage } from "../../server/public-item.service";
+import type { FilterControl } from "./item-filter-bar";
+
+const SORT: FilterControl = {
+  name: "sort",
+  label: "排序",
+  options: [
+    { value: "", label: "最近看完" },
+    { value: "score", label: "评分最高" },
+    { value: "year", label: "年份最新" },
+  ],
+};
+
+/**
+ * Only the controls that change something: a value that every entry shares
+ * filters nothing. The value in the address stays on offer, even when no entry
+ * has it any more, or the control would show another one.
+ */
+export function filterControls(
+  category: LifeCategory,
+  { query, filterValues, total }: PublicItemPage,
+): FilterControl[] {
+  const { seen, status: names } = lifeCategories[category];
+  const params = toListParams(query);
+
+  function toControl<T extends string | number>(
+    name: "status" | "year" | "tag",
+    label: string,
+    values: readonly T[],
+    current: T | null,
+    toOption: (value: T) => FilterControl["options"][number],
+  ): FilterControl[] {
+    const offered =
+      current === null || values.includes(current)
+        ? values
+        : [current, ...values];
+    if (current === null && offered.length < 2) return [];
+
+    return [
+      {
+        name,
+        label,
+        options: [
+          { value: "", label: `全部${label}` },
+          ...offered.map(toOption),
+        ],
+      },
+    ];
+  }
+
+  const filters = [
+    ...toControl(
+      "status",
+      "状态",
+      filterValues.statuses,
+      query.status,
+      (status: ItemStatus) => ({
+        value: status.toLowerCase(),
+        label: status === "DONE" ? seen : names[status],
+      }),
+    ),
+    ...toControl("year", "年份", filterValues.years, query.year, (year) => ({
+      value: String(year),
+      label: `${year} 年`,
+    })),
+    ...toControl("tag", "标签", filterValues.tags, query.tag, (tag) => ({
+      value: tag,
+      label: tag,
+    })),
+  ];
+  const canSort = filters.length > 0 || total > 1 || params.sort !== "";
+
+  return canSort ? [...filters, SORT] : filters;
+}
