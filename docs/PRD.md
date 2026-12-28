@@ -218,7 +218,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-10 | Travel map view | v2.5 | Visited places highlighted, taken from the gallery |
 | FR-LIFE-11 | Visitor ratings and short reviews | v2.5 | See 4.6 and OQ-12 |
 | FR-LIFE-12 | Music | v2 | Songs, classical works, and playlists. The owner adds songs by search, or pastes several Apple Music song links at once. Playlist pages are not read (ADR-0046) |
-| FR-LIFE-13 | Collections | v2 | Ranked or unranked sets, such as five favourite Japanese novels. A set is laid out in the open; visitors never page from tenth to first |
+| FR-LIFE-13 | Collections | v2 | Ranked or unranked sets, such as five favourite Japanese novels. A set is laid out in the open; visitors never page from tenth to first. All its works come from one category, whose page links to it. A set without works is not public |
 | FR-LIFE-14 | Repeat experiences | v2 | Each viewing, reading, or playthrough keeps its own date and city. Adding one takes a single action and never overwrites an earlier date |
 | FR-LIFE-15 | Games | v2 | The owner's score alone ranks a game; hours are extra data. A long-running game has its own status and its own joined and left dates. Leaving one does not change its score |
 | FR-LIFE-16 | Classical works | v2 | A track shows the composer, the work's Chinese name, its familiar name, catalogue numbers, year, and country. A value the owner typed is never overwritten |

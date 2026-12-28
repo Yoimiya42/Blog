@@ -76,6 +76,123 @@ html:has(.life-card:modal) {
   text-underline-offset: 0.5rem;
 }
 
+/* ---- collections (FR-LIFE-13) ---- */
+
+.formal .life-lists {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.25rem;
+  margin-bottom: 1rem;
+  font-size: var(--text-sm);
+}
+
+.formal .life-lists__label {
+  color: var(--muted-foreground);
+}
+
+.formal .life-lists a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.formal .life-set__back {
+  margin-bottom: 0.25rem;
+  font-size: var(--text-sm);
+}
+
+.formal .life-set__back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.formal .life-set__back a:hover {
+  color: var(--foreground);
+}
+
+.formal .life-set__back svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.formal .life-set__about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.formal .life-set__size {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.formal .life-set {
+  display: grid;
+  gap: 0 3rem;
+}
+
+.formal .life-set__work {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.formal .life-set__work .life-cover {
+  flex: none;
+  align-self: flex-start;
+  width: 4.5rem;
+}
+
+/* The full title stands beside it, too long for so small a frame. */
+.formal .life-set__work .life-cover__placeholder {
+  font-size: var(--text-xs);
+}
+
+.formal .life-set__rank {
+  flex: none;
+  width: 2ch;
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--muted-foreground);
+}
+
+.formal .life-set__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.formal .life-set__text .life-tile__title {
+  margin-top: 0;
+  font-size: var(--text-base);
+}
+
+.formal .life-set__note {
+  margin-top: 0.375rem;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .formal .life-set {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ---- filters (FR-LIFE-06) ---- */
 
 .formal .life-filter {

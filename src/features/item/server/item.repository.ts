@@ -341,6 +341,20 @@ export function createItemRepository(db: D1Database) {
 
     findById: findLive,
 
+    /** Live entries among `ids`, in no particular order. */
+    async listByIds(ids: readonly string[]): Promise<Item[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT ${ITEM_COLUMNS} FROM item
+           WHERE id IN (SELECT value FROM json_each(?))
+             AND deleted_at IS NULL`,
+        )
+        .bind(JSON.stringify(ids))
+        .all<ItemRow>();
+
+      return results.map(toItem);
+    },
+
     /** The live entry filled from this work. There is at most one. */
     async findIdByWork(
       source: WorkSource,

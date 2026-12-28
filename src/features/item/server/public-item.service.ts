@@ -16,6 +16,7 @@ import {
   type OriginalLanguage,
 } from "../schema";
 import { DEFAULT_LIST_QUERY, type ItemListQuery } from "../list-query";
+import type { CollectionRepository } from "./collection.repository";
 import type { ItemFilterValues, ItemRepository } from "./item.repository";
 
 export interface ItemCover {
@@ -53,8 +54,20 @@ export interface PublicItemPage {
   totalPages: number;
   /** Every category that has an entry, for the way between them. */
   categories: LifeCategory[];
+  /** Collections of the category. */
+  collections: { id: string; title: string }[];
   /** What the whole category can be filtered by. */
   filterValues: ItemFilterValues;
+}
+
+/** One collection with all its works (FR-LIFE-13). */
+export interface PublicCollection {
+  id: string;
+  category: LifeCategory;
+  title: string;
+  description: string;
+  ranked: boolean;
+  works: { item: PublicItem; note: string }[];
 }
 
 interface PublicItemServiceDependencies {
@@ -64,14 +77,17 @@ interface PublicItemServiceDependencies {
     | "countByTypes"
     | "listFilterValues"
     | "listUsedTypes"
+    | "listByIds"
     | "findById"
   >;
+  collections: Pick<CollectionRepository, "findById" | "listPublic">;
   /** Display data for live covers; unknown or deleted ids are absent. */
   resolveCovers: (ids: string[]) => Promise<Record<string, ItemCover>>;
 }
 
 export function createPublicItemService({
   items,
+  collections,
   resolveCovers,
 }: PublicItemServiceDependencies) {
   async function toPublic(list: Item[]): Promise<PublicItem[]> {
@@ -134,7 +150,7 @@ export function createPublicItemService({
       const totalPages = Math.max(1, Math.ceil(total / PUBLIC_ITEMS_PER_PAGE));
       if (page > totalPages) return null;
 
-      const [list, filterValues, usedTypes] = await Promise.all([
+      const [list, filterValues, usedTypes, sets] = await Promise.all([
         items.listByTypes(
           types,
           filter,
@@ -144,6 +160,7 @@ export function createPublicItemService({
         ),
         items.listFilterValues(types),
         items.listUsedTypes(),
+        collections.listPublic(category),
       ]);
       return {
         items: await toPublic(list),
@@ -151,7 +168,32 @@ export function createPublicItemService({
         total,
         totalPages,
         categories: [...new Set(usedTypes.map(categoryOf))],
+        collections: sets,
         filterValues,
+      };
+    },
+
+    /** Null for a deleted collection and for one without a work to show. */
+    async getCollection(id: string): Promise<PublicCollection | null> {
+      const collection = await collections.findById(id);
+      if (!collection || collection.entries.length === 0) return null;
+
+      const found = await toPublic(
+        await items.listByIds(collection.entries.map(({ itemId }) => itemId)),
+      );
+      const byId = new Map(found.map((item) => [item.id, item]));
+      const { category, title, description, ranked } = collection;
+
+      return {
+        id: collection.id,
+        category,
+        title,
+        description,
+        ranked,
+        works: collection.entries.flatMap(({ itemId, note }) => {
+          const item = byId.get(itemId);
+          return item ? [{ item, note }] : [];
+        }),
       };
     },
 
@@ -170,14 +212,20 @@ export type PublicItemService = ReturnType<typeof createPublicItemService>;
 
 export async function getPublicItemService(): Promise<PublicItemService> {
   // Loaded lazily, as in `getItemService`.
-  const [{ getItemRepository }, { getMediaService }] = await Promise.all([
+  const [
+    { getItemRepository },
+    { getCollectionRepository },
+    { getMediaService },
+  ] = await Promise.all([
     import("./item.repository"),
+    import("./collection.repository"),
     import("@/features/media"),
   ]);
   const media = await getMediaService();
 
   return createPublicItemService({
     items: await getItemRepository(),
+    collections: await getCollectionRepository(),
     resolveCovers: (ids) => media.resolveCovers(ids),
   });
 }
