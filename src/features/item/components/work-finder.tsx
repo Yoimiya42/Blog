@@ -162,7 +162,7 @@ export function WorkFinder({
           return;
         }
         setListedId(result.itemId);
-        setMessage("Already in the list. Opening it drops what you typed.");
+        setMessage("Already in the list. What you typed stays on this device.");
         return;
       }
       if (!result.ok) {

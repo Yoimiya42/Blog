@@ -49,6 +49,7 @@ describe("item form (FR-ADMIN-12)", () => {
     await act(async () => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
+    localStorage.clear();
   });
 
   type FormProps = Parameters<typeof ItemForm>[0];
@@ -464,6 +465,166 @@ describe("item form (FR-ADMIN-12)", () => {
       "Changed somewhere else.",
     );
     expect(field("title")!.value).toBe("Typed");
+  });
+
+  describe("local copy (ADR-0051)", () => {
+    const COPY = "unsaved:item:new";
+    const SEEN_COPY = "unsaved:item:abc123def456";
+    /** The page goes away and opens again. */
+    const reopen = async (item?: FormProps["item"]) => {
+      await act(async () => window.dispatchEvent(new Event("pagehide")));
+      await act(async () => root.unmount());
+      root = createRoot(container);
+      await render(item);
+    };
+
+    it("restores a picked and edited entry after the page is lost", async () => {
+      respond({ data: [NEODB_FILM] });
+      vi.mocked(pickWorkAction).mockResolvedValue({
+        ok: true,
+        work: WORK,
+        fill: FILL,
+      });
+      vi.mocked(createItemAction).mockResolvedValue({ fieldErrors: {} });
+      await render();
+      await search("花样");
+      await choose("花样年华");
+      await type("creator", "Wong Kar-wai");
+      await press("8");
+      await type("finishedOn", "2025-10");
+      await type("city", "Leeds");
+      await reopen();
+
+      expect(container.textContent).toContain("Unsaved entry restored.");
+      expect(container.textContent).toContain("Linked to NeoDB");
+      await submit();
+      const data = vi.mocked(createItemAction).mock.lastCall![1];
+      expect(Object.fromEntries(data)).toMatchObject({
+        title: "花样年华",
+        creator: "Wong Kar-wai",
+        score: "8",
+        work: "pick",
+        workId: WORK.externalId,
+        filled: "type,title,originalTitle,originalLanguage,year",
+      });
+      expect(sent(createItemAction)).toEqual([
+        { id: "", startedOn: "", finishedOn: "2025-10", city: "Leeds" },
+      ]);
+    });
+
+    it("discards a restored entry for good", async () => {
+      await render();
+      await type("title", "活着");
+      await reopen();
+      await press("Discard");
+      expect(field("title")!.value).toBe("");
+      expect(container.textContent).not.toContain("restored");
+      expect(localStorage.getItem(COPY)).toBeNull();
+    });
+
+    it("keeps nothing of an untouched form", async () => {
+      await render();
+      await reopen();
+      expect(localStorage.getItem(COPY)).toBeNull();
+      await type("title", "活着");
+      await type("title", "");
+      await reopen();
+      expect(localStorage.getItem(COPY)).toBeNull();
+    });
+
+    it("is gone after a save, and kept when it is not sent", async () => {
+      vi.mocked(updateItemAction).mockRejectedValueOnce(
+        new TypeError("Failed to fetch"),
+      );
+      await render(seenTwice);
+      await type("title", "Edited");
+      await submit();
+      await act(async () => window.dispatchEvent(new Event("pagehide")));
+      expect(localStorage.getItem(SEEN_COPY)).not.toBeNull();
+
+      // A redirect ends without a state.
+      vi.mocked(updateItemAction).mockResolvedValueOnce(
+        undefined as unknown as Awaited<ReturnType<typeof updateItemAction>>,
+      );
+      await submit();
+      expect(localStorage.getItem(SEEN_COPY)).toBeNull();
+    });
+
+    it("asks when the server is newer", async () => {
+      await render(seenTwice);
+      await type("title", "Device");
+      const newer = {
+        ...seenTwice,
+        version: "8",
+        values: { ...seenTwice.values, title: "Server" },
+      };
+      await reopen(newer);
+      expect(field("title")!.value).toBe("Server");
+      const dialog = document.querySelector('[role="dialog"]')!;
+      expect(dialog.textContent).toContain("Device");
+
+      await act(async () =>
+        [...dialog.querySelectorAll("button")]
+          .find((button) => button.textContent === "Use this device’s")!
+          .click(),
+      );
+      expect(field("title")!.value).toBe("Device");
+      expect(field("version")!.value).toBe("8");
+    });
+
+    it("drops a copy the server already has", async () => {
+      await render(seenTwice);
+      await type("title", "Edited");
+      await press("Add a viewing today");
+      await act(async () => window.dispatchEvent(new Event("pagehide")));
+      const copy = JSON.parse(localStorage.getItem(SEEN_COPY)!);
+      // The save gave the new viewing an id; its answer never arrived.
+      const { startedOn, finishedOn, city } = copy.data.rows[0];
+      await reopen({
+        ...seenTwice,
+        version: "8",
+        values: {
+          ...seenTwice.values,
+          title: "Edited",
+          experiences: [
+            { id: "c", startedOn, finishedOn, city },
+            ...seenTwice.values.experiences,
+          ],
+        },
+      });
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(localStorage.getItem(SEEN_COPY)).toBeNull();
+    });
+
+    it.each([
+      ["a type of another release", { values: { type: "OPERA" } }],
+      ["a broken viewing", { rows: [null] }],
+    ])("ignores a copy with %s", async (_name, change) => {
+      const data = {
+        values: { title: "Copy" },
+        rows: [],
+        work: null,
+        workChange: "keep",
+        filled: {},
+        cover: "keep",
+        ...change,
+      };
+      localStorage.setItem(COPY, JSON.stringify({ version: "", at: 1, data }));
+      await render();
+      expect(field("title")!.value).toBe("");
+    });
+
+    it("asks for a chosen cover file again", async () => {
+      vi.stubGlobal("URL", {
+        createObjectURL: () => "blob:cover",
+        revokeObjectURL: () => {},
+      });
+      await render();
+      await type("title", "活着");
+      await chooseCover(new File(["x"], "a.jpg", { type: "image/jpeg" }));
+      await reopen();
+      expect(container.textContent).toContain("Choose the cover file again.");
+    });
   });
 
   it("keeps the text without a connection, and shows a field error", async () => {

@@ -9,6 +9,7 @@ import {
   Play,
   Save,
   Sparkles,
+  Trash2,
   Tv,
   Video,
   type LucideIcon,
@@ -22,6 +23,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { LocalCopyDialog } from "@/components/layout/local-copy-dialog";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { TagPicker } from "@/components/ui/tag-picker";
@@ -32,7 +34,12 @@ import {
   contentTypes,
   type ContentType,
 } from "@/config/content-types";
-import { isNetworkError } from "@/lib/local-copy";
+import {
+  createLocalCopyKeeper,
+  isActionRedirect,
+  isNetworkError,
+  type LocalCopy,
+} from "@/lib/local-copy";
 import { WORK_SOURCES, type WorkSource } from "@/lib/metadata";
 import { uploadCover, type CoverUploadConfig } from "@/lib/upload-image";
 import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
@@ -66,11 +73,19 @@ import {
 } from "../viewing-rows";
 import { CoverField, type CoverChoice } from "./cover-field";
 import { Field, FieldError, TextField, type ControlProps } from "./fields";
+import {
+  draftText,
+  isDraftStored,
+  itemCopyKey,
+  readItemCopy,
+  toDraft,
+  type ItemDraft,
+} from "./item-local-copy";
 import { ViewingFields } from "./viewing-fields";
 import { WorkFinder } from "./work-finder";
 
 const INITIAL_STATE: ItemFormState = { fieldErrors: {} };
-const NOT_SENT = "Not sent. Check the connection and save again.";
+const NOT_SENT = "Not sent. The entry is kept on this device: save again.";
 
 const TYPE_ICONS: Record<ContentType, LucideIcon> = {
   FILM: Clapperboard,
@@ -100,6 +115,11 @@ const BLANK: ItemInput = {
   tags: "",
   experiences: [],
 };
+
+/** A new entry starts as a film only until a work says otherwise. */
+function initialFill(isNew: boolean): Partial<ItemFill> {
+  return isNew ? { type: BLANK.type } : {};
+}
 
 function createKeys(): () => string {
   let next = 0;
@@ -138,6 +158,9 @@ export function ItemForm({
   );
   const [rows, setRows] = useState(storedRows);
   const [cover, setCover] = useState<CoverChoice>({ kind: "keep" });
+  const [copy] = useState(() =>
+    createLocalCopyKeeper<ItemDraft>(itemCopyKey(item?.id)),
+  );
   const uploaded = useRef<{ file: File; mediaId: string } | null>(null);
   // Errors name a viewing by its place in the save, and rows can move after it.
   const submittedKeys = useRef<string[]>([]);
@@ -166,8 +189,11 @@ export function ItemForm({
         // A save redirects: without a state, or by rejecting.
         const next = (await action(previous, formData)) as
           ItemFormState | undefined;
-        return next ?? previous;
+        if (next) return next;
+        copy.clear();
+        return previous;
       } catch (error) {
+        if (isActionRedirect(error)) copy.clear();
         // Rethrown, a lost connection would replace the page with an error.
         if (!isNetworkError(error)) throw error;
         return { fieldErrors: {}, formError: NOT_SENT };
@@ -180,10 +206,7 @@ export function ItemForm({
   const [workChange, setWorkChange] = useState<"keep" | "pick" | "remove">(
     "keep",
   );
-  // A new entry starts as a film only until a work says otherwise.
-  const [filled, setFilled] = useState<Partial<ItemFill>>(
-    item ? {} : { type: BLANK.type },
-  );
+  const [filled, setFilled] = useState(() => initialFill(!item));
   const interactive = useIsInteractive();
   const form = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors;
@@ -210,6 +233,87 @@ export function ItemForm({
     setWorkChange("pick");
   }
 
+  const version = item?.version ?? "";
+  const [choice, setChoice] = useState<LocalCopy<ItemDraft> | null>(null);
+  const [restored, setRestored] = useState<ItemDraft | null>(null);
+
+  function restore(draft: ItemDraft) {
+    setValues({ ...stored, ...draft.values });
+    setRows(draft.rows.map((row) => ({ ...row, key: newKey() })));
+    // An untouched link is the server's to tell.
+    if (draft.workChange !== "keep") setWork(draft.work);
+    setWorkChange(draft.workChange);
+    setFilled(draft.filled);
+    if (draft.cover === "fetch" || draft.cover === "remove") {
+      setCover({ kind: draft.cover });
+    }
+    setChoice(null);
+    setRestored(draft);
+  }
+
+  function discard() {
+    setValues(stored);
+    setRows(storedRows);
+    setWork(item?.work ?? null);
+    setWorkChange("keep");
+    setFilled(initialFill(!item));
+    setCover({ kind: "keep" });
+    setRestored(null);
+  }
+
+  useEffect(() => copy.start(), [copy]);
+
+  // Only a change is kept or cleared: the first render must not remove a copy
+  // that is still to be restored.
+  const kept = useRef({ values, rows, work, workChange, filled, cover });
+  useEffect(() => {
+    const now = { values, rows, work, workChange, filled, cover };
+    const before = kept.current;
+    if (
+      (Object.keys(now) as (keyof typeof now)[]).every(
+        (name) => now[name] === before[name],
+      )
+    ) {
+      return;
+    }
+    kept.current = now;
+    const draft = toDraft({ ...now, cover: cover.kind });
+    const server = { values: stored, work: item?.work ?? null };
+    if (isDraftStored(draft, server, storedRows, false)) copy.clear();
+    else copy.keep(version, draft);
+  }, [
+    copy,
+    cover,
+    filled,
+    item,
+    rows,
+    stored,
+    storedRows,
+    values,
+    version,
+    work,
+    workChange,
+  ]);
+
+  useEffect(() => {
+    const found = readItemCopy(item?.id);
+    if (!found) return;
+
+    const isNewer = found.version !== version;
+    const server = { values: stored, work: item?.work ?? null };
+    if (isDraftStored(found.data, server, storedRows, isNewer)) {
+      // The save arrived, only its answer was lost.
+      copy.clear();
+    } else if (isNewer) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setChoice(found);
+    } else {
+      restore(found.data);
+    }
+    // Once per opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function removeWork() {
     setWork(null);
     // Without a work there is nothing to fetch a cover from.
@@ -230,6 +334,32 @@ export function ItemForm({
 
   return (
     <>
+      <LocalCopyDialog
+        device={
+          choice && { at: choice.at, text: draftText(choice.data.values) }
+        }
+        onUseDevice={() => choice && restore(choice.data)}
+        onUseServer={() => {
+          copy.clear();
+          setChoice(null);
+        }}
+        server={{ at: Number(version), text: draftText(stored) }}
+      />
+      {restored ? (
+        <div
+          className="mt-4 flex items-center justify-between gap-3 rounded-card border border-border bg-card py-2 pr-2 pl-4 text-sm"
+          role="status"
+        >
+          <p>
+            Unsaved entry restored.
+            {restored.cover === "upload" ? " Choose the cover file again." : ""}
+          </p>
+          <Button onClick={discard} size="sm" type="button" variant="outline">
+            <Trash2 aria-hidden />
+            Discard
+          </Button>
+        </div>
+      ) : null}
       <WorkFinder
         isAnime={values.type === "ANIME"}
         isDirty={() =>

@@ -11,9 +11,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
-import { isNetworkError } from "@/lib/local-copy";
+import { isNetworkError, removeLocalCopy } from "@/lib/local-copy";
 
 import { deleteItemAction } from "../server/item.actions";
+import { itemCopyKey } from "./item-local-copy";
 
 /**
  * Asks once, so one stray tap cannot delete an entry (FR-ADMIN-12).
@@ -33,6 +34,7 @@ export function DeleteItemButton({
     startTransition(async () => {
       try {
         const result = await deleteItemAction(itemId);
+        removeLocalCopy(itemCopyKey(itemId));
         toast(result.message, result.ok ? "success" : "error");
         if (returnTo) router.push(returnTo);
       } catch (error) {
