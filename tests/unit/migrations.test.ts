@@ -75,6 +75,9 @@ describe("migration replay", () => {
       "account",
       "category",
       "editor_background",
+      "item",
+      "item_experience",
+      "item_facet",
       "media",
       "moment",
       "moment_media",
@@ -272,5 +275,112 @@ describe("tag and post_tag constraints", () => {
 
     await db.prepare("DELETE FROM post WHERE id = 'post-1'").run();
     expect(await countLinks()).toBe(1);
+  });
+});
+
+describe("life list constraints (ADR-0048)", () => {
+  const ID = "abc123def456";
+  const insertItem = (columns: Record<string, string | number | null> = {}) => {
+    const row = {
+      id: ID,
+      type: "FILM",
+      title: "Title",
+      status: "DONE",
+      ...columns,
+    };
+    const names = Object.keys(row);
+
+    return db
+      .prepare(
+        `INSERT INTO item (${names.join(", ")})
+         VALUES (${names.map(() => "?").join(", ")})`,
+      )
+      .bind(...Object.values(row))
+      .run();
+  };
+  const insertViewing = (
+    startedOn: string | null,
+    finishedOn: string | null,
+    id = crypto.randomUUID(),
+  ) =>
+    db
+      .prepare(
+        `INSERT INTO item_experience (id, item_id, started_on, finished_on)
+         VALUES (?, ?, ?, ?)`,
+      )
+      .bind(id, ID, startedOn, finishedOn)
+      .run();
+
+  it.each([
+    [{ id: "short" }],
+    [{ id: "ABC123DEF456" }],
+    [{ title: "" }],
+    [{ score: 0 }],
+    [{ score: 11 }],
+    [{ meta: "{" }],
+    [{ source: "neodb" }],
+    [{ external_id: "1" }],
+  ])("refuses %o", async (columns) => {
+    await expect(insertItem(columns)).rejects.toThrow(/CHECK constraint/);
+  });
+
+  it("accepts an unknown type and an empty score", async () => {
+    await expect(insertItem({ type: "OPERA" })).resolves.toBeDefined();
+  });
+
+  it("keeps one live entry per outside work", async () => {
+    const work = { source: "neodb", external_id: "1" };
+    await insertItem(work);
+    await expect(insertItem({ ...work, id: "zzzzzzzzzzzz" })).rejects.toThrow(
+      /UNIQUE constraint failed: item\.source, item\.external_id/,
+    );
+
+    await db.prepare("UPDATE item SET deleted_at = 1").run();
+    await expect(
+      insertItem({ ...work, id: "zzzzzzzzzzzz" }),
+    ).resolves.toBeDefined();
+  });
+
+  it.each([
+    ["2025", "2025"],
+    ["2025-10", "2025"],
+    ["2025", "2025-10-03"],
+    ["2025-10-03", "2025-10-03"],
+    [null, "2025-10"],
+    ["2025-10", null],
+    [null, null],
+  ])("accepts a viewing from %s to %s", async (startedOn, finishedOn) => {
+    await insertItem();
+    await expect(insertViewing(startedOn, finishedOn)).resolves.toBeDefined();
+  });
+
+  it.each([
+    ["2025-10", "2025-09-30"],
+    ["2025", "2024-12"],
+    [null, "2025-1"],
+    [null, "25"],
+    [null, ""],
+    ["2025/10", null],
+  ])("refuses a viewing from %s to %s", async (startedOn, finishedOn) => {
+    await insertItem();
+    await expect(insertViewing(startedOn, finishedOn)).rejects.toThrow(
+      /CHECK constraint/,
+    );
+  });
+
+  it("holds each facet value once per entry", async () => {
+    await insertItem();
+    const insertFacet = (facet: string) =>
+      db
+        .prepare(
+          `INSERT INTO item_facet (item_id, facet, value, position)
+           VALUES (?, ?, 'Japan', 0)`,
+        )
+        .bind(ID, facet)
+        .run();
+
+    await insertFacet("TAG");
+    await insertFacet("COUNTRY");
+    await expect(insertFacet("TAG")).rejects.toThrow(/UNIQUE constraint/);
   });
 });
