@@ -35,6 +35,20 @@ const toSong = (song: string): Work => ({
   creator: "宇多田光",
   year: 1998,
   coverUrl: null,
+  ...(song === "77777"
+    ? {
+        type: "CLASSICAL",
+        programme: {
+          composer: "舒伯特",
+          country: "奥地利",
+          title: "冬之旅",
+          nickname: "",
+          catalogue: "D. 911 No. 1",
+          movement: "第一首，晚安 Gute Nacht",
+          year: 1827,
+        },
+      }
+    : {}),
 });
 
 const input = (patch: Partial<CollectionInput> = {}): CollectionInput => ({
@@ -252,6 +266,25 @@ describe("collection service (FR-ADMIN-34)", () => {
       external_id: "11111",
       external_url: "https://music.apple.com/cn/album/a/1?i=11111",
     });
+  });
+
+  it("adds a classical track with its programme", async () => {
+    const result = await service.addSongs(OWNER, ["77777"]);
+    expect(result).toMatchObject({
+      ok: true,
+      songs: [{ type: "CLASSICAL", title: "冬之旅", creator: "舒伯特" }],
+    });
+    const { meta, original_title } = (await database.db
+      .prepare("SELECT meta, original_title FROM item WHERE external_id = ?")
+      .bind("77777")
+      .first<{ meta: string; original_title: string }>())!;
+    expect(JSON.parse(meta)).toEqual({
+      catalogue: "D. 911 No. 1",
+      country: "奥地利",
+      movement: "第一首，晚安 Gute Nacht",
+      performers: "宇多田光",
+    });
+    expect(original_title).toBe("Song 77777");
   });
 
   it("writes nothing when Apple refuses, and asks for no more than fifty", async () => {

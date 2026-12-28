@@ -71,7 +71,12 @@ function toWork({ original_title, ...work }: WorkRow): CollectionWork {
 
 export interface NewSong {
   id: string;
+  type: "SONG" | "CLASSICAL";
   title: string;
+  originalTitle: string | null;
+  originalLanguage: string | null;
+  /** JSON of the display-only fields. */
+  meta: string;
   creator: string | null;
   year: number | null;
   externalId: string;
@@ -296,11 +301,14 @@ export function createCollectionRepository(db: D1Database) {
       await db
         .prepare(
           `INSERT INTO item (
-             id, type, title, creator, year, status, source, external_id,
-             external_url, created_at, updated_at
+             id, type, title, original_title, original_language, creator,
+             year, status, meta, source, external_id, external_url,
+             created_at, updated_at
            )
-           SELECT value ->> 'id', 'SONG', value ->> 'title',
-             value ->> 'creator', value ->> 'year', 'DONE', 'APPLE',
+           SELECT value ->> 'id', value ->> 'type', value ->> 'title',
+             value ->> 'originalTitle', value ->> 'originalLanguage',
+             value ->> 'creator', value ->> 'year', 'DONE',
+             json_patch('{}', value ->> 'meta'), 'APPLE',
              value ->> 'externalId', value ->> 'url', ?1, ?1
            FROM json_each(?2)
            WHERE true

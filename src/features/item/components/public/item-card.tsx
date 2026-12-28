@@ -6,7 +6,13 @@ import { itemPath } from "../../schema";
 import type { PublicItem } from "../../server/public-item.service";
 import { ItemCover } from "./item-cover";
 import { ItemDialog } from "./item-dialog";
-import { ItemScore, OriginalTitle, statusLabel } from "./item-facts";
+import {
+  creditsOf,
+  ItemScore,
+  OriginalTitle,
+  statusLabel,
+  titleOf,
+} from "./item-facts";
 import { ItemViewings } from "./item-viewings";
 
 /**
@@ -25,11 +31,12 @@ export function ItemCard({
   over: boolean;
 }) {
   const facts = [
-    item.creator,
-    item.year,
+    ...creditsOf(item),
+    item.programme?.country || null,
     statusLabel(category, item),
     item.hours === null ? null : `${item.hours} 小时`,
   ].filter((fact) => fact !== null);
+  const { programme } = item;
 
   return (
     <ItemDialog
@@ -45,10 +52,16 @@ export function ItemCard({
         sizes="(min-width: 40rem) 13rem, 6rem"
       />
       <div className="life-card__head">
-        <h2 className="life-card__title">{item.title}</h2>
+        <h2 className="life-card__title">{titleOf(item)}</h2>
         <OriginalTitle className="life-card__original" item={item} />
         {facts.length > 0 ? (
           <p className="life-card__facts">{facts.join(" · ")}</p>
+        ) : null}
+        {programme?.movement ? (
+          <p className="life-card__facts">{programme.movement}</p>
+        ) : null}
+        {programme?.performers ? (
+          <p className="life-card__facts">演奏：{programme.performers}</p>
         ) : null}
         <ItemScore score={item.score} />
       </div>

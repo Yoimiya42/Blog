@@ -19,6 +19,7 @@ import {
 } from "@/features/item/fill";
 import { isInOrder, parsePartialDate } from "@/features/item/partial-date";
 import {
+  BLANK_PROGRAMME,
   ItemAccessDeniedError,
   timesSeen,
   toItemInput,
@@ -113,6 +114,7 @@ const input = (patch: Partial<ItemInput> = {}): ItemInput => ({
   pace: "",
   score: "",
   hours: "",
+  ...BLANK_PROGRAMME,
   recommendation: "",
   tags: "",
   experiences: [],
@@ -225,6 +227,52 @@ describe("filling the form (FR-LIFE-08)", () => {
       originalTitle: "Mine",
       originalLanguage: "",
     });
+  });
+
+  it("fills a classical track with its work, and keeps its own name", () => {
+    const track = work("a", {
+      type: "CLASSICAL",
+      title: "Nocturnes, Op. 9: No. 2 in E-Flat Major",
+      originalTitle: null,
+      originalLanguage: null,
+      creator: "鲁宾斯坦",
+      year: 1967,
+    });
+    const programme = {
+      composer: "肖邦",
+      country: "波兰",
+      title: "降 E 大调夜曲",
+      nickname: "",
+      catalogue: "Op. 9 No. 2",
+      movement: "",
+      year: 1830,
+    };
+    expect(toFill({ ...track, programme })).toEqual({
+      type: "CLASSICAL",
+      title: "降 E 大调夜曲",
+      originalTitle: track.title,
+      originalLanguage: "en",
+      creator: "肖邦",
+      year: "1830",
+      nickname: "",
+      catalogue: "Op. 9 No. 2",
+      country: "波兰",
+      movement: "",
+      performers: "鲁宾斯坦",
+    });
+    // Unknown composer: the performer is not the creator of the work.
+    expect(toFill(track)).toMatchObject({
+      title: track.title,
+      originalTitle: "",
+      creator: "",
+      year: "",
+      performers: "鲁宾斯坦",
+    });
+    // What the owner typed stays.
+    const typed = input({ title: "夜曲", catalogue: "B. 54" });
+    expect(
+      applyFill(typed, toFill({ ...track, programme }), {}).values,
+    ).toMatchObject({ title: "夜曲", catalogue: "B. 54", country: "波兰" });
   });
 
   it("replaces what an earlier pick filled, not what was typed since", () => {
@@ -647,6 +695,36 @@ describe("item service", () => {
       "refused",
     );
     expect(timesSeen(game)).toBe(0);
+  });
+
+  it("keeps the programme of a classical track, and of nothing else", async () => {
+    const programme = {
+      nickname: "月光",
+      catalogue: "Op. 27 No. 2",
+      country: "德国",
+      movement: "第一乐章",
+      performers: "肯普夫",
+    };
+    const item = await create({ type: "CLASSICAL", ...programme });
+    expect(item.programme).toEqual(programme);
+    expect(toItemInput(item)).toMatchObject(programme);
+    expect((await create({ type: "SONG", ...programme })).programme).toBeNull();
+
+    const result = await service.update(
+      OWNER,
+      item.id,
+      input({ type: "CLASSICAL", catalogue: "Op. 27 No. 2" }),
+      item.updatedAt,
+    );
+    expect(result.ok && result.item.programme).toEqual({
+      ...BLANK_PROGRAMME,
+      catalogue: "Op. 27 No. 2",
+    });
+    expect(
+      Object.keys(
+        await errorsOf({ type: "CLASSICAL", performers: "x".repeat(201) }),
+      ),
+    ).toEqual(["performers"]);
   });
 
   it("requires the owner for every call", async () => {

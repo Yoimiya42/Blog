@@ -17,9 +17,11 @@ import {
   pickWorkAction,
   updateItemAction,
 } from "@/features/item/server/item.actions";
+import { BLANK_PROGRAMME } from "@/features/item/schema";
 import type { PickResult } from "@/features/item/server/item.service";
 
 const OWN = {
+  ...BLANK_PROGRAMME,
   status: "DONE",
   pace: "",
   hours: "",
@@ -476,6 +478,23 @@ describe("item form (FR-ADMIN-12)", () => {
     expect(sent(createItemAction)).toMatchObject([{ city: "香港" }]);
   });
 
+  it("asks for the programme of a classical track only", async () => {
+    vi.mocked(createItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render();
+    await press("Song");
+    expect(field("catalogue")).toBeNull();
+    await press("Classical");
+    expect(container.textContent).toContain("Composer");
+    await type("title", "第十四钢琴奏鸣曲");
+    await type("catalogue", "Op. 27 No. 2");
+    await submit();
+    const data = vi.mocked(createItemAction).mock.lastCall![1];
+    expect([data.get("type"), data.get("catalogue")]).toEqual([
+      "CLASSICAL",
+      "Op. 27 No. 2",
+    ]);
+  });
+
   describe("a long-running game (FR-LIFE-15)", () => {
     const toggle = () =>
       act(async () =>
@@ -553,6 +572,7 @@ describe("item form (FR-ADMIN-12)", () => {
       pace: "",
       score: "",
       hours: "",
+      ...BLANK_PROGRAMME,
       recommendation: "",
       tags: "",
       experiences: [],

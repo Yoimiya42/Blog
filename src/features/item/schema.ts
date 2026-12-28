@@ -28,6 +28,26 @@ export const LONG_RUNNING_LABELS = {
 
 export const ITEM_HOURS_MAX = 99_999;
 
+/**
+ * What a concert programme adds to a classical track (FR-LIFE-16). The title
+ * is the Chinese name of the work, the creator its composer, the original
+ * title the name of the track, and the year the first year of composition.
+ */
+export const PROGRAMME_FIELDS = [
+  "nickname",
+  "catalogue",
+  "country",
+  "movement",
+  "performers",
+] as const;
+
+export type ProgrammeField = (typeof PROGRAMME_FIELDS)[number];
+
+/** Blank for an unknown value. */
+export type ItemProgramme = Record<ProgrammeField, string>;
+
+export const PROGRAMME_FIELD_MAX_LENGTH = 200;
+
 /** FR-LIFE-04, mirrored by a CHECK constraint. Empty is not zero. */
 export const ITEM_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
@@ -111,6 +131,8 @@ export interface ItemDetails {
   score: number | null;
   /** Hours played. Extra data: no order depends on it (FR-LIFE-15). */
   hours: number | null;
+  /** Null for everything but a classical track. */
+  programme: ItemProgramme | null;
   recommendation: string;
   tags: string[];
 }
@@ -138,6 +160,7 @@ export type ItemField =
   | "pace"
   | "score"
   | "hours"
+  | ProgrammeField
   | "recommendation"
   | "tags";
 
@@ -150,6 +173,10 @@ export type ExperienceInput = Record<ExperienceField | "id", string>;
 export type ItemInput = Record<ItemField, string> & {
   experiences: ExperienceInput[];
 };
+
+export const BLANK_PROGRAMME = Object.fromEntries(
+  PROGRAMME_FIELDS.map((field) => [field, ""]),
+) as ItemProgramme;
 
 /** A stored entry as the form shows it. */
 export function toItemInput(item: Item): ItemInput {
@@ -164,6 +191,7 @@ export function toItemInput(item: Item): ItemInput {
     pace: item.pace ?? "",
     score: item.score === null ? "" : String(item.score),
     hours: item.hours === null ? "" : String(item.hours),
+    ...(item.programme ?? BLANK_PROGRAMME),
     recommendation: item.recommendation,
     tags: item.tags.join(", "),
     experiences: item.experiences.map((experience) => ({

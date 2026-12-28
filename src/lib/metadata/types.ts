@@ -1,5 +1,7 @@
 import type { ContentType } from "@/config/content-types";
 
+import type { Programme } from "./classical/describe";
+
 /** Catalogues that entries are filled from (ADR-0046). */
 export const WORK_SOURCES = {
   NEODB: { name: "NeoDB", hasCovers: true },
@@ -31,6 +33,8 @@ export interface Work {
   year: number | null;
   /** Tells editions of one book apart in the results. Never stored. */
   edition?: string;
+  /** For a classical track whose composer is recognised (FR-LIFE-16). */
+  programme?: Programme;
   /** Downloaded by the Worker, never shown from the source (PRD 4.4). */
   coverUrl: string | null;
 }

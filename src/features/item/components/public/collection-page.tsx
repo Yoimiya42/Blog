@@ -7,7 +7,13 @@ import { listPath } from "../../list-query";
 import { itemPath } from "../../schema";
 import type { PublicCollection } from "../../server/public-item.service";
 import { ItemCover } from "./item-cover";
-import { ItemScore, OriginalTitle, statusLabel } from "./item-facts";
+import {
+  creditsOf,
+  ItemScore,
+  OriginalTitle,
+  statusLabel,
+  titleOf,
+} from "./item-facts";
 
 /** The first rows of the widest layout. */
 const EAGER_COVERS = 6;
@@ -44,10 +50,9 @@ export function CollectionPage({
         {works.map(({ item, note }, index) => {
           const href = itemPath(category, item.id);
           const facts = [
-            item.year,
-            item.creator,
-            statusLabel(category, item),
-          ].filter((fact) => fact !== null);
+            ...creditsOf(item),
+            statusLabel(category, item) ?? [],
+          ].flat();
 
           return (
             <li className="life-set__work" key={item.id}>
@@ -72,7 +77,7 @@ export function CollectionPage({
                     prefetch={false}
                     scroll={false}
                   >
-                    {item.title}
+                    {titleOf(item)}
                   </Link>
                 </h2>
                 <OriginalTitle className="life-tile__original" item={item} />

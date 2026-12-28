@@ -19,8 +19,9 @@ import {
   type CollectionWork,
 } from "../collection-schema";
 import { toFill } from "../fill";
-import { ItemAccessDeniedError } from "../schema";
+import { BLANK_PROGRAMME, ItemAccessDeniedError } from "../schema";
 import type { CollectionRepository } from "./collection.repository";
+import { toMetaPatch } from "./meta";
 import { newItemId, type ItemActor } from "./item.service";
 
 type Parsed =
@@ -132,12 +133,19 @@ export function createCollectionService({
         if (answer.songs.size > 0) {
           await collections.insertSongs(
             [...answer.songs.values()].map((song) => {
-              const { title, creator } = toFill(song);
+              const fill = toFill(song);
               return {
                 id: newId(),
-                title,
-                creator: creator || null,
-                year: song.year,
+                type: song.type === "CLASSICAL" ? "CLASSICAL" : "SONG",
+                title: fill.title,
+                originalTitle: fill.originalTitle || null,
+                originalLanguage: fill.originalLanguage || null,
+                creator: fill.creator || null,
+                year: fill.year === "" ? null : Number(fill.year),
+                meta: toMetaPatch({
+                  hours: null,
+                  programme: { ...BLANK_PROGRAMME, ...fill },
+                }),
                 externalId: song.id,
                 url: song.url,
               };

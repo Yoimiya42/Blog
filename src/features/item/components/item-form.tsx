@@ -12,6 +12,7 @@ import {
   LoaderCircle,
   LogOut,
   Music,
+  Piano,
   Play,
   Save,
   Sparkles,
@@ -51,6 +52,7 @@ import { useLocalCopy } from "@/lib/use-local-copy";
 
 import { applyFill, untouchedFields, type ItemFill } from "../fill";
 import {
+  BLANK_PROGRAMME,
   ITEM_CREATOR_MAX_LENGTH,
   ITEM_RECOMMENDATION_MAX_LENGTH,
   ITEM_SCORES,
@@ -58,11 +60,14 @@ import {
   ITEM_STATUSES,
   ITEM_TITLE_MAX_LENGTH,
   ORIGINAL_LANGUAGES,
+  PROGRAMME_FIELD_MAX_LENGTH,
+  PROGRAMME_FIELDS,
   LONG_RUNNING_LABELS,
   type ItemField,
   type ItemInput,
   type ItemStatus,
   type ItemWork,
+  type ProgrammeField,
 } from "../schema";
 import {
   createItemAction,
@@ -101,10 +106,12 @@ const TYPE_ICONS: Record<ContentType, LucideIcon> = {
   BOOK: BookOpen,
   GAME: Gamepad2,
   SONG: Music,
+  CLASSICAL: Piano,
 };
 
 /** Where an entry of a type is searched. */
 function kindOf(type: string): WorkKind {
+  if (type === "CLASSICAL") return "SONG";
   return ["ANIME", "BOOK", "GAME", "SONG"].includes(type)
     ? (type as WorkKind)
     : "SCREEN";
@@ -115,6 +122,20 @@ const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {
   DOING: Play,
   DONE: Check,
   DROPPED: Ban,
+};
+
+const PROGRAMME_LABELS: Record<
+  ProgrammeField,
+  { label: string; hint?: string }
+> = {
+  nickname: { label: "Familiar name", hint: "Such as 月光" },
+  catalogue: {
+    label: "Catalogue numbers",
+    hint: "Such as Op. 27 No. 2",
+  },
+  country: { label: "Country of the composer" },
+  movement: { label: "Movement or piece" },
+  performers: { label: "Performers" },
 };
 
 const LONG_RUNNING_ICONS: Record<keyof typeof LONG_RUNNING_LABELS, LucideIcon> =
@@ -144,6 +165,7 @@ const BLANK: ItemInput = {
   pace: "",
   score: "",
   hours: "",
+  ...BLANK_PROGRAMME,
   recommendation: "",
   tags: "",
   experiences: [],
@@ -218,6 +240,7 @@ export function ItemForm({
     setValues((current) => ({ ...current, [field]: value }));
 
   const isLongRunning = isLongRunningGame(values);
+  const isClassical = values.type === "CLASSICAL";
 
   function changeStatus(status: string, pace = values.pace) {
     setValues((current) => ({ ...current, status, pace }));
@@ -458,7 +481,8 @@ export function ItemForm({
           />
           <TextField
             error={errors.title}
-            label="Title"
+            hint={isClassical ? "The Chinese name of the work" : undefined}
+            label={isClassical ? "Work" : "Title"}
             maxLength={ITEM_TITLE_MAX_LENGTH}
             name="title"
             onText={set("title")}
@@ -467,7 +491,7 @@ export function ItemForm({
           <div className="grid gap-4 sm:grid-cols-[1fr_13rem]">
             <TextField
               error={errors.originalTitle}
-              label="Original title"
+              label={isClassical ? "Name of the track" : "Original title"}
               maxLength={ITEM_TITLE_MAX_LENGTH}
               name="originalTitle"
               onText={set("originalTitle")}
@@ -499,7 +523,7 @@ export function ItemForm({
           <div className="grid grid-cols-[1fr_6rem] gap-4 sm:grid-cols-[1fr_13rem]">
             <TextField
               error={errors.creator}
-              label="Creator"
+              label={isClassical ? "Composer" : "Creator"}
               maxLength={ITEM_CREATOR_MAX_LENGTH}
               name="creator"
               onText={set("creator")}
@@ -507,7 +531,13 @@ export function ItemForm({
             />
             <TextField
               error={errors.year}
-              hint={category === "books" ? "First published" : undefined}
+              hint={
+                category === "books"
+                  ? "First published"
+                  : isClassical
+                    ? "Composed"
+                    : undefined
+              }
               inputMode="numeric"
               label="Year"
               maxLength={4}
@@ -516,6 +546,20 @@ export function ItemForm({
               value={values.year}
             />
           </div>
+          {isClassical
+            ? PROGRAMME_FIELDS.map((field) => (
+                <TextField
+                  error={errors[field]}
+                  hint={PROGRAMME_LABELS[field].hint}
+                  key={field}
+                  label={PROGRAMME_LABELS[field].label}
+                  maxLength={PROGRAMME_FIELD_MAX_LENGTH}
+                  name={field}
+                  onText={set(field)}
+                  value={values[field]}
+                />
+              ))
+            : null}
           <CoverField
             choice={cover}
             current={item?.coverUrl ?? null}

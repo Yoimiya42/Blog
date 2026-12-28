@@ -32,6 +32,7 @@ import {
   toListParams,
   type ItemListQuery,
 } from "@/features/item/list-query";
+import { BLANK_PROGRAMME } from "@/features/item/schema";
 import { createCollectionRepository } from "@/features/item/server/collection.repository";
 import { createItemRepository } from "@/features/item/server/item.repository";
 import {
@@ -177,6 +178,7 @@ describe("public life list", () => {
       pace: null,
       score: null,
       hours: null,
+      programme: null,
       recommendation: "",
       timesSeen: 0,
       viewings: [],
@@ -419,6 +421,7 @@ describe("life list markup", () => {
     pace: null,
     score: null,
     hours: null,
+    programme: null,
     recommendation: "",
     timesSeen: 1,
     viewings: [],
@@ -539,6 +542,38 @@ describe("life list markup", () => {
     expect(card({ ...song, cover: COVER })).toContain("life-cover--square");
     const source = { name: "Apple Music", url: "https://music.apple.com/hk/a" };
     expect(card({ ...song, source })).toContain("在 Apple Music 上听");
+    address.category = "movies";
+  });
+
+  it("names a classical work the way a programme does", () => {
+    const track: PublicItem = {
+      ...bare,
+      title: "第十四钢琴奏鸣曲",
+      creator: "贝多芬",
+      year: 1801,
+      programme: {
+        nickname: "月光",
+        catalogue: "Op. 27 No. 2",
+        country: "德国",
+        movement: "第一乐章，持续的柔板",
+        performers: "肯普夫",
+      },
+    };
+    const row = renderToStaticMarkup(
+      ItemGrid({ category: "music", list: listOf([track]) }),
+    );
+    expect(row).toContain("第十四钢琴奏鸣曲「月光」");
+    expect(row).toContain("贝多芬 · Op. 27 No. 2 · 1801");
+
+    address.category = "music";
+    const card = (item: PublicItem) =>
+      renderToStaticMarkup(ItemCard({ category: "music", item, over: false }));
+    expect(card(track)).toContain("贝多芬 · Op. 27 No. 2 · 1801 · 德国");
+    expect(card(track)).toContain("第一乐章，持续的柔板");
+    expect(card(track)).toContain("演奏：肯普夫");
+    // An empty field is left out.
+    const blank = { ...BLANK_PROGRAMME, catalogue: "Op. 27 No. 2" };
+    expect(card({ ...track, programme: blank })).not.toMatch(/「|演奏|德国/);
     address.category = "movies";
   });
 
