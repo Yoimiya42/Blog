@@ -1,6 +1,8 @@
 import { contentTypes, type ContentType } from "@/config/content-types";
 import { parseTagNames } from "@/features/tag";
+import type { Work, WorkLookup, WorkSource } from "@/lib/metadata";
 
+import { toFill, type ItemFill, type WorkChange } from "../fill";
 import { isInOrder, parsePartialDate } from "../partial-date";
 import {
   ITEM_CITY_MAX_LENGTH,
@@ -19,6 +21,7 @@ import {
   type ItemInput,
   type ItemMutationResult,
   type ItemStatus,
+  type ItemWork,
   type OriginalLanguage,
 } from "../schema";
 import type { ItemRepository } from "./item.repository";
@@ -34,6 +37,11 @@ export interface ItemPage {
   totalPages: number;
   total: number;
 }
+
+/** What picking a search result leads to. */
+export type PickResult =
+  | { ok: true; work: ItemWork; fill: ItemFill }
+  | Extract<ItemMutationResult, { reason: "listed" | "work_failed" }>;
 
 const ID_LENGTH = 12;
 const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -62,6 +70,7 @@ interface ItemServiceDependencies {
   items: ItemRepository;
   /** The auth module owns the owner rule; the service only applies it. */
   isOwner: (actor: ItemActor) => boolean;
+  lookUpWork: (source: WorkSource, id: string) => Promise<WorkLookup>;
   now?: () => Date;
   newId?: () => string;
   newExperienceId?: () => string;
@@ -186,9 +195,14 @@ function parse(input: ItemInput, now: Date): Parsed {
   };
 }
 
+function toItemWork({ source, id, url }: Work): ItemWork {
+  return { source, externalId: id, url };
+}
+
 export function createItemService({
   items,
   isOwner,
+  lookUpWork,
   now = () => new Date(),
   newId = newItemId,
   newExperienceId = () => crypto.randomUUID(),
@@ -199,6 +213,75 @@ export function createItemService({
    */
   function assertOwner(actor: ItemActor): void {
     if (!isOwner(actor)) throw new ItemAccessDeniedError();
+  }
+
+  /**
+   * Asks the source for a work and checks that no entry but `itemId` holds it.
+   * The list is read first: a known work needs no request.
+   */
+  async function confirmWork(
+    source: WorkSource,
+    id: string,
+    itemId: string | null,
+  ): Promise<{ ok: true; work: Work } | Exclude<PickResult, { ok: true }>> {
+    async function findOther(externalId: string) {
+      const other = await items.findIdByWork(source, externalId);
+      return other === itemId ? null : other;
+    }
+
+    let other = await findOther(id);
+    if (other) return { ok: false, reason: "listed", itemId: other };
+
+    const found = await lookUpWork(source, id);
+    if (!found.ok) {
+      return {
+        ok: false,
+        reason: "work_failed",
+        source,
+        failure: found.reason,
+      };
+    }
+
+    // The source answers with another id when it has merged two works.
+    if (found.work.id !== id) other = await findOther(found.work.id);
+    return other
+      ? { ok: false, reason: "listed", itemId: other }
+      : { ok: true, work: found.work };
+  }
+
+  /**
+   * Reads the form, then settles its work. A filled field that the owner left
+   * alone takes the source's value again, not the one the browser sent.
+   */
+  async function prepare(
+    input: ItemInput,
+    change: WorkChange,
+    itemId: string | null,
+  ): Promise<
+    | (Extract<Parsed, { ok: true }> & { work?: ItemWork | null })
+    | Exclude<ItemMutationResult, { ok: true }>
+  > {
+    const parsed = parse(input, now());
+    if (!parsed.ok) return { ...parsed, reason: "invalid" };
+    if (change.kind === "keep") return parsed;
+    if (change.kind === "remove") return { ...parsed, work: null };
+
+    const confirmed = await confirmWork(change.source, change.id, itemId);
+    if (!confirmed.ok) return confirmed;
+
+    const fill = toFill(confirmed.work);
+    const refilled = parse(
+      {
+        ...input,
+        ...Object.fromEntries(
+          change.filled.map((field) => [field, fill[field]]),
+        ),
+      },
+      now(),
+    );
+    return refilled.ok
+      ? { ...refilled, work: toItemWork(confirmed.work) }
+      : { ...refilled, reason: "invalid" };
   }
 
   return {
@@ -242,18 +325,39 @@ export function createItemService({
       return items.listTags();
     },
 
+    /** `itemId` names the entry being edited, which may hold the work. */
+    async pickWork(
+      actor: ItemActor,
+      source: WorkSource,
+      id: string,
+      itemId: string | null,
+    ): Promise<PickResult> {
+      assertOwner(actor);
+      const confirmed = await confirmWork(source, id, itemId);
+
+      return confirmed.ok
+        ? {
+            ok: true,
+            work: toItemWork(confirmed.work),
+            fill: toFill(confirmed.work),
+          }
+        : confirmed;
+    },
+
     async create(
       actor: ItemActor,
       input: ItemInput,
+      workChange: WorkChange = { kind: "keep" },
     ): Promise<ItemMutationResult> {
       assertOwner(actor);
-      const parsed = parse(input, now());
-      if (!parsed.ok) return { ...parsed, reason: "invalid" };
+      const parsed = await prepare(input, workChange, null);
+      if (!parsed.ok) return parsed;
 
       const item = await items.insert(
         newId(),
         parsed.details,
         parsed.experience && { id: newExperienceId(), ...parsed.experience },
+        parsed.work ?? null,
         now(),
       );
       return { ok: true, item };
@@ -265,10 +369,11 @@ export function createItemService({
       id: string,
       input: ItemInput,
       ifUpdatedAt: Date,
+      workChange: WorkChange = { kind: "keep" },
     ): Promise<ItemMutationResult> {
       assertOwner(actor);
-      const parsed = parse(input, now());
-      if (!parsed.ok) return { ...parsed, reason: "invalid" };
+      const parsed = await prepare(input, workChange, id);
+      if (!parsed.ok) return parsed;
 
       const current = await items.findById(id);
       if (!current) return { ok: false, reason: "not_found" };
@@ -283,6 +388,7 @@ export function createItemService({
             ...parsed.experience,
           },
           removeExperienceId: parsed.experience ? null : experienceId,
+          work: parsed.work,
         },
         now(),
         ifUpdatedAt,
@@ -308,13 +414,16 @@ export type ItemService = ReturnType<typeof createItemService>;
 export async function getItemService(): Promise<ItemService> {
   // Loaded lazily: the repository and auth modules need the Workers runtime,
   // and static imports would pull it into client consumers.
-  const [{ getItemRepository }, { isOwnerSession }] = await Promise.all([
-    import("./item.repository"),
-    import("@/features/auth"),
-  ]);
+  const [{ getItemRepository }, { isOwnerSession }, { lookUpWork }] =
+    await Promise.all([
+      import("./item.repository"),
+      import("@/features/auth"),
+      import("@/lib/metadata"),
+    ]);
 
   return createItemService({
     items: await getItemRepository(),
     isOwner: isOwnerSession,
+    lookUpWork: (source, id) => lookUpWork(source, id),
   });
 }

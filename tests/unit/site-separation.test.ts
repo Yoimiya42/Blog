@@ -45,6 +45,7 @@ const film: PublicItem = {
   score: 9,
   recommendation: "一家人的一生。",
   cover: null,
+  source: { name: "NeoDB", url: "https://neodb.social/movie/abc" },
 };
 
 const personalPages = {

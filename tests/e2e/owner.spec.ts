@@ -90,7 +90,21 @@ test.describe("on a phone", () => {
       .tap();
     await page.getByRole("link", { name: "New entry" }).tap();
 
-    await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
+    // A source that refuses leaves the entry to be typed (FR-LIFE-08). The
+    // test never reaches the real one.
+    await page.route("https://neodb.social/**", (route) =>
+      route.fulfill({
+        status: 429,
+        headers: { "Access-Control-Allow-Origin": "*" },
+      }),
+    );
+    await page.getByRole("searchbox", { name: "Search by title" }).fill(title);
+    await page.getByRole("button", { name: "Find" }).tap();
+    await expect(page.getByRole("status")).toContainText("NeoDB is busy.");
+    await page.getByRole("button", { name: "Type it by hand" }).tap();
+    await expect(
+      page.getByRole("textbox", { name: "Title", exact: true }),
+    ).toHaveValue(title);
     await page.getByRole("radio", { name: "9", exact: true }).tap();
     await page.getByRole("textbox", { name: "Finished" }).fill("2025-02-30");
     const save = page.getByRole("button", { name: "Save" });

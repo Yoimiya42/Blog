@@ -3,6 +3,7 @@ import {
   typesInCategory,
   type LifeCategory,
 } from "@/config/content-types";
+import { WORK_SOURCES } from "@/lib/metadata";
 
 import {
   PUBLIC_ITEMS_PER_PAGE,
@@ -31,6 +32,8 @@ export interface PublicItem {
   score: number | null;
   recommendation: string;
   cover: ItemCover | null;
+  /** Where the facts come from. The source's terms require name and link. */
+  source: { name: string; url: string } | null;
 }
 
 export interface PublicItemPage {
@@ -76,6 +79,10 @@ export function createPublicItemService({
               height: cover.height,
             }
           : null,
+        source: item.work && {
+          name: WORK_SOURCES[item.work.source].name,
+          url: item.work.url,
+        },
       };
     });
   }

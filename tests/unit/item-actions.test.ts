@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { requireOwner, service } = vi.hoisted(() => ({
   requireOwner: vi.fn(),
-  service: { create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+  service: {
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+    pickWork: vi.fn(),
+  },
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -20,6 +25,7 @@ vi.mock("@/features/item/server/item.service", () => ({
 import {
   createItemAction,
   deleteItemAction,
+  pickWorkAction,
   updateItemAction,
 } from "@/features/item/server/item.actions";
 
@@ -43,6 +49,7 @@ describe("item actions", () => {
       updateItemAction("id", NO_ERRORS, form({ version: "1" })),
     ).rejects.toThrow("404");
     await expect(deleteItemAction("id")).rejects.toThrow("404");
+    await expect(pickWorkAction("NEODB", "a", null)).rejects.toThrow("404");
     for (const method of Object.values(service)) {
       expect(method).not.toHaveBeenCalled();
     }
@@ -58,6 +65,34 @@ describe("item actions", () => {
       title: "活着",
       score: "",
     });
+  });
+
+  it("passes a picked work by source and id, and drops forged fields", async () => {
+    service.create.mockResolvedValue({
+      ok: false,
+      reason: "listed",
+      itemId: "abc123def456",
+    });
+    const picked = {
+      work: "pick",
+      workSource: "NEODB",
+      workId: "w1",
+      filled: "title,score,year",
+      externalUrl: "https://evil.example",
+    };
+
+    const state = await createItemAction(NO_ERRORS, form(picked));
+    expect(service.create.mock.lastCall![2]).toEqual({
+      kind: "pick",
+      source: "NEODB",
+      id: "w1",
+      filled: ["title", "year"],
+    });
+    expect(state.listedId).toBe("abc123def456");
+
+    await createItemAction(NO_ERRORS, form({ ...picked, workSource: "X" }));
+    expect(service.create.mock.lastCall![2]).toEqual({ kind: "keep" });
+    await expect(pickWorkAction("X", "w1", null)).rejects.toThrow("unknown");
   });
 
   it("refuses an edit without a version, and names a stale one", async () => {

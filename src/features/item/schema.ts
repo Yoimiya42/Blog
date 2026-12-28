@@ -1,4 +1,5 @@
 import type { ContentType, LifeCategory } from "@/config/content-types";
+import type { WorkFailure, WorkSource } from "@/lib/metadata";
 
 /** FR-LIFE-02. Stored without a database check (ADR-0048). */
 export const ITEM_STATUSES = ["WISHLIST", "DOING", "DONE", "DROPPED"] as const;
@@ -68,6 +69,13 @@ export interface ItemExperience {
   city: string | null;
 }
 
+/** The work at a source that an entry was filled from (ADR-0046). */
+export interface ItemWork {
+  source: WorkSource;
+  externalId: string;
+  url: string;
+}
+
 /** The fields the owner types. */
 export interface ItemDetails {
   type: ContentType;
@@ -88,6 +96,8 @@ export interface Item extends ItemDetails {
   experience: ItemExperience | null;
   /** May name a deleted image. */
   coverId: string | null;
+  /** Null for an entry typed by hand. */
+  work: ItemWork | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -136,7 +146,16 @@ export type ItemMutationResult =
   | { ok: false; reason: "invalid"; fieldErrors: ItemFieldErrors }
   | { ok: false; reason: "not_found" }
   /** The entry changed after the caller last read it. Nothing was written. */
-  | { ok: false; reason: "conflict" };
+  | { ok: false; reason: "conflict" }
+  /** Another entry already holds the picked work. */
+  | { ok: false; reason: "listed"; itemId: string }
+  /** The source could not confirm the picked work. Nothing was written. */
+  | {
+      ok: false;
+      reason: "work_failed";
+      source: WorkSource;
+      failure: WorkFailure | "not_found";
+    };
 
 /** The permanent address of an entry (ADR-0047). */
 export function itemPath(category: LifeCategory, id: string): string {

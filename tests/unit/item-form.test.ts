@@ -6,13 +6,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/features/item/server/item.actions", () => ({
   createItemAction: vi.fn(),
   updateItemAction: vi.fn(),
+  pickWorkAction: vi.fn(),
 }));
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { ItemForm } from "@/features/item/components/item-form";
 import {
   createItemAction,
+  pickWorkAction,
   updateItemAction,
 } from "@/features/item/server/item.actions";
+import type { PickResult } from "@/features/item/server/item.service";
+
+const OWN = {
+  status: "DONE",
+  score: "",
+  recommendation: "",
+  tags: "",
+  startedOn: "",
+  finishedOn: "",
+  city: "",
+};
 
 describe("item form (FR-ADMIN-12)", () => {
   let root: Root;
@@ -56,12 +71,172 @@ describe("item form (FR-ADMIN-12)", () => {
     });
   const submit = () =>
     act(async () => {
-      container
-        .querySelector("form")!
-        .dispatchEvent(
-          new Event("submit", { bubbles: true, cancelable: true }),
-        );
+      field("title")!.form!.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      );
     });
+
+  const NEODB_FILM = {
+    type: "Movie",
+    uuid: "3lfsaPPZ1kXX09dPlzU2YQ",
+    url: "/movie/3lfsaPPZ1kXX09dPlzU2YQ",
+    display_title: "花样年华",
+  };
+  const FILL = {
+    type: "DOCUMENTARY",
+    title: "花样年华",
+    originalTitle: "花樣年華",
+    originalLanguage: "yue",
+    creator: "王家卫",
+    year: "2000",
+  };
+  const WORK = {
+    source: "NEODB" as const,
+    externalId: NEODB_FILM.uuid,
+    url: "https://neodb.social/movie/3lfsaPPZ1kXX09dPlzU2YQ",
+  };
+  const respond = (body: unknown, status = 200) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(body), { status })),
+    );
+  const search = async (title: string) => {
+    const input = container.querySelector<HTMLInputElement>(
+      'input[type="search"]',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input, title);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      input.form!.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      );
+    });
+  };
+  const choose = (title: string) =>
+    act(async () => {
+      [...container.querySelectorAll<HTMLButtonElement>("li button")]
+        .find((button) => button.textContent!.startsWith(title))!
+        .click();
+    });
+
+  it("fills a new entry and sends the work by id", async () => {
+    respond({ data: [NEODB_FILM] });
+    vi.mocked(pickWorkAction).mockResolvedValue({
+      ok: true,
+      work: WORK,
+      fill: FILL,
+    });
+    vi.mocked(createItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render();
+    await search("花样");
+    await choose("花样年华");
+
+    expect(vi.mocked(pickWorkAction).mock.lastCall).toEqual([
+      "NEODB",
+      WORK.externalId,
+      null,
+    ]);
+    for (const [name, value] of Object.entries(FILL)) {
+      expect(field(name)!.value, name).toBe(value);
+    }
+    expect(document.activeElement?.textContent).toMatch(/^Filled/);
+
+    await type("creator", "Wong Kar-wai");
+    await submit();
+    const data = vi.mocked(createItemAction).mock.lastCall![1];
+    expect(data.get("work")).toBe("pick");
+    expect(data.get("workId")).toBe(WORK.externalId);
+    expect(data.get("filled")).toBe(
+      "type,title,originalTitle,originalLanguage,year",
+    );
+  });
+
+  it("opens a known work, unless that would lose text", async () => {
+    respond({ data: [NEODB_FILM] });
+    vi.mocked(pickWorkAction).mockResolvedValue({
+      ok: false,
+      reason: "listed",
+      itemId: "abc123def456",
+    });
+    await render();
+    await search("花样");
+    await choose("花样年华");
+    expect(push).toHaveBeenCalledWith("/admin/life/abc123def456");
+
+    push.mockClear();
+    await press("8");
+    await choose("花样年华");
+    expect(push).not.toHaveBeenCalled();
+    expect(
+      container.querySelector('a[href="/admin/life/abc123def456"]'),
+    ).not.toBeNull();
+  });
+
+  it("keeps text typed while the picked work is on its way", async () => {
+    respond({ data: [NEODB_FILM] });
+    let answer: (result: PickResult) => void = () => {};
+    vi.mocked(pickWorkAction).mockReturnValue(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    await render();
+    await search("花样");
+    await choose("花样年华");
+    await type("creator", "Typed");
+    await press("8");
+    await act(async () => answer({ ok: true, work: WORK, fill: FILL }));
+
+    expect(field("creator")!.value).toBe("Typed");
+    expect(field("score")!.value).toBe("8");
+    expect(field("title")!.value).toBe("花样年华");
+  });
+
+  it("hides old results while a new search runs", async () => {
+    respond({ data: [NEODB_FILM] });
+    await render();
+    await search("花样");
+    expect(container.querySelectorAll("li")).toHaveLength(1);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    await search("繁花");
+    expect(container.querySelectorAll("li")).toHaveLength(0);
+  });
+
+  it("leaves the entry to be typed when the search fails", async () => {
+    respond({}, 429);
+    await render();
+    await search("花样年华");
+    expect(container.textContent).toContain("NeoDB is busy.");
+
+    await press("Type it by hand");
+    expect(field("title")!.value).toBe("花样年华");
+    expect(document.activeElement).toBe(field("title"));
+  });
+
+  it("drops the link of an entry on request", async () => {
+    vi.mocked(updateItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render({
+      id: "abc123def456",
+      version: "7",
+      values: { ...FILL, ...OWN },
+      work: WORK,
+    });
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>('[aria-label="Remove the link"]')!
+        .click(),
+    );
+    await submit();
+    const data = vi.mocked(updateItemAction).mock.lastCall![2];
+    expect([data.get("work"), data.get("workId")]).toEqual(["remove", null]);
+  });
 
   it("scores with one tap and clears with a second", async () => {
     await render();
@@ -113,7 +288,12 @@ describe("item form (FR-ADMIN-12)", () => {
       finishedOn: "",
       city: "",
     };
-    await render({ id: "abc123def456", version: "7", values });
+    await render({
+      id: "abc123def456",
+      version: "7",
+      values,
+      work: null,
+    });
     await type("title", "Typed");
     await submit();
 
