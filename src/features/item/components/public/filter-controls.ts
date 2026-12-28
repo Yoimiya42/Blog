@@ -1,4 +1,8 @@
-import { lifeCategories, type LifeCategory } from "@/config/content-types";
+import {
+  contentTypes,
+  lifeCategories,
+  type LifeCategory,
+} from "@/config/content-types";
 
 import { toListParams } from "../../list-query";
 import type { ItemStatus } from "../../schema";
@@ -18,7 +22,7 @@ export function filterControls(
   const params = toListParams(query);
 
   function toControl<T extends string | number>(
-    name: "status" | "year" | "tag",
+    name: "type" | "status" | "year" | "tag",
     label: string,
     values: readonly T[],
     canNarrow: boolean,
@@ -44,6 +48,17 @@ export function filterControls(
   }
 
   const filters = [
+    ...toControl(
+      "type",
+      "类型",
+      filterValues.types,
+      filterValues.types.length > 1,
+      query.type,
+      (type) => ({
+        value: type.toLowerCase(),
+        label: contentTypes[type].label,
+      }),
+    ),
     ...toControl(
       "status",
       "状态",

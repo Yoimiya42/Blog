@@ -13,6 +13,7 @@ import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
 import { ItemFilterBar } from "./item-filter-bar";
 import { ItemTiles } from "./item-tiles";
+import { TicketList } from "./tickets/ticket-list";
 import {
   creditsOf,
   ItemScore,
@@ -84,7 +85,7 @@ export function ItemGrid({
 
   return (
     <div className="life-page">
-      <h1 className="blog-page__title">{lifeCategories[category].label}</h1>
+      <h1 className="blog-page__title">{lifeCategories[category].heading}</h1>
       <CategoryNav current={category} filled={list.categories} />
       {list.collections.length > 0 ? (
         <nav
@@ -118,7 +119,9 @@ export function ItemGrid({
       ) : total === 0 ? (
         <p>还没有内容。</p>
       ) : null}
-      {lifeCategories[category].layout === "rows" ? (
+      {lifeCategories[category].layout === "tickets" ? (
+        <TicketList isGrouped={query.sort === "finished"} items={items} />
+      ) : lifeCategories[category].layout === "rows" ? (
         <ItemRows category={category} items={items} />
       ) : (
         <ItemTiles items={items} />

@@ -26,6 +26,7 @@ import {
   type PublicItem,
   type PublicItemPage,
 } from "@/features/item";
+import { stockOf } from "@/features/item/components/public/tickets/stock";
 import {
   DEFAULT_LIST_QUERY,
   listPath,
@@ -217,6 +218,7 @@ const listOf = (
   categories: ["movies"],
   collections: [],
   filterValues: {
+    types: ["FILM"],
     statuses: ["DONE"],
     years: [],
     lacksYear: true,
@@ -382,6 +384,7 @@ describe("public collections (FR-LIFE-13)", () => {
 describe("list address (FR-LIFE-06)", () => {
   it("reads a choice and writes the same address", () => {
     const params = {
+      type: "film",
       status: "doing",
       year: "2001",
       tag: "C & A 童年",
@@ -391,6 +394,7 @@ describe("list address (FR-LIFE-06)", () => {
     const query = parseListQuery(params)!;
 
     expect(query).toEqual({
+      type: "FILM",
       status: "DOING",
       year: 2001,
       tag: "C & A 童年",
@@ -484,6 +488,7 @@ describe("filters and order (FR-LIFE-06)", () => {
         status,
       });
       expect(list!.filterValues).toEqual({
+        types: ["FILM"],
         statuses: ["WISHLIST", "DONE", "DROPPED"],
         years: [2001, 1999],
         lacksYear: true,
@@ -534,6 +539,7 @@ describe("life list markup", () => {
       selects(
         page([bare], {
           filterValues: {
+            types: ["FILM"],
             statuses: ["DONE"],
             years: [2001],
             lacksYear: false,
@@ -558,7 +564,14 @@ describe("life list markup", () => {
 
   it("keeps the choice on its page links and on offer", () => {
     const html = page([bare], {
-      query: { status: "DONE", year: 1990, tag: "老", sort: "score", page: 2 },
+      query: {
+        type: null,
+        status: "DONE",
+        year: 1990,
+        tag: "老",
+        sort: "score",
+        page: 2,
+      },
       total: 150,
       totalPages: 3,
     });
@@ -589,6 +602,7 @@ describe("life list markup", () => {
         list: listOf([{ ...bare, category: "books", status: "WISHLIST" }], {
           query: { ...DEFAULT_LIST_QUERY, status: "WISHLIST" },
           filterValues: {
+            types: ["BOOK"],
             statuses: ["DONE", "WISHLIST"],
             years: [],
             lacksYear: true,
@@ -675,8 +689,65 @@ describe("life list markup", () => {
   it("leaves out empty values", () => {
     for (const html of [card(bare), grid(bare)]) {
       expect(html).toContain("活着");
-      expect(html).not.toMatch(/null|undefined|评分|看|弃/);
+      // The page has "看过" on every stub; a card says it only for a repeat.
+      expect(html).not.toMatch(/null|undefined|评分|弃/);
     }
+  });
+
+  it("prints a ticket with what is known of a film", () => {
+    const film: PublicItem = {
+      ...bare,
+      title: "花样年华",
+      original: { title: "In the Mood for Love", language: "en" },
+      creator: "王家卫",
+      year: 2000,
+      score: 10,
+      facts: { ...BLANK_FACTS, country: "中国香港 / 法国", cast: "梁朝伟" },
+      timesSeen: 3,
+      viewings: [
+        { startedOn: null, finishedOn: "2026-12-20", city: "伦敦" },
+        { startedOn: null, finishedOn: "2019", city: null },
+      ],
+    };
+    const html = grid(film);
+    expect(html).toContain('data-stock="zh"');
+    for (const text of ["2026.12.20", "伦敦", "梁朝伟", "看过 3 次", "2026<"]) {
+      expect(html).toContain(text);
+    }
+    expect(html.match(/<i><\/i>/g)).toHaveLength(3);
+    expect(html).not.toContain("法国");
+    // More holes than two rows hold become a number.
+    const often = grid({ ...film, timesSeen: 11 });
+    expect(often).not.toContain("<i>");
+    expect(often).toContain("看过 11 次");
+  });
+
+  it("groups tickets by year only in the order of the dates", () => {
+    const seen = (id: string, finishedOn: string | null): PublicItem => ({
+      ...bare,
+      id,
+      viewings: finishedOn ? [{ startedOn: null, finishedOn, city: null }] : [],
+    });
+    const items = [seen("a", "2026-12"), seen("b", "2026"), seen("c", null)];
+    const headings = (html: string) =>
+      [...html.matchAll(/tickets__year">([^<]+)<span>([^<]+)/g)].map(
+        ([, year, size]) => `${year} ${size}`,
+      );
+    expect(headings(page(items, {}))).toEqual(["2026 2 张", "没有日期 1 张"]);
+    const byScore = page(items, {
+      query: { ...DEFAULT_LIST_QUERY, sort: "score" },
+    });
+    expect(headings(byScore)).toEqual([]);
+  });
+
+  it.each([
+    ["中国台湾 / 日本", "zh"],
+    ["韩国", "ea"],
+    ["英国", "en"],
+    ["伊朗", "eu"],
+    ["", "none"],
+  ])("prints %s on its own paper", (country, stock) => {
+    expect(stockOf(country).id).toBe(stock);
   });
 
   it("marks a work that is not finished, and rates it", () => {

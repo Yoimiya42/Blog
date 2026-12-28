@@ -1,4 +1,8 @@
-import type { LifeCategory } from "@/config/content-types";
+import {
+  CONTENT_TYPES,
+  type ContentType,
+  type LifeCategory,
+} from "@/config/content-types";
 import { parsePageNumber } from "@/lib/page-number";
 
 import { ITEM_STATUSES, type ItemStatus } from "./schema";
@@ -9,6 +13,8 @@ export const ITEM_SORTS = ["finished", "score", "year"] as const;
 export type ItemSort = (typeof ITEM_SORTS)[number];
 
 export interface ItemFilter {
+  /** One type of the category, such as documentaries. */
+  type: ContentType | null;
   status: ItemStatus | null;
   /** Year of release, not of viewing. */
   year: number | null;
@@ -22,6 +28,7 @@ export interface ItemListQuery extends ItemFilter {
 }
 
 export const DEFAULT_LIST_QUERY: ItemListQuery = {
+  type: null,
   status: null,
   year: null,
   tag: null,
@@ -43,22 +50,26 @@ export function parseListQuery(
   params: Record<string, string | string[] | undefined>,
 ): ItemListQuery | null {
   const read = (name: keyof ItemListQuery) => params[name] || undefined;
+  const type = read("type");
   const status = read("status");
   const year = read("year");
   const tag = read("tag");
   const sort = read("sort") ?? DEFAULT_LIST_QUERY.sort;
   const page = parsePageNumber(read("page"));
 
+  const knownType = CONTENT_TYPES.find((known) => known.toLowerCase() === type);
   const knownStatus = ITEM_STATUSES.find(
     (known) => known.toLowerCase() === status,
   );
   const knownSort = ITEM_SORTS.find((known) => known === sort);
+  if (type !== undefined && !knownType) return null;
   if (status !== undefined && !knownStatus) return null;
   if (year !== undefined && !/^[12]\d{3}$/.test(String(year))) return null;
   if (Array.isArray(tag) || (tag && tag.length > TAG_MAX_LENGTH)) return null;
   if (!knownSort || Number.isNaN(page)) return null;
 
   return {
+    type: knownType ?? null,
     status: knownStatus ?? null,
     year: year === undefined ? null : Number(year),
     tag: tag ?? null,
@@ -69,6 +80,7 @@ export function parseListQuery(
 
 export function toListParams(query: ItemListQuery): ItemListParams {
   return {
+    type: query.type?.toLowerCase() ?? "",
     status: query.status?.toLowerCase() ?? "",
     year: query.year === null ? "" : String(query.year),
     tag: query.tag ?? "",
@@ -89,6 +101,6 @@ export function listPath(
   return `/life/${category}${search === "" ? "" : `?${search}`}`;
 }
 
-export function isFiltered({ status, year, tag }: ItemFilter): boolean {
-  return status !== null || year !== null || tag !== null;
+export function isFiltered({ type, status, year, tag }: ItemFilter): boolean {
+  return [type, status, year, tag].some((value) => value !== null);
 }

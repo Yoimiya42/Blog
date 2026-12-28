@@ -1,0 +1,526 @@
+/*
+ * Films and series as ticket stubs in a dark room (Issue #231). The paper, the
+ * tear, and the light follow the owner's prototype. Sizes inside a ticket are
+ * in em, so its type scales with it and its shape never changes.
+ */
+
+@property --room-light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+html:has(.tickets) {
+  --room: #0a090a;
+  --light-fade: 1.8s;
+  /* Its own warm light, until a film lends it another. */
+  --room-light: #7a4a3c;
+
+  background: var(--room);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.tickets) {
+    transition: --room-light var(--light-fade) ease;
+  }
+}
+
+/* The whole shell goes dark: header, controls, and the card over the room. */
+.formal:has(.tickets) {
+  --background: transparent;
+  --foreground: #f1ece4;
+  --muted-foreground: #c0b8ae;
+  --faint: #8f877e;
+  --border: #3b3533;
+  --input: #57504c;
+  --muted: #1f1b1a;
+  --accent: #2a2523;
+  --card: #1a1615;
+  --popover: #1a1615;
+  --ring: #f1ece4;
+  --page: 84rem;
+}
+
+.formal:has(.tickets) .site-head {
+  background: color-mix(in srgb, var(--room) 82%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+/* The light spills from a screen just above the page. */
+.formal:has(.tickets)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--room-light);
+  background: var(--spill);
+  mask: radial-gradient(
+    78% 74% at 50% -16%,
+    var(--mask-on) 0%,
+    color-mix(in srgb, var(--mask-on) 72%, transparent) 22%,
+    color-mix(in srgb, var(--mask-on) 40%, transparent) 42%,
+    color-mix(in srgb, var(--mask-on) 16%, transparent) 64%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.formal:has(.tickets) {
+  --mask-on: #000;
+  --lit: #fff;
+  --half-lit: #cbc6c0;
+  --unlit: #aea79f;
+  --spill: oklch(from var(--room-light) 0.42 min(c, 0.085) h);
+}
+
+.formal:has(.tickets) .blog {
+  position: relative;
+}
+
+.formal:has(.tickets) .blog-page__title {
+  font-family: var(--font-serif);
+  font-size: clamp(3.5rem, 9vw, 6rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+/* It falls on the tickets too: far ones are dimmer. The dimmest tone keeps
+   small print above 4.5:1, and the ticket at hand rises into full light. */
+.formal .tickets::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(
+    95% 112% at 50% 0%,
+    var(--lit) 26%,
+    var(--half-lit) 62%,
+    var(--unlit)
+  );
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.formal .ticket:is(:hover, :focus-within) {
+  z-index: 3;
+}
+
+/* ---- list ---- */
+
+.formal .tickets__year {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 3rem 0 1.25rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-3xl);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.formal .tickets__year span {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.formal .tickets__grid {
+  display: grid;
+  gap: 1.75rem 2rem;
+}
+
+@media (min-width: 77.5rem) {
+  .formal .tickets__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.formal .ticket-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: var(--text-sm);
+}
+
+.formal .ticket-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.formal .ticket-key li::before {
+  content: "";
+  width: 1.5rem;
+  height: 1rem;
+  border-radius: 2px;
+  background: var(--paper);
+}
+
+/* ---- paper ---- */
+
+.formal [data-stock] {
+  --paper: #ddd6cc;
+  --tint: #6b6156;
+  --ink: #1c1613;
+}
+
+.formal [data-stock="zh"] {
+  --paper: #e6c5bb;
+  --tint: #a3473c;
+}
+
+.formal [data-stock="ea"] {
+  --paper: #c6d3bf;
+  --tint: #47704f;
+}
+
+.formal [data-stock="en"] {
+  --paper: #bccad6;
+  --tint: #3a6386;
+}
+
+.formal [data-stock="eu"] {
+  --paper: #e3d1a0;
+  --tint: #8b6420;
+}
+
+/* ---- ticket ---- */
+
+.formal .ticket {
+  --tooth: 3.5px;
+  --pitch: 10px;
+  --tear: 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  --arrive: 0.5s;
+  --step: 40ms;
+
+  position: relative;
+  min-width: 0;
+  container: ticket / inline-size;
+}
+
+.formal .ticket__shape {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 7.1rem;
+  height: 15.7rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  filter: drop-shadow(0 0.6rem 1.1rem var(--overlay-control));
+}
+
+/* The tear is a row of half perforations on both sides. */
+.formal .ticket__face {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper);
+  mask: radial-gradient(
+      circle var(--tooth) at 100% 50%,
+      transparent 96%,
+      var(--mask-on)
+    )
+    right top / 100% var(--pitch) repeat-y;
+}
+
+.formal .ticket__stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 0;
+  padding: 1.2em 0.5em 1.15em 1.2em;
+  font-family: var(--font-serif);
+  background: var(--paper);
+  mask: radial-gradient(
+      circle var(--tooth) at 0 50%,
+      transparent 96%,
+      var(--mask-on)
+    )
+    left top / 100% var(--pitch) repeat-y;
+}
+
+.formal .ticket[data-torn] .ticket__stub {
+  transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .formal .ticket__stub {
+    transform-origin: left bottom;
+    transition: transform var(--tear);
+  }
+
+  .formal .ticket[data-torn]:is(:hover, :focus-within) .ticket__stub {
+    transform: translateX(9px) rotate(1.6deg);
+  }
+
+  .formal .ticket {
+    animation: ticket-in var(--arrive) var(--ease-enter) backwards;
+    animation-delay: calc(min(var(--order), 8) * var(--step));
+  }
+
+  @keyframes ticket-in {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+  }
+}
+
+.formal .ticket__face .life-cover {
+  position: absolute;
+  top: 1.2em;
+  right: 1.1em;
+  width: 3.25rem;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--tint) 22%, var(--paper));
+}
+
+.formal .ticket__face .life-cover__placeholder {
+  padding: 0.25rem;
+  font-size: 0.625rem;
+  color: var(--ink);
+}
+
+.formal .ticket__print {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.2em 1.25em 1.15em;
+  overflow: hidden;
+}
+
+/* Printed into the paper and running off its edge. */
+.formal .ticket__year {
+  position: absolute;
+  right: 0.22em;
+  bottom: -0.2em;
+  font-family: var(--font-serif);
+  font-size: 3.4em;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--tint);
+  opacity: 0.28;
+}
+
+.formal .ticket__title {
+  display: -webkit-box;
+  max-width: calc(100% - 3.75rem);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-serif);
+  font-size: 1.4em;
+  font-weight: 900;
+  line-height: 1.18;
+}
+
+.formal .ticket__title a {
+  text-decoration: none;
+}
+
+/* The title link covers the ticket. */
+.formal .ticket__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.formal .ticket__title a:focus-visible {
+  outline: none;
+}
+
+.formal .ticket:has(a:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 6px;
+}
+
+.formal .ticket__original,
+.formal .ticket__maker,
+.formal .ticket__cast {
+  max-width: calc(100% - 3.75rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.formal .ticket__original {
+  margin-top: 0.2em;
+  font-family: var(--font-serif);
+  font-style: italic;
+  line-height: 1.375;
+}
+
+/* Chinese, Japanese, and Korean letters have no italic of their own. */
+.formal .ticket__original:is(:lang(ja), :lang(ko), :lang(zh), :lang(yue)) {
+  font-style: normal;
+}
+
+.formal .ticket__maker {
+  margin-top: 0.7em;
+  font-size: 0.9em;
+  font-weight: 700;
+}
+
+.formal .ticket__cast {
+  font-size: 0.8em;
+}
+
+.formal .ticket__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  margin-top: auto;
+  padding-top: 0.5em;
+  font-family: var(--font-serif);
+}
+
+.formal .ticket__line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.95em;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.formal .ticket__country {
+  flex: none;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--tint) 38%, var(--ink));
+}
+
+/* ---- stub ---- */
+
+.formal .ticket__score {
+  font-size: 3.7em;
+  font-weight: 900;
+  line-height: 0.78;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.formal .ticket__when {
+  margin-top: auto;
+  line-height: 1.25;
+}
+
+.formal .ticket__state {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.formal .ticket__city {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.3em;
+  font-weight: 900;
+}
+
+.formal .ticket__date {
+  margin-top: 0.3em;
+  font-size: 0.9em;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.formal .ticket__seen {
+  display: flex;
+  gap: 0.3em;
+  margin-top: 0.4em;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+/* The dark of the room shows through. */
+.formal .ticket__holes {
+  display: grid;
+  grid-template-columns: repeat(5, 0.6em);
+  gap: 0.25em;
+  align-content: center;
+}
+
+.formal .ticket__holes i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--room);
+}
+
+/* ---- wide ticket: 1 poster, 2 face, 1 stub ---- */
+
+@container ticket (width >= 30rem) {
+  .formal .ticket__shape {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    height: auto;
+    aspect-ratio: 2.53;
+    font-size: max(0.8rem, 2.556cqw);
+  }
+
+  .formal .ticket__face {
+    display: grid;
+    grid-template: minmax(0, 1fr) / 1fr 2fr;
+  }
+
+  .formal .ticket__face .life-cover {
+    position: static;
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .formal .ticket__face .life-cover__placeholder {
+    padding: 0.5rem;
+    font-size: 1em;
+  }
+
+  .formal .ticket__year {
+    top: -0.2em;
+    bottom: auto;
+  }
+
+  .formal .ticket__title {
+    max-width: none;
+    font-size: 1.7em;
+  }
+
+  /* Keeps the first line clear of the year. */
+  .formal .ticket__title a::before {
+    content: "";
+    float: right;
+    width: 4.6em;
+    height: 1em;
+  }
+
+  .formal .ticket__title {
+    display: block;
+    max-height: 2.36em;
+  }
+
+  .formal .ticket__original,
+  .formal .ticket__maker,
+  .formal .ticket__cast {
+    max-width: none;
+  }
+
+  .formal .ticket__foot {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.4em;
+  }
+
+  .formal .ticket__score {
+    font-size: 4.6em;
+  }
+}

@@ -19,7 +19,7 @@ test("the life list is a Chinese page and the rest stays English", async ({
 
   expect((await page.goto("/life/movies"))?.status()).toBe(200);
   expect(await lang()).toBe("zh-Hans");
-  await expect(page.getByRole("heading", { name: "影视" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "票根" })).toBeVisible();
 
   // From any part of the site to the others, in the language of the page.
   await page.getByRole("link", { name: "动态" }).click();

@@ -79,6 +79,7 @@ const SORT_COLUMNS: Record<ItemSort, string> = {
 };
 
 export interface ItemFilterValues {
+  types: ContentType[];
   statuses: ItemStatus[];
   /** Newest first. */
   years: number[];
@@ -87,10 +88,17 @@ export interface ItemFilterValues {
   tags: string[];
 }
 
+const NO_FILTER: ItemFilter = {
+  type: null,
+  status: null,
+  year: null,
+  tag: null,
+};
+
 /** The live entries of some types, narrowed by a filter. */
 function matching(
   types: readonly ContentType[],
-  { status, year, tag }: ItemFilter = { status: null, year: null, tag: null },
+  { type, status, year, tag }: ItemFilter = NO_FILTER,
 ): Guard {
   const terms = [
     `deleted_at IS NULL AND type IN (${placeholders(types.length)})`,
@@ -101,6 +109,7 @@ function matching(
     terms.push(term);
     values.push(value);
   };
+  add("type = ?", type);
   add("status = ?", status);
   add("year = ?", year);
   add(
@@ -458,12 +467,13 @@ export function createItemRepository(db: D1Database) {
     ): Promise<ItemFilterValues> {
       const { sql, values } = matching(types);
       const [traits, tags] = await db.batch<{
+        type: ContentType;
         status: string;
         year: number | null;
         value: string;
       }>([
         db
-          .prepare(`SELECT DISTINCT status, year FROM item WHERE ${sql}`)
+          .prepare(`SELECT DISTINCT type, status, year FROM item WHERE ${sql}`)
           .bind(...values),
         db
           .prepare(
@@ -478,6 +488,9 @@ export function createItemRepository(db: D1Database) {
       const lacksYear = years.delete(null);
 
       return {
+        types: types.filter((type) =>
+          traits.results.some((row) => row.type === type),
+        ),
         statuses: ITEM_STATUSES.filter((status) =>
           traits.results.some((row) => row.status === status),
         ),
