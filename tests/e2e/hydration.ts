@@ -1,8 +1,8 @@
 import { expect, type Locator } from "@playwright/test";
 
 /**
- * Waits until React handles the element. Text typed into the server-rendered
- * field before that is not in the component's state, so its button stays off.
+ * Waits until React handles the element. Only for tests about the moment
+ * before that; every other test types at once, as an owner would.
  */
 export async function waitForReact(field: Locator): Promise<void> {
   await expect
