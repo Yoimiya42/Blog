@@ -296,6 +296,43 @@ describe("Apple records", () => {
     ]);
   });
 
+  it("describes a classical track, and leaves crossover alone", async () => {
+    const track = {
+      ...AUTOMATIC,
+      trackId: 594180660,
+      trackName: "Nocturnes, Op. 9: No. 2 in E-Flat Major",
+      artistName: "阿图尔・鲁宾斯坦",
+      collectionName: "Chopin: Nocturnes",
+      primaryGenreName: "古典",
+    };
+    const found = await lookUpWork(
+      "APPLE",
+      "594180660",
+      stores({ cn: [track] }),
+    );
+    expect(found).toMatchObject({
+      ok: true,
+      work: {
+        type: "CLASSICAL",
+        title: "Nocturnes, Op. 9: No. 2 in E-Flat Major",
+        programme: {
+          composer: "肖邦",
+          title: "降 E 大调夜曲",
+          catalogue: "Op. 9 No. 2",
+        },
+      },
+    });
+
+    const crossover = { ...track, primaryGenreName: "古典跨界" };
+    const other = await lookUpWork(
+      "APPLE",
+      "594180660",
+      stores({ cn: [crossover] }),
+    );
+    expect(other.ok && other.work).toMatchObject({ type: "SONG" });
+    expect(other.ok && other.work.programme).toBeUndefined();
+  });
+
   it("asks nothing about an id of another shape", async () => {
     const fetcher = stores({});
     expect(await lookUpWork("APPLE", "1&x=1", fetcher)).toEqual({

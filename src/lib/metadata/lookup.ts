@@ -4,6 +4,33 @@ import { NEODB_HEADERS, neodbWorkUrl, readNeodbWork } from "./neodb";
 import { failureOf, requestSource } from "./request";
 import type { Work, WorkFailure, WorkLookup, WorkSource } from "./types";
 
+/** Songs by id. A classical track also gets its programme (FR-LIFE-16). */
+async function findSongs(
+  ids: readonly string[],
+  ask: Ask,
+): Promise<Map<string, Work>> {
+  const songs = await findAppleSongs(ids, ask);
+  if (![...songs.values()].some(({ type }) => type === "CLASSICAL")) {
+    return songs;
+  }
+
+  // The vocabulary is large, and only the Worker needs it.
+  const { describeClassical } = await import("./classical/describe");
+  return new Map(
+    [...songs].map(([id, song]) => {
+      const programme =
+        song.type === "CLASSICAL"
+          ? describeClassical({
+              title: song.title,
+              album: song.edition,
+              artist: song.creator ?? "",
+            })
+          : null;
+      return [id, programme ? { ...song, programme } : song];
+    }),
+  );
+}
+
 const SOURCES: Record<
   WorkSource,
   {
@@ -25,7 +52,7 @@ const SOURCES: Record<
     },
   },
   APPLE: {
-    find: async (id, ask) => (await findAppleSongs([id], ask)).get(id) ?? null,
+    find: async (id, ask) => (await findSongs([id], ask)).get(id) ?? null,
   },
 };
 
@@ -91,7 +118,7 @@ export async function lookUpSongs(
   { ok: true; songs: Map<string, Work> } | { ok: false; reason: WorkFailure }
 > {
   try {
-    const songs = await findAppleSongs(ids, createAsk({}, fetcher));
+    const songs = await findSongs(ids, createAsk({}, fetcher));
     return { ok: true, songs };
   } catch (error) {
     return { ok: false, reason: toFailure("APPLE", ids.join(","), error) };

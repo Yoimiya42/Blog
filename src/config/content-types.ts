@@ -11,6 +11,7 @@ export const contentTypes = {
   BOOK: { adminLabel: "Book", category: "books" },
   GAME: { adminLabel: "Game", category: "games" },
   SONG: { adminLabel: "Song", category: "music" },
+  CLASSICAL: { adminLabel: "Classical", category: "music" },
 } as const satisfies Record<string, { adminLabel: string; category: string }>;
 
 export type ContentType = keyof typeof contentTypes;

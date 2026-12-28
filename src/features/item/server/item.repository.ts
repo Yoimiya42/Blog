@@ -20,6 +20,7 @@ import {
   type ItemWork,
   type OriginalLanguage,
 } from "../schema";
+import { readMeta, toMetaPatch } from "./meta";
 
 interface ItemRow {
   id: string;
@@ -110,11 +111,6 @@ function matching(
   return { sql: terms.join(" AND "), values };
 }
 
-function readHours(meta: string): number | null {
-  const { hours } = JSON.parse(meta) as { hours?: unknown };
-  return typeof hours === "number" ? hours : null;
-}
-
 function toItem(row: ItemRow): Item {
   return {
     id: row.id,
@@ -128,7 +124,7 @@ function toItem(row: ItemRow): Item {
     status: row.status as ItemStatus,
     pace: row.pace as ItemPace | null,
     score: row.score,
-    hours: readHours(row.meta),
+    ...readMeta(row.type, row.meta),
     recommendation: row.recommendation,
     coverId: row.cover_id,
     // The three are always written together.
@@ -166,8 +162,7 @@ function detailValues(details: ItemDetails) {
     details.pace,
     details.score,
     details.recommendation,
-    // Merged into what is stored. A null removes the field.
-    JSON.stringify({ hours: details.hours }),
+    toMetaPatch(details),
   ];
 }
 

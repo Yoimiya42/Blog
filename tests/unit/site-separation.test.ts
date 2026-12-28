@@ -49,6 +49,7 @@ const film: PublicItem = {
   status: "DOING",
   pace: null,
   hours: null,
+  programme: null,
   score: 9,
   recommendation: "一家人的一生。",
   timesSeen: 2,

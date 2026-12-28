@@ -30,6 +30,8 @@ import {
   ITEM_TITLE_MAX_LENGTH,
   ITEMS_PER_PAGE,
   ItemAccessDeniedError,
+  PROGRAMME_FIELD_MAX_LENGTH,
+  PROGRAMME_FIELDS,
   ORIGINAL_LANGUAGES,
   type ExperienceErrorKey,
   type ExperienceInput,
@@ -40,6 +42,7 @@ import {
   type ItemFieldErrors,
   type ItemInput,
   type ItemMutationResult,
+  type ItemProgramme,
   type ItemStatus,
   type ItemWork,
   type OriginalLanguage,
@@ -227,6 +230,16 @@ function parse(input: ItemInput, now: Date): Parsed {
     fieldErrors.hours = `Enter whole hours, up to ${ITEM_HOURS_MAX}`;
   }
 
+  const programme =
+    input.type === "CLASSICAL"
+      ? (Object.fromEntries(
+          PROGRAMME_FIELDS.map((field) => [
+            field,
+            readText(field, PROGRAMME_FIELD_MAX_LENGTH, toLine(input[field])),
+          ]),
+        ) as ItemProgramme)
+      : null;
+
   const recommendation = readText(
     "recommendation",
     ITEM_RECOMMENDATION_MAX_LENGTH,
@@ -261,6 +274,7 @@ function parse(input: ItemInput, now: Date): Parsed {
       pace: pace ?? null,
       score: rawScore === "" ? null : Number(rawScore),
       hours,
+      programme,
       recommendation,
       tags: tags.names,
     },
@@ -352,7 +366,7 @@ export function createItemService({
       {
         ...input,
         ...Object.fromEntries(
-          change.filled.map((field) => [field, fill[field]]),
+          change.filled.map((field) => [field, fill[field] ?? input[field]]),
         ),
       },
       now(),

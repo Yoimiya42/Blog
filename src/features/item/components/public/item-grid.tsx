@@ -13,7 +13,13 @@ import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
 import { ItemCover } from "./item-cover";
 import { ItemFilterBar } from "./item-filter-bar";
-import { ItemScore, OriginalTitle, statusLabel } from "./item-facts";
+import {
+  creditsOf,
+  ItemScore,
+  OriginalTitle,
+  statusLabel,
+  titleOf,
+} from "./item-facts";
 
 /** Column widths of `.life-grid` in life.css. */
 const SIZES = "(min-width: 62.5rem) 12.5rem, (min-width: 48rem) 23vw, 30vw";
@@ -74,10 +80,9 @@ function ItemRows({ category, items }: ItemsProps) {
       {items.map((item) => {
         const href = itemPath(category, item.id);
         const facts = [
-          item.creator,
-          item.year,
-          statusLabel(category, item),
-        ].filter((fact) => fact !== null);
+          ...creditsOf(item),
+          statusLabel(category, item) ?? [],
+        ].flat();
 
         return (
           <li className="life-row" key={item.id}>
@@ -89,7 +94,7 @@ function ItemRows({ category, items }: ItemsProps) {
                   prefetch={false}
                   scroll={false}
                 >
-                  {item.title}
+                  {titleOf(item)}
                 </Link>
               </h2>
               <ItemScore score={item.score} />

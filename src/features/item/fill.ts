@@ -4,7 +4,11 @@ import {
   ITEM_CREATOR_MAX_LENGTH,
   ITEM_TITLE_MAX_LENGTH,
   ORIGINAL_LANGUAGES,
+  PROGRAMME_FIELD_MAX_LENGTH,
+  PROGRAMME_FIELDS,
   type ItemInput,
+  type ItemProgramme,
+  type ProgrammeField,
 } from "./schema";
 
 /** The fields a source can fill. The others belong to the owner. */
@@ -15,11 +19,14 @@ export const FILL_FIELDS = [
   "originalLanguage",
   "creator",
   "year",
+  ...PROGRAMME_FIELDS,
 ] as const;
 
 export type FillField = (typeof FILL_FIELDS)[number];
 
-export type ItemFill = Pick<ItemInput, FillField>;
+/** Only a classical track has a programme. */
+export type ItemFill = Pick<ItemInput, Exclude<FillField, ProgrammeField>> &
+  Partial<ItemProgramme>;
 
 /** What a save does with the link between an entry and its work. */
 export type WorkChange =
@@ -48,7 +55,33 @@ function clip(text: string, max: number): string {
   return [...text].slice(0, max).join("").trimEnd();
 }
 
+/** The track keeps its own name as the original title of the work. */
+function toClassicalFill(work: Work): ItemFill {
+  const { programme } = work;
+  const title = programme?.title || work.title;
+  const performers = work.creator ?? "";
+
+  return {
+    type: work.type,
+    title: clip(title, ITEM_TITLE_MAX_LENGTH),
+    originalTitle:
+      title === work.title ? "" : clip(work.title, ITEM_TITLE_MAX_LENGTH),
+    // Stores name classical tracks in English.
+    originalLanguage: title === work.title ? "" : "en",
+    creator: programme?.composer ?? "",
+    // The year of a recording says nothing about the work.
+    year: programme?.year ? String(programme.year) : "",
+    nickname: programme?.nickname ?? "",
+    catalogue: programme?.catalogue ?? "",
+    country: programme?.country ?? "",
+    movement: clip(programme?.movement ?? "", PROGRAMME_FIELD_MAX_LENGTH),
+    performers: clip(performers, PROGRAMME_FIELD_MAX_LENGTH),
+  };
+}
+
 export function toFill(work: Work): ItemFill {
+  if (work.type === "CLASSICAL") return toClassicalFill(work);
+
   // Without a language the form would refuse the title (ADR-0047).
   const original =
     work.originalTitle !== null &&
@@ -86,8 +119,9 @@ export function applyFill(
   for (const field of FILL_FIELDS) {
     const isOriginal =
       field === "originalTitle" || field === "originalLanguage";
-    if (isOriginal ? originalIsFree : isFree(field)) {
-      filled[field] = fill[field];
+    const value = fill[field];
+    if (value !== undefined && (isOriginal ? originalIsFree : isFree(field))) {
+      filled[field] = value;
     }
   }
 

@@ -7,6 +7,8 @@ const RESULT_LIMIT = 20;
 
 /** Apple answers up to 200 ids at once. */
 export const SONGS_PER_LOOKUP = 50;
+/** Crossover and film music carry other names. */
+const CLASSICAL_GENRE = /^(?:古典(?:樂|乐)?|classical|クラシック)$/iu;
 /** The store of mainland China spells Japanese titles in Latin letters. */
 const JAPANESE_GENRE = /^J-|日本|日语|动漫|アニメ|anime|enka/iu;
 
@@ -93,7 +95,9 @@ export function readAppleSong(value: unknown): Work | null {
     source: "APPLE",
     id,
     url,
-    type: "SONG",
+    type: CLASSICAL_GENRE.test(asLine(raw.primaryGenreName))
+      ? "CLASSICAL"
+      : "SONG",
     title,
     originalTitle: null,
     originalLanguage: null,
