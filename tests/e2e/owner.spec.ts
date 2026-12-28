@@ -118,5 +118,9 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("radio", { name: "9", exact: true }),
     ).toBeChecked();
+
+    // Public at once, and last finished first.
+    await page.goto("/life/movies");
+    await expect(page.getByRole("listitem").first()).toContainText(title);
   });
 });

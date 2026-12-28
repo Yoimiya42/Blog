@@ -50,6 +50,12 @@ function readInput(formData: FormData): ItemInput {
   };
 }
 
+/** A saved entry is public at once (FR-ADMIN-12). */
+function revalidateEntries(): void {
+  revalidatePath("/life", "layout");
+  revalidatePath(ADMIN_PATH, "layout");
+}
+
 function failure(
   result: Exclude<ItemMutationResult, { ok: true }>,
 ): ItemFormState {
@@ -71,7 +77,7 @@ export async function createItemAction(
   const result = await service.create(session, readInput(formData));
   if (!result.ok) return failure(result);
 
-  revalidatePath(ADMIN_PATH, "layout");
+  revalidateEntries();
   await setFlash("Entry added.");
   redirect(ADMIN_PATH);
 }
@@ -99,7 +105,7 @@ export async function updateItemAction(
   );
   if (!result.ok) return failure(result);
 
-  revalidatePath(ADMIN_PATH, "layout");
+  revalidateEntries();
   await setFlash("Entry updated.");
   redirect(ADMIN_PATH);
 }
@@ -112,7 +118,7 @@ export async function deleteItemAction(
   const service = await getItemService();
 
   const deleted = await service.remove(session, itemId);
-  revalidatePath(ADMIN_PATH, "layout");
+  revalidateEntries();
 
   return deleted
     ? { ok: true, message: "Entry deleted." }

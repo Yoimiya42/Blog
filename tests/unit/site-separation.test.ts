@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: () => {}, refresh: () => {} }),
+  usePathname: () => "/life/movies/abc123def456",
 }));
 
 import BlogNotFound from "@/app/(en)/(site)/(blog)/not-found";
@@ -18,13 +19,13 @@ import { metadata as rootMetadata } from "@/app/(en)/layout";
 import NotFound from "@/app/(en)/not-found";
 import LifeError from "@/app/(zh)/error";
 import { metadata as lifeRootMetadata } from "@/app/(zh)/layout";
-import LifeMoviesPage from "@/app/(zh)/life/movies/page";
 import LifeNotFound from "@/app/(zh)/not-found";
 import { BlogShell } from "@/components/layout/blog-shell";
 import { LifeShell } from "@/components/layout/life-shell";
 import { siteConfig } from "@/config/site";
 import { LoginPanel } from "@/features/auth";
 import { homeContent } from "@/features/home";
+import { ItemCard, ItemGrid, type PublicItem } from "@/features/item";
 
 /** Everything that identifies the owner on the professional page. */
 const OWNER_MARKS = [
@@ -34,6 +35,18 @@ const OWNER_MARKS = [
   homeContent.contact?.linkedinUrl,
 ].filter((mark): mark is string => Boolean(mark));
 
+const film: PublicItem = {
+  id: "abc123def456",
+  title: "活着",
+  original: { title: "To Live", language: "en" },
+  creator: "张艺谋",
+  year: 1994,
+  status: "DOING",
+  score: 9,
+  recommendation: "一家人的一生。",
+  cover: null,
+};
+
 const personalPages = {
   shell: () => BlogShell({ brand: siteConfig.name, children: null }),
   privacy: () => createElement(PersonalPrivacyPage),
@@ -42,7 +55,12 @@ const personalPages = {
   error: () => createElement(PublicError, { reset: () => {} }),
   login: () => createElement(LoginPanel),
   "life shell": () => LifeShell({ brand: siteConfig.name, children: null }),
-  "life movies": () => createElement(LifeMoviesPage),
+  "life movies": () =>
+    ItemGrid({
+      category: "movies",
+      list: { items: [film], page: 1, totalPages: 1 },
+    }),
+  "life card": () => ItemCard({ category: "movies", item: film, over: false }),
   "life not found": () => createElement(LifeNotFound),
   "life error": () => createElement(LifeError, { reset: () => {} }),
 };

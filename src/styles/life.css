@@ -1,0 +1,253 @@
+/*
+ * Life list pages: the cover grid and the card of an entry. Uses the tokens
+ * of formal.css. Category displays and motion come later (v3).
+ */
+
+/* The page behind an open card stays where it is, without a sideways jump
+   when its scrollbar goes. */
+html:has(.life-page) {
+  scrollbar-gutter: stable;
+}
+
+html:has(.life-card:modal) {
+  overflow: hidden;
+  /* The backdrop does not reach the empty scrollbar space. */
+  background: linear-gradient(var(--overlay-control) 0 0) var(--background);
+}
+
+/* ---- cover ---- */
+
+.formal .life-cover {
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--muted);
+}
+
+.formal .life-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.formal .life-cover__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0.5rem;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  text-align: center;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+/* ---- grid (FR-LIFE-01) ---- */
+
+.formal .life-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .formal .life-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem 1.25rem;
+  }
+}
+
+@media (min-width: 62.5rem) {
+  .formal .life-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2.5rem 1.5rem;
+  }
+}
+
+.formal .life-tile {
+  position: relative;
+  min-width: 0;
+}
+
+.formal .life-tile:hover .life-cover {
+  border-color: var(--faint);
+}
+
+.formal .life-tile__title {
+  margin-top: 0.5rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.formal .life-tile__title a {
+  text-decoration: none;
+}
+
+/* The title link covers the tile. */
+.formal .life-tile__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-control);
+}
+
+.formal .life-tile__title a:focus-visible {
+  outline: none;
+}
+
+.formal .life-tile__title a:focus-visible::after {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.formal .life-tile__original {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+.formal .life-tile__facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.formal .life-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.formal .life-score svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+/* ---- card (FR-LIFE-19) ---- */
+
+.formal .life-card {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  height: fit-content;
+}
+
+.formal .life-card::backdrop {
+  background: var(--overlay-control);
+}
+
+/* Before scripts, and without them, the shadow stands in for the backdrop. */
+.formal .life-card[open]:not(:modal) {
+  box-shadow: 0 0 0 100vmax var(--overlay-control);
+}
+
+.formal .life-card__in {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 1.25rem 1rem;
+  padding: 1.25rem;
+}
+
+.formal .life-card__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+}
+
+.formal .life-card__head {
+  /* Clear of the close button. */
+  padding-right: 2.25rem;
+}
+
+.formal .life-card__title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.formal .life-card__original,
+.formal .life-card__facts {
+  margin-top: 0.25rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.formal .life-card .life-score {
+  margin-top: 0.5rem;
+  font-size: var(--text-lg);
+}
+
+.formal .life-card .life-score svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The owner's line is the centre of the card: the largest text on it. */
+.formal .life-card__line {
+  grid-column: 1 / -1;
+  padding-bottom: 0.5rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.formal .life-card__missing {
+  grid-column: 1 / -1;
+  padding: 1.5rem 2.5rem 1.5rem 0.25rem;
+}
+
+@media (min-width: 40rem) {
+  .formal .life-card__in {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1.5rem 2rem;
+    padding: 2rem;
+  }
+
+  .formal .life-card .life-cover {
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+
+  .formal .life-card__line {
+    grid-column: 2;
+  }
+
+  .formal .life-card__title {
+    font-size: var(--text-2xl);
+  }
+}

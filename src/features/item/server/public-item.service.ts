@@ -1,0 +1,129 @@
+import {
+  contentTypes,
+  typesInCategory,
+  type LifeCategory,
+} from "@/config/content-types";
+
+import {
+  PUBLIC_ITEMS_PER_PAGE,
+  type Item,
+  type ItemStatus,
+  type OriginalLanguage,
+} from "../schema";
+import type { ItemRepository } from "./item.repository";
+
+export interface ItemCover {
+  url: string;
+  srcSet: string;
+  width: number;
+  height: number;
+}
+
+/** What a visitor may read. Every live entry is public (FR-ADMIN-12). */
+export interface PublicItem {
+  id: string;
+  title: string;
+  /** Null when it only repeats the title. */
+  original: { title: string; language: OriginalLanguage | null } | null;
+  creator: string | null;
+  year: number | null;
+  status: ItemStatus;
+  score: number | null;
+  recommendation: string;
+  cover: ItemCover | null;
+}
+
+export interface PublicItemPage {
+  items: PublicItem[];
+  page: number;
+  totalPages: number;
+}
+
+interface PublicItemServiceDependencies {
+  items: Pick<ItemRepository, "listByTypes" | "countByTypes" | "findById">;
+  /** Display data for live covers; unknown or deleted ids are absent. */
+  resolveCovers: (ids: string[]) => Promise<Record<string, ItemCover>>;
+}
+
+export function createPublicItemService({
+  items,
+  resolveCovers,
+}: PublicItemServiceDependencies) {
+  async function toPublic(list: Item[]): Promise<PublicItem[]> {
+    const ids = list.flatMap((item) => item.coverId ?? []);
+    const covers = ids.length > 0 ? await resolveCovers(ids) : {};
+
+    return list.map((item) => {
+      const cover = item.coverId === null ? undefined : covers[item.coverId];
+
+      return {
+        id: item.id,
+        title: item.title,
+        original:
+          item.originalTitle === null || item.originalTitle === item.title
+            ? null
+            : { title: item.originalTitle, language: item.originalLanguage },
+        creator: item.creator,
+        year: item.year,
+        status: item.status,
+        score: item.score,
+        recommendation: item.recommendation,
+        cover: cover
+          ? {
+              url: cover.url,
+              srcSet: cover.srcSet,
+              width: cover.width,
+              height: cover.height,
+            }
+          : null,
+      };
+    });
+  }
+
+  return {
+    /** Null for a page number outside the category. Page 1 always exists. */
+    async listPage(
+      category: LifeCategory,
+      page: number,
+    ): Promise<PublicItemPage | null> {
+      if (!Number.isInteger(page) || page < 1) return null;
+
+      const types = typesInCategory(category);
+      const total = await items.countByTypes(types);
+      const totalPages = Math.max(1, Math.ceil(total / PUBLIC_ITEMS_PER_PAGE));
+      if (page > totalPages) return null;
+
+      const list = await items.listByTypes(
+        types,
+        PUBLIC_ITEMS_PER_PAGE,
+        (page - 1) * PUBLIC_ITEMS_PER_PAGE,
+      );
+      return { items: await toPublic(list), page, totalPages };
+    },
+
+    /** Null for a deleted entry and for one of another category. */
+    async get(category: LifeCategory, id: string): Promise<PublicItem | null> {
+      const item = await items.findById(id);
+      if (!item || contentTypes[item.type].category !== category) return null;
+
+      const [shown] = await toPublic([item]);
+      return shown;
+    },
+  };
+}
+
+export type PublicItemService = ReturnType<typeof createPublicItemService>;
+
+export async function getPublicItemService(): Promise<PublicItemService> {
+  // Loaded lazily, as in `getItemService`.
+  const [{ getItemRepository }, { getMediaService }] = await Promise.all([
+    import("./item.repository"),
+    import("@/features/media"),
+  ]);
+  const media = await getMediaService();
+
+  return createPublicItemService({
+    items: await getItemRepository(),
+    resolveCovers: (ids) => media.resolveCovers(ids),
+  });
+}

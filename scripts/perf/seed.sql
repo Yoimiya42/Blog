@@ -23,3 +23,38 @@ VALUES
     'PUBLISHED',
     1766000000000
   );
+
+-- One full page of films, and the entry whose card is measured.
+WITH RECURSIVE
+  n(i) AS (
+    SELECT 1
+    UNION ALL
+    SELECT i + 1
+    FROM n
+    WHERE i < 60
+  )
+INSERT INTO item
+  (
+    id,
+    type,
+    title,
+    original_title,
+    original_language,
+    creator,
+    year,
+    status,
+    score,
+    recommendation
+  )
+SELECT
+  printf('perfbudget%02d', i),
+  'FILM',
+  '影片 ' || i,
+  'Film ' || i,
+  'en',
+  '导演',
+  2000,
+  'DONE',
+  9,
+  '一句推荐语。'
+FROM n;
