@@ -1,4 +1,4 @@
-import type { ContentType } from "@/config/content-types";
+import type { ContentType, LifeCategory } from "@/config/content-types";
 
 /** FR-LIFE-02. Stored without a database check (ADR-0048). */
 export const ITEM_STATUSES = ["WISHLIST", "DOING", "DONE", "DROPPED"] as const;
@@ -57,6 +57,9 @@ export const ITEM_RECOMMENDATION_MAX_LENGTH = 500;
 
 export const ITEMS_PER_PAGE = 50;
 
+/** Fills whole rows of the public grid at three, four, and five columns. */
+export const PUBLIC_ITEMS_PER_PAGE = 60;
+
 /** One viewing. Dates are partial (ADR-0048). */
 export interface ItemExperience {
   id: string;
@@ -83,6 +86,8 @@ export interface Item extends ItemDetails {
   id: string;
   /** The first viewing. Null until a date or a city is known. */
   experience: ItemExperience | null;
+  /** May name a deleted image. */
+  coverId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -132,6 +137,11 @@ export type ItemMutationResult =
   | { ok: false; reason: "not_found" }
   /** The entry changed after the caller last read it. Nothing was written. */
   | { ok: false; reason: "conflict" };
+
+/** The permanent address of an entry (ADR-0047). */
+export function itemPath(category: LifeCategory, id: string): string {
+  return `/life/${category}/${id}`;
+}
 
 /** Wire form of the concurrency token: epoch milliseconds. */
 export function toItemVersion(updatedAt: Date): string {

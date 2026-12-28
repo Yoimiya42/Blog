@@ -3,7 +3,9 @@
   "routes": [
     { "name": "home", "path": "/" },
     { "name": "blog", "path": "/blog" },
-    { "name": "post", "path": "/blog/perf-budget-post" }
+    { "name": "post", "path": "/blog/perf-budget-post" },
+    { "name": "films", "path": "/life/movies" },
+    { "name": "film card", "path": "/life/movies/perfbudget01" }
   ],
   "firstLoadJsKb": 200,
   "lighthouse": {

@@ -69,7 +69,10 @@ src/
       (admin)/admin/          # Admin group, separate layout
       login/
     (zh)/                     # Chinese root layout: /life only (ADR-0047)
-      life/movies/page.tsx
+      life/layout.tsx         #   Page and card slot; CardHost lets them know of each other
+      life/movies/page.tsx    #   ?page=N, 60 per page
+      life/movies/[id]/page.tsx # Entry opened directly: page 1 with the card open
+      life/@card/(.)movies/[id]/page.tsx # The same address opened from a page
     api/
   features/                   # Self-contained business modules
     post/
@@ -168,7 +171,9 @@ export const contentTypes = {
 } satisfies Record<string, ContentTypeConfig>
 ```
 
-The file holds the fields in use: `adminLabel` and `category`. The others arrive with the slice that reads them.
+The file holds the fields in use: `adminLabel` and `category`. The others arrive with the slice that reads them. `lifeCategories` in the same file holds the Chinese label and status names of each category.
+
+A new category needs three route files that pass its name to `ItemGrid` and `ItemCard`: the list, the entry, and the entry in the `@card` slot. The list goes inside `KeepBehindCard` with every query value that chose it; without that, a card opened over a filtered list shows the unfiltered one behind it.
 
 List pages, entry cards, and admin forms render from this config (ADR-0048). A new content type is one entry here, with no changes elsewhere.
 
@@ -258,7 +263,7 @@ Any failing row is an architectural defect.
 
 **Testing.**
 - Vitest for service-layer logic, utilities, zod schemas, authorisation. UI coverage is not a target.
-- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it, post a moment, add a life list entry, type while a page loads, and the phone layout. Cap at 10. `npm run test:e2e` serves the built Worker with an empty local database and a throwaway owner; no mail is sent. The sign-in code is recovered from its stored hash.
+- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it, post a moment, add a life list entry, open a film card, type while a page loads, and the phone layout. Cap at 10. `npm run test:e2e` serves the built Worker with an empty local database and a throwaway owner; no mail is sent. The sign-in code is recovered from its stored hash.
 - Database tests run against an isolated D1-compatible test database with a deterministic owner-safe seed path. `tests/helpers/d1.ts` starts an in-memory D1 from `tests/wrangler.test.jsonc` and replays every migration.
 - v1 covers authorisation and validation only. v1.5 adds key business logic and E2E smoke. Coverage percentage is not a goal.
 

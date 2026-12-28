@@ -1,6 +1,7 @@
 import type { ContentType } from "@/config/content-types";
 import { getDatabase } from "@/lib/db/client";
 import {
+  placeholders,
   fromEpochMilliseconds,
   toEpochMilliseconds,
   type EpochMilliseconds,
@@ -25,6 +26,7 @@ interface ItemRow {
   status: string;
   score: number | null;
   recommendation: string;
+  cover_id: string | null;
   /** JSON array of tag names in position order. */
   tags: string;
   /** JSON object of the first viewing, or null. */
@@ -35,7 +37,7 @@ interface ItemRow {
 
 // One query per page: tags and the first viewing come back as JSON.
 const ITEM_COLUMNS = `id, type, title, original_title, original_language,
-  creator, year, status, score, recommendation, created_at, updated_at,
+  creator, year, status, score, recommendation, cover_id, created_at, updated_at,
   (SELECT json_group_array(value) FROM (
      SELECT value FROM item_facet
      WHERE item_id = item.id AND facet = 'TAG'
@@ -67,6 +69,7 @@ function toItem(row: ItemRow): Item {
     status: row.status as ItemStatus,
     score: row.score,
     recommendation: row.recommendation,
+    coverId: row.cover_id,
     tags: JSON.parse(row.tags) as string[],
     experience:
       row.experience === null
@@ -289,6 +292,44 @@ export function createItemRepository(db: D1Database) {
            WHERE deleted_at IS NULL AND ${MATCHES_TITLE}`,
         )
         .bind(query)
+        .first<{ total: number }>();
+
+      return row?.total ?? 0;
+    },
+
+    /**
+     * Live entries of these types, last finished first. Dates sort as text,
+     * so a less precise one comes after the precise ones of its period, and
+     * entries without a finish come last (ADR-0048).
+     */
+    async listByTypes(
+      types: readonly ContentType[],
+      limit: number,
+      offset: number,
+    ): Promise<Item[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT ${ITEM_COLUMNS} FROM item
+           WHERE deleted_at IS NULL AND type IN (${placeholders(types.length)})
+           ORDER BY (
+             SELECT max(finished_on) FROM item_experience
+             WHERE item_id = item.id
+           ) DESC, created_at DESC, id DESC
+           LIMIT ? OFFSET ?`,
+        )
+        .bind(...types, limit, offset)
+        .all<ItemRow>();
+
+      return results.map(toItem);
+    },
+
+    async countByTypes(types: readonly ContentType[]): Promise<number> {
+      const row = await db
+        .prepare(
+          `SELECT count(*) AS total FROM item
+           WHERE deleted_at IS NULL AND type IN (${placeholders(types.length)})`,
+        )
+        .bind(...types)
         .first<{ total: number }>();
 
       return row?.total ?? 0;

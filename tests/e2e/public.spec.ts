@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForReact } from "./hydration";
+
 test("the homepage loads without errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -26,4 +28,73 @@ test("the life list is a Chinese page and the rest stays English", async ({
 
   expect((await page.goto("/life/unknown"))?.status()).toBe(404);
   expect(await lang()).toBe("en");
+});
+
+test("a film opens as a card with its own address", async ({ page }) => {
+  const card = page.getByRole("dialog");
+  const film = page.getByRole("link", { name: "影片 1", exact: true });
+  const address = /\/life\/movies\/e2efilm00001$/;
+  const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+
+  await page.goto("/life/movies?page=2");
+  await waitForReact(film);
+  await film.scrollIntoViewIfNeeded();
+  const position = await scrolled();
+  await film.click();
+
+  // Over the page: its own address and title, and the same list behind it.
+  await expect(page).toHaveURL(address);
+  await expect(card).toHaveCount(1);
+  await expect(page).toHaveTitle("影片 1");
+  await expect(page.getByText("2 / 2")).toBeAttached();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/life\/movies\?page=2$/);
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveTitle("影视");
+  await expect(film).toBeFocused();
+  expect(await scrolled()).toBe(position);
+
+  // Forward sends the list again, without its query.
+  await page.goForward();
+  await expect(page).toHaveURL(address);
+  await expect(card).toHaveCount(1);
+  await expect(page.getByText("2 / 2")).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/life\/movies\?page=2$/);
+  await expect(film).toBeFocused();
+
+  // Opened directly: the card is in the HTML, over the first page.
+  const html = await (
+    await page.request.get("/life/movies/e2efilmfirst")
+  ).text();
+  expect(html).toContain("<dialog");
+  await page.goto("/life/movies/e2efilmfirst");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("每一次擦肩都算数。");
+  await expect(card.getByText("In the Mood for Love")).toHaveAttribute(
+    "lang",
+    "en",
+  );
+  await expect(page).toHaveTitle("花样年华");
+
+  // A second card never joins the first. The list is inert, so script clicks.
+  const second = page.getByRole("link", {
+    name: "重庆森林",
+    includeHidden: true,
+  });
+  await waitForReact(second);
+  await second.evaluate((link: HTMLElement) => link.click());
+  await expect(page).toHaveTitle("重庆森林");
+  await expect(card).toHaveCount(1);
+
+  await card.getByLabel("关闭").click();
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveURL(/\/life\/movies$/);
+  await expect(second).toBeFocused();
+
+  const missing = await page.goto("/life/movies/e2efilmxxxxx");
+  expect(missing?.status()).toBe(404);
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+  await expect(page.getByRole("heading")).toHaveText("没有找到这个页面");
 });

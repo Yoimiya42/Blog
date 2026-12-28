@@ -7,6 +7,7 @@ import { siteConfig } from "@/config/site";
 import "../globals.css";
 import "@/styles/formal.css";
 import "@/styles/blog.css";
+import "@/styles/life.css";
 
 export const metadata: Metadata = {
   title: siteConfig.name,

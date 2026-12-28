@@ -1,0 +1,69 @@
+import type { LifeCategory } from "@/config/content-types";
+
+import { itemPath } from "../../schema";
+import type { PublicItem } from "../../server/public-item.service";
+import { ItemCover } from "./item-cover";
+import { ItemDialog } from "./item-dialog";
+import { ItemScore, OriginalTitle, statusLabel } from "./item-facts";
+
+/**
+ * One entry as a card (FR-LIFE-19): a recommendation, not an encyclopedia
+ * entry. The owner's line is its centre (FR-LIFE-05); empty values are left
+ * out.
+ */
+export function ItemCard({
+  category,
+  item,
+  over,
+}: {
+  category: LifeCategory;
+  item: PublicItem;
+  /** True for a card opened from a page, which stays behind it. */
+  over: boolean;
+}) {
+  const facts = [item.creator, item.year, statusLabel(category, item)].filter(
+    (fact) => fact !== null,
+  );
+
+  return (
+    <ItemDialog
+      listPath={`/life/${category}`}
+      over={over}
+      path={itemPath(category, item.id)}
+      title={item.title}
+    >
+      <ItemCover eager item={item} sizes="(min-width: 40rem) 13rem, 6rem" />
+      <div className="life-card__head">
+        <h2 className="life-card__title">{item.title}</h2>
+        <OriginalTitle className="life-card__original" item={item} />
+        {facts.length > 0 ? (
+          <p className="life-card__facts">{facts.join(" · ")}</p>
+        ) : null}
+        <ItemScore score={item.score} />
+      </div>
+      {item.recommendation ? (
+        <p className="life-card__line">{item.recommendation}</p>
+      ) : null}
+    </ItemDialog>
+  );
+}
+
+/** A list that was open for a while can still link to a deleted entry. */
+export function MissingItemCard({
+  category,
+  id,
+}: {
+  category: LifeCategory;
+  id: string;
+}) {
+  return (
+    <ItemDialog
+      listPath={`/life/${category}`}
+      over
+      path={itemPath(category, id)}
+      title="没有找到"
+    >
+      <p className="life-card__missing">这条内容已经删除。</p>
+    </ItemDialog>
+  );
+}

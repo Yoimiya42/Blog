@@ -13,3 +13,25 @@ export const contentTypes = {
 export type ContentType = keyof typeof contentTypes;
 
 export const CONTENT_TYPES = Object.keys(contentTypes) as ContentType[];
+
+/**
+ * Public categories, in Chinese (ADR-0047). `status` names every state but
+ * done, which needs no mark; the verb differs by category.
+ */
+export const lifeCategories = {
+  movies: {
+    label: "影视",
+    status: { WISHLIST: "想看", DOING: "在看", DROPPED: "弃了" },
+  },
+} as const satisfies Record<
+  (typeof contentTypes)[ContentType]["category"],
+  { label: string; status: Record<string, string> }
+>;
+
+export type LifeCategory = keyof typeof lifeCategories;
+
+export function typesInCategory(category: LifeCategory): ContentType[] {
+  return CONTENT_TYPES.filter(
+    (type) => contentTypes[type].category === category,
+  );
+}

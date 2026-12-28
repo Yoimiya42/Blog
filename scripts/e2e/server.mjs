@@ -46,6 +46,16 @@ writeFileSync(
 VALUES ('e2e-owner', 'Owner', '${OWNER_EMAIL}', 1, 'OWNER');
 INSERT INTO category (id, name, created_at)
 VALUES ('e2e-category', 'Engineering', 1766000000000);
+INSERT INTO item (id, type, title, original_title, original_language, creator, year, status, score, recommendation, created_at)
+VALUES
+  ('e2efilmfirst', 'FILM', '花样年华', 'In the Mood for Love', 'en', '王家卫', 2000, 'DONE', 9, '每一次擦肩都算数。', 1766000000000),
+  ('e2efilmsecon', 'FILM', '重庆森林', NULL, NULL, NULL, NULL, 'DONE', NULL, '', 1766000000000);
+INSERT INTO item_experience (id, item_id, finished_on)
+VALUES ('e2e-1', 'e2efilmfirst', '2024-10'), ('e2e-2', 'e2efilmsecon', '2024-09');
+-- Enough for a second page. The oldest, number 1, is the last entry on it.
+WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+INSERT INTO item (id, type, title, status, created_at)
+SELECT printf('e2efilm%05d', i), 'FILM', '影片 ' || i, 'WISHLIST', 1765000000000 + i FROM n;
 `,
 );
 run("d1", "migrations", "apply", "DB", "--local");
