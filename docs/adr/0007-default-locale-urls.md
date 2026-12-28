@@ -1,6 +1,6 @@
 # 0007. English root with prefixed translations
 
-- **Status**: Accepted; `life.fangmingluan.com` host superseded by 0044
+- **Status**: Accepted; `life.fangmingluan.com` host superseded by 0044; `/life` excepted by 0047
 - **Date**: 2026-09-01
 - **Requirements**: FR-HOME-09, OQ-05
 

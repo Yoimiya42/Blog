@@ -64,7 +64,7 @@ src/
         blog/tags/[slug]/page.tsx
         blog/privacy/page.tsx #   Personal site privacy notice; `privacy` is a reserved slug
         moments/page.tsx      #   Blog shell until OQ-02 (ADR-0036)
-      life/[type]/page.tsx
+      life/                   #   Planned: own root layout in Chinese, entry cards (ADR-0047)
       gallery/page.tsx
     (admin)/admin/            # Admin group, separate layout
     api/

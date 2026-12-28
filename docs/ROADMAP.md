@@ -49,7 +49,7 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 | Milestone | Exit condition | Requirements and Issues |
 |---|---|---|
 | M1 — Preparation | The ADRs for sources, tables, and the address are accepted; a database export has been restored once | FR-LIFE-08 trial, PRD 6.7, OQ-16, #122 |
-| M2 — Films and series | Ten real entries are public; the owner entered five of them on a phone, each in under a minute | FR-LIFE-01, 02, 04, 05, 06, 08, 14; FR-ADMIN-12; FR-SITE-06; OQ-15 |
+| M2 — Films and series | Ten real entries are public; the owner entered five of them on a phone, each in under a minute | FR-LIFE-01, 02, 04, 05, 06, 08, 14, 19; FR-ADMIN-12; FR-SITE-06; OQ-15 |
 | M3 — Books and collections | Books are public without a new table or a copied page; one film collection and one book collection are public | FR-LIFE-13, FR-ADMIN-34 |
 | M4 — Games | The owner's games are public with their scores; a long-running game shows its own status and dates | FR-LIFE-15 |
 | M5 — Music | One song playlist and one classical playlist are public; every classical track names its work | FR-LIFE-12, FR-LIFE-16 |
