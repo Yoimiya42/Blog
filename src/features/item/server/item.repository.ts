@@ -424,15 +424,30 @@ export function createItemRepository(db: D1Database) {
      * Adds one finished viewing and touches nothing else but the version of
      * the entry. Returns false when the entry is gone, is full, or already has
      * a viewing finished on that date, so a double tap counts once.
+     *
+     * A finished entry can lack its first viewing: until FR-LIFE-14, one
+     * without a date was not stored. `undatedId` records it, or the repeat
+     * would count as the first.
      */
     async addFinished(
       id: string,
       experienceId: string,
+      undatedId: string,
       finishedOn: string,
       now: Date,
     ): Promise<boolean> {
       const timestamp = toEpochMilliseconds(now);
-      const [added] = await db.batch([
+      const [, added] = await db.batch([
+        db
+          .prepare(
+            `INSERT INTO item_experience (id, item_id, created_at)
+             SELECT ?1, id, ?3 FROM item
+             WHERE id = ?2 AND deleted_at IS NULL AND status = 'DONE'
+               AND NOT EXISTS (
+                 SELECT 1 FROM item_experience WHERE item_id = ?2
+               )`,
+          )
+          .bind(undatedId, id, timestamp),
         db
           .prepare(
             `INSERT INTO item_experience

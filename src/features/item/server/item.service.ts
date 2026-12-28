@@ -602,9 +602,14 @@ export function createItemService({
       const date = parsePartialDate(rawDate);
       // A whole day only: the form takes the vaguer dates.
       if (date?.length !== 10) return "refused";
-      if (await items.addFinished(id, newExperienceId(), date, now())) {
-        return "added";
-      }
+      const added = await items.addFinished(
+        id,
+        newExperienceId(),
+        newExperienceId(),
+        date,
+        now(),
+      );
+      if (added) return "added";
 
       return (await items.findById(id)) ? "refused" : "not_found";
     },

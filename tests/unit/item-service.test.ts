@@ -730,6 +730,21 @@ describe("item service", () => {
       ).toEqual({ ok: false, reason: "conflict" });
     });
 
+    it("counts the first viewing of a finished entry that never stored it", async () => {
+      const add = async (status: string) => {
+        const { id } = await create({ status });
+        await service.addViewing(OWNER, id, "2026-12-28");
+        await service.addViewing(OWNER, id, "2026-12-28");
+        return (await service.get(OWNER, id))!.experiences.map(
+          ({ finishedOn }) => finishedOn,
+        );
+      };
+
+      expect(await add("DONE")).toEqual(["2026-12-28", null]);
+      // Nothing says that a wish was seen before.
+      expect(await add("WISHLIST")).toEqual(["2026-12-28"]);
+    });
+
     it.each([
       ["DONE", 3],
       ["DOING", 1],
