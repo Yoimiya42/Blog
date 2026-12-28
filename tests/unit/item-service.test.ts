@@ -283,6 +283,22 @@ describe("item service", () => {
     expect(await titles("rAN 100%")).toEqual(["乱"]);
     expect(await titles("%")).toEqual(["乱"]);
     expect(await titles("很长的标题".repeat(20))).toEqual([]);
-    expect(await service.listForOwner(OWNER, 2)).toBeNull();
+    expect(await service.listForOwner(OWNER, Number.NaN)).toBeNull();
+  });
+
+  it("falls back to the last page when a delete empties the open one", async () => {
+    let last!: Item;
+    for (let count = 0; count < 51; count++) last = await create();
+    // The first entry created is the oldest, alone on page 2.
+    const second = await service.listForOwner(OWNER, 2);
+    expect(second!.items).toHaveLength(1);
+    expect(second!.items[0].id).not.toBe(last.id);
+
+    await service.remove(OWNER, second!.items[0].id);
+    expect(await service.listForOwner(OWNER, 2)).toMatchObject({
+      page: 1,
+      totalPages: 1,
+      total: 50,
+    });
   });
 });

@@ -202,19 +202,22 @@ export function createItemService({
   }
 
   return {
-    /** Newest change first. Null for a page number outside the list. */
+    /**
+     * Newest change first. A page past the end shows the last one, because a
+     * delete can empty the page the owner is on. Null for a malformed number.
+     */
     async listForOwner(
       actor: ItemActor,
-      page: number,
+      requestedPage: number,
       rawQuery = "",
     ): Promise<ItemPage | null> {
       assertOwner(actor);
-      if (!Number.isInteger(page) || page < 1) return null;
+      if (!Number.isInteger(requestedPage) || requestedPage < 1) return null;
 
       const query = toLine(rawQuery).slice(0, ITEM_TITLE_MAX_LENGTH);
       const total = await items.count(query);
       const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
-      if (page > totalPages) return null;
+      const page = Math.min(requestedPage, totalPages);
 
       return {
         items: await items.list(
