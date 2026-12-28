@@ -435,7 +435,7 @@ describe("editor toolbar", () => {
     });
   });
 
-  it("leaves Markdown syntax that arrives in one input to plain insertion", async () => {
+  it("makes a link of Markdown syntax that arrives in one input", async () => {
     await select({ from: 13, to: 13 });
     let handled: boolean | void | undefined;
     await act(async () => {
@@ -444,9 +444,19 @@ describe("editor toolbar", () => {
       );
     });
 
-    // Not handled: ProseMirror inserts the text itself instead of dropping it.
-    expect(handled).toBeFalsy();
-    expect(submittedDocument()).toEqual(STORED);
+    // An input method commit or autocorrect can carry the whole syntax.
+    expect(handled).toBe(true);
+    expect(submittedDocument().content[1]).toEqual({
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Body. " },
+        {
+          type: "text",
+          text: "Docs",
+          marks: [{ type: "link", attrs: { href: "https://a.com" } }],
+        },
+      ],
+    });
   });
 
   it("wraps the paragraph in a quote and unwraps it again", async () => {

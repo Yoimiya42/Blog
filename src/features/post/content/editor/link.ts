@@ -83,10 +83,6 @@ export const ArticleLinkTools = Extension.create({
           const href = normalizeLinkHref(match[2] ?? "");
           const text = match[1] ?? "";
           if (!link || !isSafeHref(href)) return null;
-          // One input event that carries the whole syntax (an input method
-          // commit, autocorrect) yields an inverted range; returning null
-          // lets the text insert unconverted instead of being dropped.
-          if (range.from > range.to) return null;
 
           state.tr
             .replaceWith(
