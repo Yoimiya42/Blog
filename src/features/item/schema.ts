@@ -195,6 +195,11 @@ export function itemPath(category: LifeCategory, id: string): string {
   return `/life/${category}/${id}`;
 }
 
+/** The permanent address of a collection (FR-LIFE-13). */
+export function collectionPath(id: string): string {
+  return `/life/lists/${id}`;
+}
+
 /** Wire form of the concurrency token: epoch milliseconds. */
 export function toItemVersion(updatedAt: Date): string {
   return String(updatedAt.getTime());

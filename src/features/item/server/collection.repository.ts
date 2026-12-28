@@ -216,6 +216,22 @@ export function createCollectionRepository(db: D1Database) {
       return results.map(toSummary);
     },
 
+    /** Collections of a category that show at least one work, newest first. */
+    async listPublic(
+      category: LifeCategory,
+    ): Promise<Pick<CollectionSummary, "id" | "title">[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT id, title FROM collection
+           WHERE deleted_at IS NULL AND category = ? AND ${SIZE} > 0
+           ORDER BY created_at DESC, id DESC`,
+        )
+        .bind(category)
+        .all<{ id: string; title: string }>();
+
+      return results;
+    },
+
     /** Every live entry, by title, for the picker. */
     async listWorks(): Promise<CollectionWork[]> {
       const { results } = await db

@@ -74,6 +74,7 @@ src/
       life/<category>/page.tsx #  ?page=N, 60 per page
       life/<category>/[id]/page.tsx # Entry opened directly: page 1 with the card open
       life/@card/(.)<category>/[id]/page.tsx # The same address opened from a page
+      life/lists/[id]/page.tsx #  One collection with all its works (FR-LIFE-13)
     api/
   features/                   # Self-contained business modules
     post/

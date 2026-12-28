@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import {
+  CollectionPage,
   ItemCard,
   ItemGrid,
   type PublicItem,
@@ -27,6 +28,7 @@ import {
   toListParams,
   type ItemListQuery,
 } from "@/features/item/list-query";
+import { createCollectionRepository } from "@/features/item/server/collection.repository";
 import { createItemRepository } from "@/features/item/server/item.repository";
 import {
   createPublicItemService,
@@ -86,6 +88,7 @@ beforeAll(async () => {
   database = await createMigratedDatabase();
   service = createPublicItemService({
     items: createItemRepository(database.db),
+    collections: createCollectionRepository(database.db),
     // "gone" stands for a deleted image.
     resolveCovers: async (ids) =>
       Object.fromEntries(
@@ -202,6 +205,7 @@ const listOf = (
   total: items.length,
   totalPages: 1,
   categories: ["movies"],
+  collections: [],
   filterValues: {
     statuses: ["DONE"],
     years: [],
@@ -209,6 +213,79 @@ const listOf = (
     tags: [],
   },
   ...patch,
+});
+
+describe("public collections (FR-LIFE-13)", () => {
+  const collections = () => createCollectionRepository(database.db);
+  const make = (
+    name: string,
+    entries: string[],
+    category: "movies" | "books" = "movies",
+    ranked = true,
+  ) =>
+    collections().insert(
+      id(name),
+      { category, title: name, description: "", ranked },
+      entries.map((entry) => ({ itemId: id(entry), note: `on ${entry}` })),
+      new Date(Date.now()),
+    );
+  const render = async (name: string) =>
+    renderToStaticMarkup(
+      CollectionPage({ collection: (await service.getCollection(id(name)))! }),
+    );
+
+  beforeEach(async () => {
+    for (const name of ["one", "two", "three"]) await insert(name);
+    await insert("novel", { type: "BOOK" });
+  });
+
+  it("shows every work in the owner's order with its note", async () => {
+    await make("best", ["three", "one", "two"]);
+    const collection = await service.getCollection(id("best"));
+    expect(
+      collection!.works.map(({ item, note }) => [item.title, note]),
+    ).toEqual([
+      ["three", "on three"],
+      ["one", "on one"],
+      ["two", "on two"],
+    ]);
+
+    const html = await render("best");
+    expect(html).toMatch(/第<\/span>1<span[^>]*>名/);
+    expect(html).toContain(`href="/life/movies/${id("three")}"`);
+    expect(html).toContain("片单 · 3 部");
+  });
+
+  it("numbers only a ranked collection", async () => {
+    await make("shelf", ["novel"], "books", false);
+    const html = await render("shelf");
+    expect(html).not.toContain("名</span>");
+    expect(html).toContain("书单 · 1 本");
+    expect(html).toContain('href="/life/books"');
+  });
+
+  it("hides a deleted, an empty, and an emptied collection", async () => {
+    await make("full", ["one"]);
+    await make("empty", []);
+    await make("emptied", ["two"]);
+    await make("deleted", ["three"]);
+    await make("shelf", ["novel"], "books");
+    await collections().softDelete(id("deleted"), new Date());
+    await database.db
+      .prepare("UPDATE item SET deleted_at = 1 WHERE id = ?")
+      .bind(id("two"))
+      .run();
+
+    for (const name of ["empty", "emptied", "deleted", "none"]) {
+      expect(await service.getCollection(id(name)), name).toBeNull();
+    }
+    const list = await service.listPage("movies");
+    expect(list!.collections).toEqual([{ id: id("full"), title: "full" }]);
+    const html = renderToStaticMarkup(
+      ItemGrid({ category: "movies", list: list! }),
+    );
+    expect(html).toContain(`href="/life/lists/${id("full")}"`);
+  });
 });
 
 describe("list address (FR-LIFE-06)", () => {

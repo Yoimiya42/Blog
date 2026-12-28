@@ -53,6 +53,12 @@ VALUES
   ('e2ebookfirst', 'BOOK', '雪国', NULL, NULL, '川端康成', 1948, 'DOING', NULL, '', 1766000000000);
 INSERT INTO item_experience (id, item_id, finished_on)
 VALUES ('e2e-1', 'e2efilmfirst', '2024-10'), ('e2e-2', 'e2efilmsecon', '2024-09');
+INSERT INTO collection (id, category, title, ranked)
+VALUES ('e2ecollect01', 'movies', '两部王家卫', 1);
+INSERT INTO collection_item (collection_id, item_id, position, note)
+VALUES
+  ('e2ecollect01', 'e2efilmsecon', 0, '雨水和凤梨罐头。'),
+  ('e2ecollect01', 'e2efilmfirst', 1, '');
 -- Enough for a second page. The oldest, number 1, is the last entry on it.
 WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
 INSERT INTO item (id, type, title, status, created_at)

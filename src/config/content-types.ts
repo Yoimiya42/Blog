@@ -25,6 +25,8 @@ interface CategoryText {
   latest: string;
   /** Measure word of one work. */
   unit: string;
+  /** A collection of works. */
+  collection: string;
   /** One time through a work, and doing it again, in the English admin. */
   admin: { time: string; again: string };
   /** Works before this year are mistakes. */
@@ -39,6 +41,7 @@ export const lifeCategories = {
     status: { WISHLIST: "想看", DOING: "在看", DROPPED: "弃了" },
     latest: "最近看完",
     unit: "部",
+    collection: "片单",
     admin: { time: "viewing", again: "Seen again today" },
     firstYear: 1870,
   },
@@ -48,6 +51,7 @@ export const lifeCategories = {
     status: { WISHLIST: "想读", DOING: "在读", DROPPED: "弃了" },
     latest: "最近读完",
     unit: "本",
+    collection: "书单",
     admin: { time: "reading", again: "Read again today" },
     firstYear: 1000,
   },

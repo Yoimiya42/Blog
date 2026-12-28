@@ -4,7 +4,7 @@ import Link from "next/link";
 import { lifeCategories, type LifeCategory } from "@/config/content-types";
 
 import { isFiltered, listPath, toListParams } from "../../list-query";
-import { itemPath } from "../../schema";
+import { collectionPath, itemPath } from "../../schema";
 import type { PublicItemPage } from "../../server/public-item.service";
 import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
@@ -37,6 +37,21 @@ export function ItemGrid({
     <div className="life-page">
       <h1 className="blog-page__title">{lifeCategories[category].label}</h1>
       <CategoryNav current={category} filled={list.categories} />
+      {list.collections.length > 0 ? (
+        <nav
+          aria-label={lifeCategories[category].collection}
+          className="life-lists"
+        >
+          <span aria-hidden="true" className="life-lists__label">
+            {lifeCategories[category].collection}
+          </span>
+          {list.collections.map(({ id, title }) => (
+            <Link href={collectionPath(id)} key={id} prefetch={false}>
+              {title}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       {controls.length > 0 ? (
         <ItemFilterBar
           category={category}

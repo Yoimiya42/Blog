@@ -25,7 +25,12 @@ import { LifeShell } from "@/components/layout/life-shell";
 import { siteConfig } from "@/config/site";
 import { LoginPanel } from "@/features/auth";
 import { homeContent } from "@/features/home";
-import { ItemCard, ItemGrid, type PublicItem } from "@/features/item";
+import {
+  CollectionPage,
+  ItemCard,
+  ItemGrid,
+  type PublicItem,
+} from "@/features/item";
 
 /** Everything that identifies the owner on the professional page. */
 const OWNER_MARKS = [
@@ -75,12 +80,24 @@ const personalPages = {
         total: 1,
         totalPages: 1,
         categories: ["movies", "books"],
+        collections: [{ id: "abc123def456", title: "十佳" }],
         filterValues: {
           statuses: ["DOING", "DONE"],
           years: [1994],
           lacksYear: false,
           tags: [],
         },
+      },
+    }),
+  "life collection": () =>
+    CollectionPage({
+      collection: {
+        id: "abc123def456",
+        category: "movies",
+        title: "十佳",
+        description: "只选十部。",
+        ranked: true,
+        works: [{ item: film, note: "第一名。" }],
       },
     }),
   "life card": () => ItemCard({ category: "movies", item: film, over: false }),

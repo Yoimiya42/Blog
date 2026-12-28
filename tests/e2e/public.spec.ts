@@ -131,6 +131,25 @@ test("a film opens as a card with its own address", async ({ page }) => {
   await expect(page).toHaveTitle("书籍");
   expect((await page.goto("/life/movies/e2ebookfirst"))?.status()).toBe(404);
 
+  // A collection shows all its works, and each opens as a card over it.
+  await page.goto("/life/movies");
+  await page.getByRole("link", { name: "两部王家卫" }).click();
+  await expect(page).toHaveTitle("两部王家卫");
+  // The card lists its viewings, so the works are named by their list.
+  const works = page.locator(".life-set > li");
+  await expect(works).toHaveCount(2);
+  await expect(works.first()).toContainText("雨水和凤梨罐头。");
+  const work = works.last().getByRole("link");
+  await work.click();
+  await expect(page).toHaveURL(/\/life\/movies\/e2efilmfirst$/);
+  await expect(card).toHaveCount(1);
+  await expect(works).toHaveCount(2);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/life\/lists\/e2ecollect01$/);
+  await expect(card).toHaveCount(0);
+  await expect(work).toBeFocused();
+  expect((await page.goto("/life/lists/e2ecollectxx"))?.status()).toBe(404);
+
   const missing = await page.goto("/life/movies/e2efilmxxxxx");
   expect(missing?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
