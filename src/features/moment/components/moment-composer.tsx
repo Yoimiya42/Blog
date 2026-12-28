@@ -27,6 +27,7 @@ import {
   readLocalCopy,
   type LocalCopy,
 } from "@/lib/local-copy";
+import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
 
 import { MOMENT_BODY_MAX_LENGTH, MOMENT_MAX_IMAGES } from "../schema";
 import {
@@ -149,6 +150,8 @@ export function MomentComposer({
     INITIAL_STATE,
   );
   const [body, setBody] = useState(moment?.body ?? "");
+  const bodyField = useEarlyInput<HTMLTextAreaElement>(setBody);
+  const interactive = useIsInteractive();
   const [slots, setSlots] = useState<Slot[]>(() =>
     toSlots(moment?.images ?? []),
   );
@@ -326,8 +329,10 @@ export function MomentComposer({
           onKeyDown={onKeyDown}
           placeholder="What's happening?"
           // Success clears the field and the copy, so nothing may change
-          // between sending and the answer.
-          readOnly={pending}
+          // between sending and the answer. Stored text waits for React, which
+          // would put it back over anything typed earlier.
+          readOnly={pending || (stored.body !== "" && !interactive)}
+          ref={bodyField}
           value={body}
         />
 

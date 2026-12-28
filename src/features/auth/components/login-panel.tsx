@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { siteConfig } from "@/config/site";
+import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
 
 import { authClient } from "../auth-client";
 
@@ -116,6 +117,9 @@ function EmailStep({
   onEmailChange,
   pending,
 }: EmailStepProps) {
+  const emailField = useEarlyInput<HTMLInputElement>(onEmailChange);
+  const interactive = useIsInteractive();
+
   return (
     <div className="mt-10">
       <p className="text-sm font-medium text-muted-foreground">Admin</p>
@@ -142,6 +146,7 @@ function EmailStep({
           name="email"
           onChange={(event) => onEmailChange(event.target.value)}
           placeholder="you@example.com"
+          ref={emailField}
           required
           type="email"
           value={email}
@@ -155,7 +160,9 @@ function EmailStep({
 
         <button
           className="mt-4 h-12 w-full rounded-control bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={pending}
+          // Before React takes over, the browser itself would send the form and
+          // put the address into the URL. A disabled button also stops Enter.
+          disabled={pending || !interactive}
           type="submit"
         >
           {pending ? "Sending…" : "Continue"}

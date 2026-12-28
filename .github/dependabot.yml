@@ -29,6 +29,12 @@ updates:
       # The framework leaves its beta in a separate change (#122).
       - dependency-name: vinext
       - dependency-name: "@vinext/cloudflare"
+      # Newer releases need Node 22.19; the owner machine runs 22.14 (#122).
+      - dependency-name: wrangler
+      - dependency-name: "@cloudflare/vite-plugin"
+      # A new version lays out SQL differently, and an applied migration is
+      # never edited (docs/runbooks/d1-migrations.md).
+      - dependency-name: prettier-plugin-sql-cst
 
   # Workflows name a major tag such as `v4`, which already follows its minor
   # versions. Every update here is therefore a major version, on purpose.

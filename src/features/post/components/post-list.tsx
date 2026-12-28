@@ -29,6 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useEarlyInput } from "@/lib/use-early-input";
 import { cn } from "@/lib/utils";
 
 import {
@@ -74,6 +75,7 @@ export function PostList({
   covers?: Readonly<Record<string, string>>;
 }) {
   const [query, setQuery] = useState("");
+  const filter = useEarlyInput<HTMLInputElement>(setQuery);
   const needle = query.trim().toLowerCase();
   // Titles stay aligned: every row keeps the slot once any post has a cover.
   const showCovers = Object.keys(covers).length > 0;
@@ -90,6 +92,7 @@ export function PostList({
           className="h-9 w-full rounded-control border border-border bg-background pr-3 pl-9 text-sm outline-none pointer-coarse:h-11 pointer-coarse:text-base placeholder:text-faint focus:border-ring"
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Filter posts"
+          ref={filter}
           type="search"
           value={query}
         />
