@@ -13,10 +13,14 @@ import {
 import { today, type ViewingRow } from "../viewing-rows";
 import { FieldError, TextField } from "./fields";
 
+const DATE_LABELS = { startedOn: "Started", finishedOn: "Finished" };
+const PERIOD_LABELS = { startedOn: "Joined", finishedOn: "Left" };
+
 /** Every viewing of an entry, newest first (FR-LIFE-14). */
 export function ViewingFields({
   rows,
   noun,
+  isLongRunning,
   error,
   errorOf,
   onAdd,
@@ -26,6 +30,8 @@ export function ViewingFields({
   rows: readonly ViewingRow[];
   /** What the category calls one time through a work. */
   noun: string;
+  /** A long-running game is joined and left, not started and finished. */
+  isLongRunning: boolean;
   error?: string;
   errorOf: (row: ViewingRow, field: ExperienceField) => string | undefined;
   onAdd: () => void;
@@ -79,7 +85,7 @@ export function ViewingFields({
                     error={errorOf(row, field)}
                     hint="2025, 2025-10, or 2025-10-03"
                     inputMode="numeric"
-                    label={field === "startedOn" ? "Started" : "Finished"}
+                    label={(isLongRunning ? PERIOD_LABELS : DATE_LABELS)[field]}
                     maxLength={10}
                     name={`${field}-${row.key}`}
                     onText={(text) => onChange(row.key, field, text)}

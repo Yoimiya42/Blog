@@ -21,6 +21,8 @@ import type { PickResult } from "@/features/item/server/item.service";
 
 const OWN = {
   status: "DONE",
+  pace: "",
+  hours: "",
   score: "",
   recommendation: "",
   tags: "",
@@ -460,6 +462,67 @@ describe("item form (FR-ADMIN-12)", () => {
     ]);
   });
 
+  describe("a long-running game (FR-LIFE-15)", () => {
+    const toggle = () =>
+      act(async () =>
+        container.querySelector<HTMLButtonElement>('[role="switch"]')!.click(),
+      );
+    const stateOf = () => [field("status")!.value, field("pace")!.value];
+    const labels = () =>
+      [...container.querySelectorAll('[role="group"] label')].map(
+        (label) => label.textContent,
+      );
+
+    it("offers its own states and dates", async () => {
+      vi.mocked(createItemAction).mockResolvedValue({ fieldErrors: {} });
+      await render();
+      expect(container.querySelector('[role="switch"]')).toBeNull();
+      await press("Game");
+      expect(labels()).toEqual(["Finished", "City"]);
+
+      await toggle();
+      expect(stateOf()).toEqual(["DOING", "MAIN"]);
+      expect(labels()).toEqual(["Joined", "City"]);
+      await press("Now and then");
+      expect(stateOf()).toEqual(["DOING", "CASUAL"]);
+      await type("startedOn", "2023-04-26");
+
+      await press("Left");
+      expect(stateOf()).toEqual(["DONE", "CASUAL"]);
+      expect(labels()).toEqual(["Joined", "Left", "City"]);
+      await type("finishedOn", "2025");
+      await type("hours", "358");
+
+      // Coming back keeps the first period.
+      await press("Main game");
+      await type("startedOn", "2026");
+      await submit();
+      const data = vi.mocked(createItemAction).mock.lastCall![1];
+      expect([data.get("status"), data.get("pace"), data.get("hours")]).toEqual(
+        ["DOING", "MAIN", "358"],
+      );
+      expect(sent(createItemAction)).toEqual([
+        { id: "", startedOn: "2026", finishedOn: "", city: "" },
+        { id: "", startedOn: "2023-04-26", finishedOn: "2025", city: "" },
+      ]);
+    });
+
+    it("opens as it was stored and can become an ordinary game", async () => {
+      await render({
+        id: "abc123def456",
+        version: "7",
+        values: { ...FILL, ...OWN, type: "GAME", pace: "CASUAL" },
+        work: null,
+        coverUrl: null,
+      });
+      expect(labels()).toEqual(["Joined", "Left", "City"]);
+      await toggle();
+      expect(stateOf()).toEqual(["DONE", ""]);
+      expect(labels()).toEqual(["Finished", "City"]);
+      expect(container.textContent).toContain("Dropped");
+    });
+  });
+
   it("keeps the text when a stale edit is refused", async () => {
     vi.mocked(updateItemAction).mockResolvedValue({
       fieldErrors: {},
@@ -473,7 +536,9 @@ describe("item form (FR-ADMIN-12)", () => {
       creator: "",
       year: "",
       status: "DONE",
+      pace: "",
       score: "",
+      hours: "",
       recommendation: "",
       tags: "",
       experiences: [],

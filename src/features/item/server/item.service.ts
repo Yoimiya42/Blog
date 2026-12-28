@@ -18,6 +18,8 @@ import {
   ITEM_CITY_MAX_LENGTH,
   ITEM_CREATOR_MAX_LENGTH,
   ITEM_EXPERIENCES_MAX,
+  ITEM_HOURS_MAX,
+  ITEM_PACES,
   ITEM_RECOMMENDATION_MAX_LENGTH,
   ITEM_STATUSES,
   ITEM_TITLE_MAX_LENGTH,
@@ -164,6 +166,15 @@ function parse(input: ItemInput, now: Date): Parsed {
     fieldErrors.status = "Pick a status";
   }
 
+  const isGame = input.type === "GAME";
+  const pace =
+    isGame && input.pace !== ""
+      ? ITEM_PACES.find((known) => known === input.pace)
+      : null;
+  if (pace === undefined) fieldErrors.pace = "Pick a state";
+  // A game without an end cannot be given up halfway: the owner leaves it.
+  if (pace && input.status === "DROPPED") fieldErrors.status = "Pick a state";
+
   const title = readText("title", ITEM_TITLE_MAX_LENGTH, toLine(input.title));
   if (title === "") fieldErrors.title = "Enter a title";
 
@@ -204,6 +215,13 @@ function parse(input: ItemInput, now: Date): Parsed {
     fieldErrors.score = "Pick a score from 1 to 10, or none";
   }
 
+  // Left over from another type, the hours say nothing about this work.
+  const rawHours = isGame ? input.hours.trim() : "";
+  const hours = rawHours === "" ? null : Number(rawHours);
+  if (hours !== null && (!/^\d{1,5}$/.test(rawHours) || hours === 0)) {
+    fieldErrors.hours = `Enter whole hours, up to ${ITEM_HOURS_MAX}`;
+  }
+
   const recommendation = readText(
     "recommendation",
     ITEM_RECOMMENDATION_MAX_LENGTH,
@@ -235,7 +253,9 @@ function parse(input: ItemInput, now: Date): Parsed {
       creator: creator || null,
       year,
       status: input.status as ItemStatus,
+      pace: pace ?? null,
       score: rawScore === "" ? null : Number(rawScore),
+      hours,
       recommendation,
       tags: tags.names,
     },

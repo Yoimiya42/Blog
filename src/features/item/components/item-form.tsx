@@ -6,8 +6,11 @@ import {
   Bookmark,
   Check,
   Clapperboard,
+  Coffee,
+  Flame,
   Gamepad2,
   LoaderCircle,
+  LogOut,
   Play,
   Save,
   Sparkles,
@@ -28,6 +31,7 @@ import {
 import { LocalCopyDialog } from "@/components/layout/local-copy-dialog";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
 import { TagPicker } from "@/components/ui/tag-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -53,6 +57,7 @@ import {
   ITEM_STATUSES,
   ITEM_TITLE_MAX_LENGTH,
   ORIGINAL_LANGUAGES,
+  LONG_RUNNING_LABELS,
   type ItemField,
   type ItemInput,
   type ItemStatus,
@@ -110,6 +115,21 @@ const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {
   DROPPED: Ban,
 };
 
+const LONG_RUNNING_ICONS: Record<keyof typeof LONG_RUNNING_LABELS, LucideIcon> =
+  {
+    MAIN: Flame,
+    CASUAL: Coffee,
+    DONE: LogOut,
+    WISHLIST: Bookmark,
+  };
+
+const LONG_RUNNING_STATES = Object.keys(
+  LONG_RUNNING_LABELS,
+) as (keyof typeof LONG_RUNNING_LABELS)[];
+
+const isLongRunningGame = ({ type, pace }: Pick<ItemInput, "type" | "pace">) =>
+  type === "GAME" && pace !== "";
+
 const BLANK: ItemInput = {
   type: "FILM",
   title: "",
@@ -119,7 +139,9 @@ const BLANK: ItemInput = {
   year: "",
   // Most entries are written after watching.
   status: "DONE",
+  pace: "",
   score: "",
+  hours: "",
   recommendation: "",
   tags: "",
   experiences: [],
@@ -163,7 +185,12 @@ export function ItemForm({
   // A counter in state, never set: the keys must match the server's HTML.
   const [newKey] = useState(createKeys);
   const [storedRows] = useState(() =>
-    toRows(stored.experiences, stored.status, newKey),
+    toRows(
+      stored.experiences,
+      stored.status,
+      newKey,
+      isLongRunningGame(stored),
+    ),
   );
   const [rows, setRows] = useState(storedRows);
   const [cover, setCover] = useState<CoverChoice>({ kind: "keep" });
@@ -184,9 +211,29 @@ export function ItemForm({
   const set = (field: ItemField) => (value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
 
-  function changeStatus(status: string) {
-    set("status")(status);
-    setRows((current) => rowsForStatus(current, status, newKey));
+  const isLongRunning = isLongRunningGame(values);
+
+  function changeStatus(status: string, pace = values.pace) {
+    setValues((current) => ({ ...current, status, pace }));
+    setRows((current) =>
+      rowsForStatus(
+        current,
+        status,
+        newKey,
+        isLongRunningGame({ type: values.type, pace }),
+      ),
+    );
+  }
+
+  /** One choice for the owner; the status and the pace are stored apart. */
+  function changeState(state: string) {
+    if (state === "MAIN" || state === "CASUAL") changeStatus("DOING", state);
+    else changeStatus(state);
+  }
+
+  function changeLongRunning(on: boolean) {
+    const status = on && values.status !== "WISHLIST" ? "DOING" : values.status;
+    changeStatus(status, on ? "MAIN" : "");
   }
 
   /** The type follows the search until the owner or a work decides it. */
@@ -466,18 +513,47 @@ export function ItemForm({
         </Card>
 
         <Card heading="Your record">
+          {category === "games" ? (
+            <label className="flex min-h-11 items-center justify-between gap-4 text-sm font-medium">
+              <span>
+                Long-running
+                <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                  A game without an end
+                </span>
+              </span>
+              <Switch
+                checked={isLongRunning}
+                disabled={!interactive}
+                onCheckedChange={changeLongRunning}
+              />
+            </label>
+          ) : null}
+          <input name="pace" type="hidden" value={values.pace} />
           <ChoiceField
             columns="grid-cols-2 sm:grid-cols-4"
-            error={errors.status}
+            error={errors.status ?? errors.pace}
             label="Status"
             name="status"
-            onChange={(value) => value && changeStatus(value)}
-            options={ITEM_STATUSES.map((status) => ({
-              value: status,
-              label: ITEM_STATUS_LABELS[status],
-              icon: STATUS_ICONS[status],
-            }))}
-            value={values.status}
+            onChange={(value) => value && changeState(value)}
+            options={
+              isLongRunning
+                ? LONG_RUNNING_STATES.map((state) => ({
+                    value: state,
+                    label: LONG_RUNNING_LABELS[state],
+                    icon: LONG_RUNNING_ICONS[state],
+                  }))
+                : ITEM_STATUSES.map((status) => ({
+                    value: status,
+                    label: ITEM_STATUS_LABELS[status],
+                    icon: STATUS_ICONS[status],
+                  }))
+            }
+            sent={values.status}
+            value={
+              isLongRunning && values.status === "DOING"
+                ? values.pace
+                : values.status
+            }
           />
           <ChoiceField
             columns="grid-cols-5 sm:grid-cols-10"
@@ -501,7 +577,7 @@ export function ItemForm({
             }
             onAdd={() =>
               setRows((current) =>
-                addRow(current, values.status, today(), newKey),
+                addRow(current, values.status, today(), newKey, isLongRunning),
               )
             }
             onChange={(key, field, text) =>
@@ -514,9 +590,24 @@ export function ItemForm({
             onRemove={(key) =>
               setRows((current) => current.filter((row) => row.key !== key))
             }
-            noun={lifeCategories[category].admin.time}
+            isLongRunning={isLongRunning}
+            noun={
+              isLongRunning ? "period" : lifeCategories[category].admin.time
+            }
             rows={rows}
           />
+          {category === "games" ? (
+            <TextField
+              error={errors.hours}
+              hint="Extra data. It never ranks a game."
+              inputMode="numeric"
+              label="Hours played"
+              maxLength={5}
+              name="hours"
+              onText={set("hours")}
+              value={values.hours}
+            />
+          ) : null}
           <Field
             error={errors.recommendation}
             label="Recommendation"
@@ -639,6 +730,7 @@ function ChoiceField({
   columns,
   options,
   value,
+  sent = value,
   onChange,
 }: {
   name: ItemField;
@@ -648,6 +740,8 @@ function ChoiceField({
   columns: string;
   options: { value: string; label: string; icon?: LucideIcon }[];
   value: string;
+  /** What the form sends, when it is not the choice itself. */
+  sent?: string;
   onChange: (value: string) => void;
 }) {
   const id = `item-${name}`;
@@ -657,7 +751,7 @@ function ChoiceField({
       <p className="mb-1.5 text-sm leading-none font-medium" id={`${id}-label`}>
         {label}
       </p>
-      <input name={name} type="hidden" value={value} />
+      <input name={name} type="hidden" value={sent} />
       <ToggleGroup
         aria-describedby={
           error ? `${id}-error` : hint ? `${id}-hint` : undefined

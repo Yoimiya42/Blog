@@ -55,7 +55,7 @@ Decided by ADR-0048.
 - `creator` is one display line: director, author, studio, artist, or composer.
 - `year` is the first release or publication, not the edition owned. For a classical work it is the first year of composition; `meta` keeps the full wording.
 - `score` is an integer from 1 to 10, or null. `recommendation` is the owner's own line and may be empty.
-- `pace` is `MAIN` or `CASUAL` for a long-running game and null otherwise.
+- `pace` is `MAIN` or `CASUAL` for a long-running game and null otherwise. With it, `DONE` means the owner left the game, `DROPPED` is refused, and each `ItemExperience` is one period from joining to leaving.
 - `updatedAt` is the concurrency token, as for `Post`. Deletion is soft through `deletedAt`.
 - `startedOn` and `finishedOn` are partial dates: `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`. Either may be null.
 - Each `ItemExperience` is one viewing. A row without a date is a viewing the owner cannot date, and counts. An entry holds at most 50. Newest first is `finishedOn`, else `startedOn`, as text in descending order; rows without either come last.
@@ -64,7 +64,7 @@ Decided by ADR-0048.
 - `meta` holds display-only fields per type, among them the public score (OQ-15).
 - `source` is `NEODB` or `BANGUMI`, `externalId` is the id of the work there, and `externalUrl` is its public page. The Worker writes all three from the source's own answer (ADR-0046); all are null for an entry typed by hand. At most one non-deleted entry holds a work.
 - `coverId` names a `Media` row of kind `COVER` that no other entry uses. Changing the cover or deleting the entry deletes the old one. It may still name a deleted cover; the entry then shows its placeholder.
-- `pace` and `meta` have no writer yet.
+- `meta` holds `hours` for a game: whole hours, 1 to 99,999. A save merges into `meta`, so fields it does not know survive.
 - `Collection.category` is `movies`, `books`, or `games`, checked by the application. Every work of a collection belongs to it. `ranked` decides whether numbers show; the works have an order either way.
 - `CollectionItem` holds at most 100 works, each once. Saving rewrites them all. A deleted entry keeps its row and is left out when the collection is read; the next save drops it. A collection without a live work is not public.
 

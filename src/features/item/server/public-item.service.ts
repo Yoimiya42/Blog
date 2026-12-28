@@ -12,6 +12,7 @@ import {
   timesSeen,
   type Item,
   type ItemExperience,
+  type ItemPace,
   type ItemStatus,
   type OriginalLanguage,
 } from "../schema";
@@ -35,7 +36,10 @@ export interface PublicItem {
   creator: string | null;
   year: number | null;
   status: ItemStatus;
+  /** Set for a long-running game. */
+  pace: ItemPace | null;
   score: number | null;
+  hours: number | null;
   recommendation: string;
   timesSeen: number;
   /** Viewings with something to tell, newest first. */
@@ -107,9 +111,11 @@ export function createPublicItemService({
         creator: item.creator,
         year: item.year,
         status: item.status,
+        pace: item.pace,
         score: item.score,
+        hours: item.hours,
         recommendation: item.recommendation,
-        timesSeen: timesSeen(item.status, item.experiences),
+        timesSeen: timesSeen(item),
         viewings: item.experiences
           .filter(
             ({ startedOn, finishedOn, city }) =>

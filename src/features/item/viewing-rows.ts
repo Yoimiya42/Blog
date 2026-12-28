@@ -41,12 +41,22 @@ function askedDate(status: string, isNewest: boolean): DateField {
   return status === "DOING" && isNewest ? "startedOn" : "finishedOn";
 }
 
-/** The asked date, plus any date that holds a value: none is ever hidden. */
-function withDates(row: ViewingRow, asked: DateField): ViewingRow {
+/**
+ * The asked date, plus any date that holds a value: none is ever hidden. A
+ * period of a long-running game always asks when it began.
+ */
+function withDates(
+  row: ViewingRow,
+  asked: DateField,
+  isLongRunning: boolean,
+): ViewingRow {
   return {
     ...row,
     dates: (["startedOn", "finishedOn"] as const).filter(
-      (field) => field === asked || row[field] !== "",
+      (field) =>
+        field === asked ||
+        row[field] !== "" ||
+        (isLongRunning && field === "startedOn"),
     ),
   };
 }
@@ -66,12 +76,13 @@ export function rowsForStatus(
   rows: readonly ViewingRow[],
   status: string,
   newKey: () => string,
+  isLongRunning = false,
 ): ViewingRow[] {
   const kept = rows.filter((row) => !isUntouched(row));
   const next = needsRow(kept, status) ? [blankRow(newKey()), ...kept] : kept;
 
   return next.map((row, index) =>
-    withDates(row, askedDate(status, index === 0)),
+    withDates(row, askedDate(status, index === 0), isLongRunning),
   );
 }
 
@@ -79,6 +90,7 @@ export function toRows(
   experiences: readonly ExperienceInput[],
   status: string,
   newKey: () => string,
+  isLongRunning = false,
 ): ViewingRow[] {
   return rowsForStatus(
     experiences.map((experience) => ({
@@ -88,6 +100,7 @@ export function toRows(
     })),
     status,
     newKey,
+    isLongRunning,
   );
 }
 
@@ -97,11 +110,15 @@ export function addRow(
   status: string,
   today: string,
   newKey: () => string,
+  isLongRunning = false,
 ): ViewingRow[] {
   const asked = askedDate(status, true);
   const added = { ...blankRow(newKey()), [asked]: today, isOffered: false };
 
-  return [withDates(added, asked), ...rows.filter((row) => !isUntouched(row))];
+  return [
+    withDates(added, asked, isLongRunning),
+    ...rows.filter((row) => !isUntouched(row)),
+  ];
 }
 
 /** The part of the rows that is saved. */

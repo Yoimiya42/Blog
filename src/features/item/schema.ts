@@ -13,6 +13,21 @@ export const ITEM_STATUS_LABELS: Record<ItemStatus, string> = {
   DROPPED: "Dropped",
 };
 
+/** How a long-running game is played. Null for every other work (ADR-0048). */
+export const ITEM_PACES = ["MAIN", "CASUAL"] as const;
+
+export type ItemPace = (typeof ITEM_PACES)[number];
+
+/** States of a long-running game in the admin. The rest are not offered. */
+export const LONG_RUNNING_LABELS = {
+  MAIN: "Main game",
+  CASUAL: "Now and then",
+  DONE: "Left",
+  WISHLIST: "Wishlist",
+} as const;
+
+export const ITEM_HOURS_MAX = 99_999;
+
 /** FR-LIFE-04, mirrored by a CHECK constraint. Empty is not zero. */
 export const ITEM_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
@@ -91,7 +106,11 @@ export interface ItemDetails {
   creator: string | null;
   year: number | null;
   status: ItemStatus;
+  /** Set for a long-running game, also after the owner left it. */
+  pace: ItemPace | null;
   score: number | null;
+  /** Hours played. Extra data: no order depends on it (FR-LIFE-15). */
+  hours: number | null;
   recommendation: string;
   tags: string[];
 }
@@ -116,7 +135,9 @@ export type ItemField =
   | "creator"
   | "year"
   | "status"
+  | "pace"
   | "score"
+  | "hours"
   | "recommendation"
   | "tags";
 
@@ -140,7 +161,9 @@ export function toItemInput(item: Item): ItemInput {
     creator: item.creator ?? "",
     year: item.year === null ? "" : String(item.year),
     status: item.status,
+    pace: item.pace ?? "",
     score: item.score === null ? "" : String(item.score),
+    hours: item.hours === null ? "" : String(item.hours),
     recommendation: item.recommendation,
     tags: item.tags.join(", "),
     experiences: item.experiences.map((experience) => ({
@@ -179,12 +202,19 @@ export type ItemMutationResult =
 /**
  * How often a work was seen. A finished work counts every viewing, dated or
  * not. While one is open or planned, only the finished ones count. The dates of
- * a dropped work say when it was dropped, so it counts none (FR-LIFE-02).
+ * a dropped work say when it was dropped, so it counts none (FR-LIFE-02). A
+ * long-running game has periods, not times.
  */
-export function timesSeen(
-  status: ItemStatus,
-  viewings: readonly Pick<ItemExperience, "finishedOn">[],
-): number {
+export function timesSeen({
+  status,
+  pace,
+  experiences: viewings,
+}: {
+  status: ItemStatus;
+  pace: ItemPace | null;
+  experiences: readonly Pick<ItemExperience, "finishedOn">[];
+}): number {
+  if (pace !== null) return 0;
   if (status === "DONE") return viewings.length;
   if (status === "DROPPED") return 0;
   return viewings.filter((viewing) => viewing.finishedOn !== null).length;
