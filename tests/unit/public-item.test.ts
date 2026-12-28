@@ -26,6 +26,7 @@ import {
   type PublicItem,
   type PublicItemPage,
 } from "@/features/item";
+import { loveWeight } from "@/features/item/components/public/games/love";
 import { stockOf } from "@/features/item/components/public/tickets/stock";
 import {
   DEFAULT_LIST_QUERY,
@@ -181,6 +182,7 @@ describe("public life list", () => {
       score: null,
       hours: null,
       facts: BLANK_FACTS,
+      tags: [],
       category: "movies",
       recommendation: "",
       timesSeen: 0,
@@ -460,6 +462,36 @@ describe("filters and order (FR-LIFE-06)", () => {
     );
   });
 
+  it("cuts the games into pages by love, not by date", async () => {
+    const game = (name: string, columns: Record<string, string | number>) =>
+      insert(name, { type: "GAME", ...columns }, ["2020-01-01"]);
+    await game("wish", { status: "WISHLIST", score: 10 });
+    await game("nine", { score: 9, meta: '{\"hours\":900}' });
+    await game("ten", { score: 10 });
+    await game("short", { score: 8, meta: '{\"hours\":5}' });
+    await game("long", { score: 8, meta: '{\"hours\":100}' });
+    await game("unknown", { score: 8 });
+    await game("running", {
+      score: 8,
+      meta: '{\"hours\":3000}',
+      pace: "MAIN",
+    });
+
+    const list = (await service.listPage("games"))!.items;
+    const titles = list.map(({ title }) => title);
+    expect(titles.slice(0, 3)).toEqual(["ten", "nine", "long"]);
+    expect(titles.slice(3, 5).toSorted()).toEqual(["running", "unknown"]);
+    expect(titles.slice(5)).toEqual(["short", "wish"]);
+
+    // The same order as the board itself.
+    const weights = list
+      .filter(({ status }) => status !== "WISHLIST")
+      .map(({ score, hours, pace }) =>
+        loveWeight(score!, hours, pace !== null),
+      );
+    expect(weights).toEqual(weights.toSorted((one, other) => other - one));
+  });
+
   it("puts entries without a value last in every order", async () => {
     expect(await titles({})).toEqual(["c", "a", "b", "d"]);
     // Equal scores fall back to the finish date.
@@ -510,6 +542,7 @@ describe("life list markup", () => {
     score: null,
     hours: null,
     facts: BLANK_FACTS,
+    tags: [],
     category: "movies",
     recommendation: "",
     timesSeen: 1,

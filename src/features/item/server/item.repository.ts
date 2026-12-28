@@ -8,7 +8,7 @@ import {
 } from "@/lib/db/types";
 import type { WorkSource } from "@/lib/metadata";
 
-import type { ItemFilter, ItemSort } from "../list-query";
+import type { ItemFilter, ItemOrder } from "../list-query";
 import {
   ITEM_EXPERIENCES_MAX,
   ITEM_STATUSES,
@@ -72,8 +72,14 @@ const MATCHES_TITLE = `(?1 = ''
   OR instr(lower(original_title), lower(?1)) > 0)`;
 
 /** Goes before the finish date, which settles every tie. */
-const SORT_COLUMNS: Record<ItemSort, string> = {
+const SORT_COLUMNS: Record<ItemOrder, string> = {
   finished: "",
+  // The order of `loveWeight`: the score, then hours up to 500. A game without
+  // comparable hours counts as 21.4, which earns half the bonus. What has no
+  // place on the board comes last.
+  love: `CASE WHEN status <> 'WISHLIST' THEN score END DESC,
+    CASE WHEN meta ->> 'hours' IS NULL OR pace IS NOT NULL THEN 21.4
+      ELSE min(meta ->> 'hours', 500) END DESC, `,
   score: "score DESC, ",
   year: "year DESC, ",
 };
@@ -427,7 +433,7 @@ export function createItemRepository(db: D1Database) {
     async listByTypes(
       types: readonly ContentType[],
       filter: ItemFilter,
-      sort: ItemSort,
+      sort: ItemOrder,
       limit: number,
       offset: number,
     ): Promise<Item[]> {

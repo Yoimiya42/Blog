@@ -12,6 +12,9 @@ export const ITEM_SORTS = ["finished", "score", "year"] as const;
 
 export type ItemSort = (typeof ITEM_SORTS)[number];
 
+/** Games have one order, which is no choice in the address (Issue #233). */
+export type ItemOrder = ItemSort | "love";
+
 export interface ItemFilter {
   /** One type of the category, such as documentaries. */
   type: ContentType | null;

@@ -52,6 +52,7 @@ const film: PublicItem = {
   hours: null,
   category: "movies",
   facts: BLANK_FACTS,
+  tags: [],
   score: 9,
   recommendation: "一家人的一生。",
   timesSeen: 2,

@@ -7,6 +7,7 @@ import {
   typesInCategory,
   type ContentType,
   type LifeCategory,
+  lifeCategories,
 } from "@/config/content-types";
 import { WORK_SOURCES } from "@/lib/metadata";
 
@@ -47,6 +48,7 @@ export interface PublicItem {
   score: number | null;
   hours: number | null;
   facts: ItemFacts;
+  tags: string[];
   recommendation: string;
   timesSeen: number;
   /** Viewings with something to tell, newest first. */
@@ -204,6 +206,7 @@ export function createPublicItemService({
         score: item.score,
         hours: item.hours,
         facts: item.facts,
+        tags: item.tags,
         recommendation: item.recommendation,
         timesSeen: timesSeen(item),
         viewings: item.experiences
@@ -251,7 +254,8 @@ export function createPublicItemService({
         items.listByTypes(
           types,
           filter,
-          sort,
+          // The board of games is cut into pages in its own order.
+          lifeCategories[category].layout === "love" ? "love" : sort,
           PUBLIC_ITEMS_PER_PAGE,
           (page - 1) * PUBLIC_ITEMS_PER_PAGE,
         ),

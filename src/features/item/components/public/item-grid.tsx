@@ -12,7 +12,7 @@ import type {
 import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
 import { ItemFilterBar } from "./item-filter-bar";
-import { ItemTiles } from "./item-tiles";
+import { LoveMatrix } from "./games/love-matrix";
 import { ReadingAxis } from "./reading/reading-axis";
 import { TicketList } from "./tickets/ticket-list";
 import {
@@ -68,7 +68,25 @@ function ItemRows({ category, items }: ItemsProps) {
   );
 }
 
-/** One category: a grid led by covers (FR-LIFE-01), or rows of text. */
+/** Each category has a display of its own (PRD 2.3). */
+function Display({
+  category,
+  items,
+  isByDate,
+}: ItemsProps & { isByDate: boolean }) {
+  switch (lifeCategories[category].layout) {
+    case "tickets":
+      return <TicketList isGrouped={isByDate} items={items} />;
+    case "axis":
+      return <ReadingAxis hasAxis={isByDate} items={items} />;
+    case "love":
+      return <LoveMatrix items={items} />;
+    case "rows":
+      return <ItemRows category={category} items={items} />;
+  }
+}
+
+/** One category with its filters, its collections, and its display. */
 export function ItemGrid({
   category,
   list,
@@ -120,15 +138,11 @@ export function ItemGrid({
       ) : total === 0 ? (
         <p>还没有内容。</p>
       ) : null}
-      {lifeCategories[category].layout === "tickets" ? (
-        <TicketList isGrouped={query.sort === "finished"} items={items} />
-      ) : lifeCategories[category].layout === "axis" ? (
-        <ReadingAxis hasAxis={query.sort === "finished"} items={items} />
-      ) : lifeCategories[category].layout === "rows" ? (
-        <ItemRows category={category} items={items} />
-      ) : (
-        <ItemTiles items={items} />
-      )}
+      <Display
+        category={category}
+        isByDate={query.sort === "finished"}
+        items={items}
+      />
 
       {totalPages > 1 ? (
         <nav aria-label="分页" className="pagination">
