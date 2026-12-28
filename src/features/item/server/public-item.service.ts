@@ -79,6 +79,23 @@ export interface LifeNumbers {
   scores: { score: number; total: number }[];
 }
 
+/** One time through a work, as the year page shows it. */
+export interface FinishedItem {
+  item: PublicItem;
+  /** `2026`, `2026-05`, or `2026-05-03`. */
+  finishedOn: string;
+}
+
+export interface PublicYear {
+  year: number;
+  /** Oldest first. */
+  entries: FinishedItem[];
+  sizes: CategorySize[];
+  /** The nearest years with anything in them. */
+  previous: number | null;
+  next: number | null;
+}
+
 type YearCount = { year: number; type: ContentType; total: number };
 
 function toNumbers(
@@ -171,6 +188,7 @@ interface PublicItemServiceDependencies {
     | "countEachType"
     | "countFinishedByYear"
     | "countByScore"
+    | "listFinishedIn"
     | "listByIds"
     | "findById"
   >;
@@ -313,6 +331,33 @@ export function createPublicItemService({
         finished: shown.slice(shownNow.length),
         sizes: toSizes(types),
         numbers: toNumbers(byYear, byScore),
+      };
+    },
+
+    /** Null for a year without a finished work. */
+    async getYear(year: number): Promise<PublicYear | null> {
+      const [finished, counts] = await Promise.all([
+        items.listFinishedIn(year),
+        items.countFinishedByYear(),
+      ]);
+      if (finished.length === 0) return null;
+
+      const ids = [...new Set(finished.map(({ itemId }) => itemId))];
+      const shown = await toPublic(await items.listByIds(ids));
+      const byId = new Map(shown.map((item) => [item.id, item]));
+      const { years } = toNumbers(counts, []);
+      const at = years.findIndex((one) => one.year === year);
+
+      return {
+        year,
+        entries: finished.flatMap(({ itemId, finishedOn }) => {
+          const item = byId.get(itemId);
+          return item ? [{ item, finishedOn }] : [];
+        }),
+        sizes: years[at]?.sizes ?? [],
+        // Years come newest first.
+        previous: years[at + 1]?.year ?? null,
+        next: years[at - 1]?.year ?? null,
       };
     },
 

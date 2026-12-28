@@ -23,6 +23,7 @@ import {
   ItemCard,
   ItemGrid,
   LifeHome,
+  YearPage,
   type PublicItem,
   type PublicItemPage,
 } from "@/features/item";
@@ -262,7 +263,7 @@ describe("life list home (FR-LIFE-18)", () => {
     const html = renderToStaticMarkup(LifeHome({ home }));
     expect(html).toContain(`href="/life/games/${id("game")}"`);
     expect(html).toContain('href="/life/music"');
-    expect(html.indexOf("此刻")).toBeLessThan(html.indexOf("最近"));
+    expect(html.indexOf("此刻")).toBeLessThan(html.indexOf("刚放回架上的"));
   });
 
   it("counts repeats in their own year and dropped works in none", async () => {
@@ -301,12 +302,54 @@ describe("life list home (FR-LIFE-18)", () => {
     expect(html).toContain("平均 8.8");
   });
 
+  it("shows a song without a cover by its title", async () => {
+    await insert("song", { type: "SONG", status: "DOING" });
+    await insert("heard", { type: "SONG" }, ["2026-05-03"]);
+
+    const named = (title: string) =>
+      new RegExp(`life-cover__placeholder">${title}<`);
+    const home = LifeHome({ home: await service.getHome() });
+    expect(renderToStaticMarkup(home)).toMatch(named("song"));
+    const year = YearPage({ year: (await service.getYear(2026))! });
+    expect(renderToStaticMarkup(year)).toMatch(named("heard"));
+  });
+
+  it("puts every finish of a year on its day", async () => {
+    await insert("twice", { score: 9 }, ["2025-03-01", "2026-05-03"]);
+    await insert("vague", { type: "BOOK" }, ["2026-05"]);
+    await insert("vaguer", {}, ["2026"]);
+    await insert("dropped", { status: "DROPPED" }, ["2026-01-01"]);
+    await insert("early", {}, ["2023-07-08"]);
+
+    const year = (await service.getYear(2026))!;
+    expect(
+      year.entries.map(({ item, finishedOn }) => [item.title, finishedOn]),
+    ).toEqual([
+      ["vaguer", "2026"],
+      ["vague", "2026-05"],
+      ["twice", "2026-05-03"],
+    ]);
+    expect([year.previous, year.next]).toEqual([2025, null]);
+    expect(await service.getYear(2025)).toMatchObject({
+      previous: 2023,
+      next: 2026,
+    });
+    expect(await service.getYear(2024)).toBeNull();
+
+    const html = renderToStaticMarkup(YearPage({ year }));
+    expect(html).toContain("2026-05-03，看过《twice》，9 分");
+    expect(html).toContain("只记得是这一年");
+    expect(html).toContain('href="/life/years/2025"');
+    // February has 28 days in 2026, and every month its own.
+    expect(html.match(/<li>/g)!.length).toBe(365 + year.sizes.length);
+  });
+
   it("leaves out what is empty", async () => {
     const empty = renderToStaticMarkup(
       LifeHome({ home: await service.getHome() }),
     );
     expect(empty).toContain("还没有内容。");
-    expect(empty).not.toMatch(/此刻|最近|分类|每年|评分/);
+    expect(empty).not.toMatch(/此刻|架上|分类|每年|评分/);
   });
 });
 

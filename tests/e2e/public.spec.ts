@@ -30,7 +30,9 @@ test("the life list is a Chinese page and the rest stays English", async ({
     "page",
   );
   await nav.getByRole("link", { name: "Life" }).click();
-  await expect(page.getByRole("heading", { name: "生活" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "最近在看这些" }),
+  ).toBeVisible();
 
   // The two languages have separate documents, so this is a full page load.
   await page.getByRole("link", { name: "隐私说明" }).click();
@@ -129,7 +131,7 @@ test("a film opens as a card with its own address", async ({ page }) => {
   await reading.click();
   await expect(page).toHaveURL(/\/life\/books\/e2ebookfirst$/);
   await expect(card).toHaveCount(1);
-  await expect(page.getByText("此刻")).toBeAttached();
+  await expect(page.getByText("在读《雪国》")).toBeAttached();
   await page.goBack();
   await expect(page).toHaveURL(/\/life$/);
   await expect(reading).toBeFocused();

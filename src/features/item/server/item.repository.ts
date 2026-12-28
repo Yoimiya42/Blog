@@ -626,6 +626,28 @@ export function createItemRepository(db: D1Database) {
       return results;
     },
 
+    /**
+     * Every time through a work that ended in one year, by the rules of
+     * `countFinishedByYear`.
+     */
+    async listFinishedIn(
+      year: number,
+    ): Promise<{ itemId: string; finishedOn: string }[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT item_id AS itemId, finished_on AS finishedOn
+           FROM item_experience
+           JOIN item ON item.id = item_experience.item_id
+           WHERE finished_on >= ?1 AND finished_on < ?2 AND deleted_at IS NULL
+             AND status <> 'DROPPED' AND pace IS NULL
+           ORDER BY finished_on, item_experience.created_at`,
+        )
+        .bind(String(year), String(year + 1))
+        .all<{ itemId: string; finishedOn: string }>();
+
+      return results;
+    },
+
     /** Live entries at each score. */
     async countByScore(): Promise<{ score: number; total: number }[]> {
       const { results } = await db
