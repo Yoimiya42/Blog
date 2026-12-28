@@ -33,6 +33,20 @@ export function creditsOf(item: PublicItem): (string | number)[] {
   return [creator, facts.catalogue, year].flatMap((fact) => fact || []);
 }
 
+/**
+ * The last time through a work that ended. A repeat that is still going on
+ * stands before it, and the lists are ordered by the finish (ADR-0048).
+ */
+export function lastFinished(
+  item: PublicItem,
+): PublicItem["viewings"][number] | undefined {
+  return item.viewings
+    .filter(({ finishedOn }) => finishedOn !== null)
+    .toSorted((one, other) =>
+      other.finishedOn!.localeCompare(one.finishedOn!),
+    )[0];
+}
+
 export function ItemScore({ score }: { score: number | null }) {
   return score === null ? null : (
     <span className="life-score">

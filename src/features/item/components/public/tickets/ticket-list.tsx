@@ -1,4 +1,5 @@
 import type { PublicItem } from "../../../server/public-item.service";
+import { lastFinished } from "../item-facts";
 import { RoomLight } from "./room-light";
 import { stockOf, type Stock } from "./stock";
 import { Ticket } from "./ticket";
@@ -16,7 +17,7 @@ interface Group {
 function byYear(items: readonly PublicItem[]): Group[] {
   const groups: Group[] = [];
   for (const item of items) {
-    const year = item.viewings[0]?.finishedOn?.slice(0, 4) ?? "";
+    const year = lastFinished(item)?.finishedOn?.slice(0, 4) ?? "";
     const last = groups.at(-1);
     if (last?.year === year) last.items.push(item);
     else groups.push({ year, items: [item] });

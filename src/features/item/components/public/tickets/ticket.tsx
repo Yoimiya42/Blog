@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { itemPath } from "../../../schema";
 import type { PublicItem } from "../../../server/public-item.service";
 import { ItemCover } from "../item-cover";
-import { statusLabel } from "../item-facts";
+import { lastFinished, statusLabel } from "../item-facts";
 import { mainCountry, stockOf } from "./stock";
 
 /** Two rows of holes; after them a number says it better. */
@@ -37,7 +37,7 @@ function Holes({ times }: { times: number }) {
 /** The owner's half: score, city, date, and the holes. */
 function Stub({ item }: { item: PublicItem }) {
   const status = statusLabel(item.category, item);
-  const [latest] = item.viewings;
+  const latest = lastFinished(item) ?? item.viewings[0];
   const date = latest?.finishedOn;
 
   return (
