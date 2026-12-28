@@ -170,7 +170,58 @@ describe("NeoDB records", () => {
   });
 });
 
+const STAR_RAIL = {
+  id: 360097,
+  type: 4,
+  name: "崩坏：星穹铁道",
+  name_cn: "崩坏：星穹铁道",
+  date: "2023-04-26",
+  platform: "游戏",
+  meta_tags: ["RPG", "PC"],
+  images: { large: "https://lain.bgm.tv/pic/cover/l/b.jpg" },
+  infobox: [
+    { key: "平台", value: [{ v: "PC" }, { v: "iOS" }] },
+    { key: "开发", value: "米哈游" },
+    { key: "发行", value: "米哈游" },
+  ],
+};
+
 describe("Bangumi records", () => {
+  it("reads a game", () => {
+    expect(readBangumiWork(STAR_RAIL)).toEqual({
+      source: "BANGUMI",
+      id: "360097",
+      url: "https://bgm.tv/subject/360097",
+      type: "GAME",
+      title: "崩坏：星穹铁道",
+      originalTitle: null,
+      originalLanguage: null,
+      creator: "米哈游",
+      year: 2023,
+      coverUrl: "https://lain.bgm.tv/pic/cover/l/b.jpg",
+    });
+  });
+
+  it.each([
+    ["ELDEN RING", "en"],
+    ["ゼルダの伝説 ブレス オブ ザ ワイルド", "ja"],
+    ["真・三國無双", "ja"],
+  ])("tells the language of the game %s", (name, language) => {
+    expect(
+      readBangumiWork({ ...STAR_RAIL, name, name_cn: "游戏名" }),
+    ).toMatchObject({ originalTitle: name, originalLanguage: language });
+  });
+
+  it("falls back to the publisher and marks an add-on", () => {
+    expect(
+      readBangumiWork({
+        ...STAR_RAIL,
+        platform: "扩展包",
+        infobox: [{ key: "发行", value: "任天堂" }],
+      }),
+    ).toMatchObject({ creator: "任天堂", edition: "扩展包" });
+  });
+
   it("reads an anime", () => {
     expect(readBangumiWork(FRIEREN)).toEqual({
       source: "BANGUMI",
@@ -392,6 +443,35 @@ describe("search in the browser (ADR-0046)", () => {
         "ANIME",
       ]);
     }
+  });
+
+  it("asks Bangumi for games and falls back to games on NeoDB", async () => {
+    answers({ "api.bgm.tv": () => json({ data: [STAR_RAIL] }) });
+    expect(await searchWorks("GAME", "星穹铁道", signal)).toMatchObject({
+      source: "BANGUMI",
+      works: [{ type: "GAME" }],
+    });
+    expect(
+      JSON.parse(String(vi.mocked(fetch).mock.lastCall![1]!.body)).filter,
+    ).toEqual({ type: [4] });
+
+    const game = {
+      type: "Game",
+      uuid: "20FxvVRlkkHZKWugWfQWTK",
+      url: "/game/20FxvVRlkkHZKWugWfQWTK",
+      display_title: "艾尔登法环 Elden Ring",
+      developer: ["FromSoftware, Inc."],
+      release_year: 2022,
+    };
+    answers({
+      "api.bgm.tv": () => json({ data: [] }),
+      "neodb.social": () => json({ data: [game] }),
+    });
+    const result = await searchWorks("GAME", "艾尔登法环", signal);
+    expect(result.ok && result.works).toMatchObject([
+      { type: "GAME", creator: "FromSoftware, Inc.", year: 2022 },
+    ]);
+    expect(vi.mocked(fetch).mock.lastCall![0]).toContain("category=game");
   });
 
   it("reports a rate limit, a lost connection, and a stopped search", async () => {

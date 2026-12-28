@@ -9,6 +9,7 @@ export const contentTypes = {
   DOCUMENTARY: { adminLabel: "Documentary", category: "movies" },
   ANIME: { adminLabel: "Anime", category: "movies" },
   BOOK: { adminLabel: "Book", category: "books" },
+  GAME: { adminLabel: "Game", category: "games" },
 } as const satisfies Record<string, { adminLabel: string; category: string }>;
 
 export type ContentType = keyof typeof contentTypes;
@@ -54,6 +55,16 @@ export const lifeCategories = {
     collection: "书单",
     admin: { time: "reading", again: "Read again today" },
     firstYear: 1000,
+  },
+  games: {
+    label: "游戏",
+    seen: "玩过",
+    status: { WISHLIST: "待玩", DOING: "在玩", DROPPED: "放下了" },
+    latest: "最近玩完",
+    unit: "款",
+    collection: "游戏单",
+    admin: { time: "playthrough", again: "Played again today" },
+    firstYear: 1950,
   },
 } as const satisfies Record<
   (typeof contentTypes)[ContentType]["category"],

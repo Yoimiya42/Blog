@@ -21,7 +21,7 @@ export const NEODB_HEADERS = { "Accept-Language": "zh-CN,zh;q=0.9" };
 const CHINESE = ["cmn", "zh", "yue", "wuu", "nan"];
 const EAST_ASIAN = [...CHINESE, "ja", "ko"];
 
-export type NeodbCategory = "movie,tv" | "book";
+export type NeodbCategory = "movie,tv" | "book" | "game";
 
 export function neodbSearchUrl(query: string, category: NeodbCategory): string {
   const url = new URL("/api/catalog/search", ORIGIN);
@@ -71,9 +71,30 @@ export function readNeodbWork(value: unknown): Work | null {
 
   const origin = { source: "NEODB", id, url: ORIGIN + path } as const;
   if (raw.type === "Edition") return readNeodbBook(raw, origin);
+  if (raw.type === "Game") return readGame(raw, origin);
   return ["Movie", "TVShow", "TVSeason"].includes(String(raw.type))
     ? readScreenWork(raw, origin)
     : null;
+}
+
+/** Backs up Bangumi (ADR-0046), so it reads no more than the basics. */
+function readGame(
+  raw: Raw,
+  origin: Pick<Work, "source" | "id" | "url">,
+): Work | null {
+  const title = asLine(raw.display_title) || asLine(raw.title);
+  if (title === "") return null;
+
+  return {
+    ...origin,
+    type: "GAME",
+    title,
+    originalTitle: null,
+    originalLanguage: null,
+    creator: toCreditLine(asLines(raw.developer)),
+    year: asYear(raw.release_year) ?? asYear(raw.release_date),
+    coverUrl: asLine(raw.cover_image_url) || null,
+  };
 }
 
 function readScreenWork(

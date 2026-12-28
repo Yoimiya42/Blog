@@ -65,7 +65,7 @@ Decided by ADR-0048.
 - `source` is `NEODB` or `BANGUMI`, `externalId` is the id of the work there, and `externalUrl` is its public page. The Worker writes all three from the source's own answer (ADR-0046); all are null for an entry typed by hand. At most one non-deleted entry holds a work.
 - `coverId` names a `Media` row of kind `COVER` that no other entry uses. Changing the cover or deleting the entry deletes the old one. It may still name a deleted cover; the entry then shows its placeholder.
 - `pace` and `meta` have no writer yet.
-- `Collection.category` is `movies` or `books`, checked by the application. Every work of a collection belongs to it. `ranked` decides whether numbers show; the works have an order either way.
+- `Collection.category` is `movies`, `books`, or `games`, checked by the application. Every work of a collection belongs to it. `ranked` decides whether numbers show; the works have an order either way.
 - `CollectionItem` holds at most 100 works, each once. Saving rewrites them all. A deleted entry keeps its row and is left out when the collection is read; the next save drops it. A collection without a live work is not public.
 
 ## Planned entities (draft)

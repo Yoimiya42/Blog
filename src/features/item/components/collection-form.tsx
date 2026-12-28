@@ -3,6 +3,7 @@
 import {
   BookOpen,
   Clapperboard,
+  Gamepad2,
   LoaderCircle,
   Save,
   Trash2,
@@ -51,6 +52,7 @@ const NOT_SENT = "Not sent. The collection is kept on this device: save again.";
 const CATEGORY_ICONS: Record<LifeCategory, LucideIcon> = {
   movies: Clapperboard,
   books: BookOpen,
+  games: Gamepad2,
 };
 
 const BLANK: CollectionInput = {
@@ -222,7 +224,7 @@ export function CollectionForm({
             <ToggleGroup
               aria-describedby="category-hint"
               aria-labelledby="category"
-              className="grid-cols-2"
+              className="grid-cols-3"
               // Every work belongs to the category.
               disabled={values.entries.length > 0}
               onValueChange={(category) => category && change({ category })}

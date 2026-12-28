@@ -82,8 +82,15 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 3. Public collections (#209).
 4. Real books and collections (#210). It waits for the first scheduled backup (#178).
 
+### Slices (M4)
+
+1. Games: search, entry, public list, and cards (#214).
+2. Long-running games and hours (#215).
+3. The owner's games (#216). It waits for the first scheduled backup (#178).
+
 ### Scope notes
 
+- M4 started on 2026-12-28 while M3 waits for its owner check (#210).
 - M3 started on 2026-12-28 while M2 waits for its owner check (#193) and the first scheduled backup (#178).
 - Films and series run through every layer first, from search to the public page. Books then test the shared structure (ADR-0002) while a change is still cheap.
 - Collections come before music, because a playlist is a collection of songs.

@@ -13,7 +13,7 @@ import "@/styles/life.css";
 
 export const metadata: Metadata = {
   title: siteConfig.name,
-  description: "看过、在看和想看的作品。",
+  description: "看过、读过和玩过的作品。",
   // The same rule as the English root: personal pages stay out of search
   // until they have their own domain (FR-SITE-03).
   robots: { index: false, follow: false },
