@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { LifeShell } from "@/components/layout/life-shell";
+import { MissingFilesScript } from "@/components/layout/missing-files";
 import { siteConfig } from "@/config/site";
 
 import "../globals.css";
@@ -29,6 +30,9 @@ export default function ChineseRootLayout({
 }) {
   return (
     <html lang={siteConfig.lifeLocale}>
+      <head>
+        <MissingFilesScript />
+      </head>
       <body>
         <LifeShell brand={siteConfig.name}>{children}</LifeShell>
       </body>
