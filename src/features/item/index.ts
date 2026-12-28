@@ -37,4 +37,5 @@ export { ItemForm } from "./components/item-form";
 export { CardHost, KeepBehindCard } from "./components/public/card-host";
 export { ItemCard, MissingItemCard } from "./components/public/item-card";
 export { CollectionPage } from "./components/public/collection-page";
+export { LifeHome } from "./components/public/life-home";
 export { ItemGrid } from "./components/public/item-grid";

@@ -55,7 +55,7 @@ Shipped. Scope and requirements: [shipped-requirements.md](shipped-requirements.
 Owner publishing only. Life list: films and series, books, games, music, and collections, with the owner's scores and recommendation lines · cover and metadata fetch. Places are not a category; the gallery shows them (FR-GALLERY-10).
 
 - The life list's interface is Chinese. The homepage and the blog stay English (OQ-11).
-- Pages use the current restrained style. Displays designed for one category, and their motion, belong to v3.
+- Pages use the current restrained style until every category works. Then each public page takes a display of its own, with motion, in one go (owner decision, 2026-12-28). It is part of v2, not of v3.
 - Categories ship one at a time, films and series first. Requirements: section 4.4. Milestones: `ROADMAP.md`.
 - An ADR defines the fields and tables before any migration.
 
@@ -65,7 +65,7 @@ Gallery, browsed by place · travel map · dark mode · visitor registration and
 
 ### 2.5 v3 — Visual identity
 
-One approved visual direction (OQ-02) applied to every public page: homepage, blog, Moments, life list, and gallery. It follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029). The owner writes the final homepage copy at this point (FR-HOME-11).
+One approved visual direction (OQ-02) applied to the homepage, blog, Moments, and gallery. The life list has its own displays since v2 (section 2.3). It follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029). The owner writes the final homepage copy at this point (FR-HOME-11).
 
 ### 2.6 Out of scope, all versions
 
