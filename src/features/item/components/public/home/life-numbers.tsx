@@ -1,6 +1,10 @@
+import Link from "next/link";
+
 import { lifeCategories } from "@/config/content-types";
 
-import type { LifeNumbers as Numbers } from "../../server/public-item.service";
+import { yearPath } from "../../../schema";
+
+import type { LifeNumbers as Numbers } from "../../../server/public-item.service";
 
 /** Share of the longest bar. Every bar has its number beside it. */
 const width = (total: number, most: number) =>
@@ -22,7 +26,13 @@ export function LifeNumbers({ numbers }: { numbers: Numbers }) {
           <ul>
             {years.map(({ year, total, sizes }) => (
               <li className="life-bar" key={year}>
-                <span className="life-bar__name">{year}</span>
+                <Link
+                  className="life-bar__name"
+                  href={yearPath(year)}
+                  prefetch={false}
+                >
+                  {year}
+                </Link>
                 <span className="life-bar__track">
                   <span
                     aria-hidden="true"

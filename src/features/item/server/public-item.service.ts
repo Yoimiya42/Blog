@@ -79,6 +79,23 @@ export interface LifeNumbers {
   scores: { score: number; total: number }[];
 }
 
+/** One time through a work, as the year page shows it. */
+export interface FinishedItem {
+  item: PublicItem;
+  /** `2026`, `2026-05`, or `2026-05-03`. */
+  finishedOn: string;
+}
+
+export interface PublicYear {
+  year: number;
+  /** Oldest first. */
+  entries: FinishedItem[];
+  sizes: CategorySize[];
+  /** The nearest years with anything in them. */
+  previous: number | null;
+  next: number | null;
+}
+
 type YearCount = { year: number; type: ContentType; total: number };
 
 function toNumbers(
@@ -159,18 +176,17 @@ export interface PublicCollection {
 /** A handful each: the home is a way in, not a list. */
 const HOME_ITEMS_MAX = 10;
 
-/** When the entry was last begun; blank when nobody knows. */
-const startOf = ({ experiences }: Item) => experiences[0]?.startedOn ?? "";
-
 interface PublicItemServiceDependencies {
   items: Pick<
     ItemRepository,
     | "listByTypes"
+    | "listCurrent"
     | "countByTypes"
     | "listFilterValues"
     | "countEachType"
     | "countFinishedByYear"
     | "countByScore"
+    | "listFinishedIn"
     | "listByIds"
     | "findById"
   >;
@@ -276,18 +292,11 @@ export function createPublicItemService({
 
     /** What visitors see first: now, lately, and the way to the rest. */
     async getHome(): Promise<PublicHome> {
-      const anything = { type: null, year: null, tag: null };
       const [current, finished, types, byYear, byScore] = await Promise.all([
+        items.listCurrent(HOME_ITEMS_MAX),
         items.listByTypes(
           CONTENT_TYPES,
-          { ...anything, status: "DOING" },
-          "finished",
-          HOME_ITEMS_MAX,
-          0,
-        ),
-        items.listByTypes(
-          CONTENT_TYPES,
-          { ...anything, status: "DONE" },
+          { type: null, year: null, tag: null, status: "DONE" },
           "finished",
           HOME_ITEMS_MAX,
           0,
@@ -297,22 +306,44 @@ export function createPublicItemService({
         items.countByScore(),
       ]);
 
-      const [shownNow, shownLately] = [
-        current.toSorted((one, other) =>
-          startOf(other).localeCompare(startOf(one)),
-        ),
-        // The order puts entries without a date last; they are not news.
-        finished.filter(({ experiences }) =>
-          experiences.some(({ finishedOn }) => finishedOn !== null),
-        ),
-      ];
-      const shown = await toPublic([...shownNow, ...shownLately]);
+      // The order puts entries without a date last; they are not news.
+      const dated = finished.filter(({ experiences }) =>
+        experiences.some(({ finishedOn }) => finishedOn !== null),
+      );
+      const shown = await toPublic([...current, ...dated]);
 
       return {
-        current: shown.slice(0, shownNow.length),
-        finished: shown.slice(shownNow.length),
+        current: shown.slice(0, current.length),
+        finished: shown.slice(current.length),
         sizes: toSizes(types),
         numbers: toNumbers(byYear, byScore),
+      };
+    },
+
+    /** Null for a year without a finished work. */
+    async getYear(year: number): Promise<PublicYear | null> {
+      const [finished, counts] = await Promise.all([
+        items.listFinishedIn(year),
+        items.countFinishedByYear(),
+      ]);
+      if (finished.length === 0) return null;
+
+      const ids = [...new Set(finished.map(({ itemId }) => itemId))];
+      const shown = await toPublic(await items.listByIds(ids));
+      const byId = new Map(shown.map((item) => [item.id, item]));
+      const { years } = toNumbers(counts, []);
+      const at = years.findIndex((one) => one.year === year);
+
+      return {
+        year,
+        entries: finished.flatMap(({ itemId, finishedOn }) => {
+          const item = byId.get(itemId);
+          return item ? [{ item, finishedOn }] : [];
+        }),
+        sizes: years[at]?.sizes ?? [],
+        // Years come newest first.
+        previous: years[at + 1]?.year ?? null,
+        next: years[at - 1]?.year ?? null,
       };
     },
 

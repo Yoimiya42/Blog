@@ -104,7 +104,12 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 ### Slices (M7)
 
 1. Facts that the displays need: countries, cast, pages, length (#228). It runs first, so the owner enters real works once.
-2. One display per page. Its Issues are created when #228 is done.
+2. Films as ticket stubs (#231).
+3. Books on a time axis, book collections on a shelf (#232).
+4. Games by how much they are loved (#233).
+5. The home on a shelf, and one year by day (#236).
+6. A playlist as a record (#234). It waits for the owner's decision on previews, which ADR-0046 forbids.
+7. A film collection as a poster (#235). It waits for the owner's choice between the poster and the roll call.
 
 ### Scope notes
 

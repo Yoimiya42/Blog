@@ -5,7 +5,7 @@ import { lifeCategories, type LifeCategory } from "@/config/content-types";
 import type { PublicItem } from "../../server/public-item.service";
 
 /** `2025-10` as 2025年10月. A date is only as exact as the owner knows it. */
-function toChinese(date: string): string {
+export function toChineseDate(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
 
   return [
@@ -16,7 +16,7 @@ function toChinese(date: string): string {
 }
 
 function Day({ date }: { date: string }) {
-  return <time dateTime={date}>{toChinese(date)}</time>;
+  return <time dateTime={date}>{toChineseDate(date)}</time>;
 }
 
 function period(
