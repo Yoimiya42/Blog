@@ -5,6 +5,7 @@ import { lifeCategories } from "@/config/content-types";
 import { listPath } from "../../list-query";
 import type { PublicHome, PublicItem } from "../../server/public-item.service";
 import { ItemTiles } from "./item-tiles";
+import { LifeNumbers } from "./life-numbers";
 
 function Section({ title, items }: { title: string; items: PublicItem[] }) {
   if (items.length === 0) return null;
@@ -19,7 +20,7 @@ function Section({ title, items }: { title: string; items: PublicItem[] }) {
 
 /** What the owner is at now, what came last, and the way in (FR-LIFE-18). */
 export function LifeHome({ home }: { home: PublicHome }) {
-  const { current, finished, sizes } = home;
+  const { current, finished, sizes, numbers } = home;
 
   return (
     <div className="life-page">
@@ -37,6 +38,7 @@ export function LifeHome({ home }: { home: PublicHome }) {
       ) : null}
       <Section items={current} title="此刻" />
       <Section items={finished} title="最近" />
+      <LifeNumbers numbers={numbers} />
     </div>
   );
 }

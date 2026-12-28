@@ -99,6 +99,48 @@ html:has(.life-card:modal) {
   color: var(--faint);
 }
 
+/* ---- numbers (FR-LIFE-07) ---- */
+
+.formal .life-numbers {
+  display: grid;
+  gap: 2.5rem 3rem;
+}
+
+@media (min-width: 48rem) {
+  .formal .life-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.formal .life-bar {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  min-height: 2rem;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.formal .life-bar__track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding-inline: 0.5rem;
+}
+
+.formal .life-bar__fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: var(--radius-control);
+  background: var(--muted);
+}
+
+.formal .life-bar__text {
+  position: relative;
+}
+
 /* ---- collections (FR-LIFE-13) ---- */
 
 .formal .life-lists {

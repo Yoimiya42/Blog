@@ -11,6 +11,7 @@ import {
 import { WORK_SOURCES } from "@/lib/metadata";
 
 import {
+  ITEM_SCORES,
   PUBLIC_ITEMS_PER_PAGE,
   timesSeen,
   type Item,
@@ -64,6 +65,52 @@ export interface PublicHome {
   finished: PublicItem[];
   /** Every category that has entries. */
   sizes: CategorySize[];
+  numbers: LifeNumbers;
+}
+
+/** FR-LIFE-07. Dropped works are in none of them. */
+export interface LifeNumbers {
+  /** Finished times per year, newest year first, and per category. */
+  years: { year: number; total: number; sizes: CategorySize[] }[];
+  /** Null without a single score. One decimal place. */
+  average: number | null;
+  /** Works at each score from 10 to 1; empty without a score. */
+  scores: { score: number; total: number }[];
+}
+
+type YearCount = { year: number; type: ContentType; total: number };
+
+function toNumbers(
+  counts: readonly YearCount[],
+  scored: readonly { score: number; total: number }[],
+): LifeNumbers {
+  const years = [...new Set(counts.map(({ year }) => year))]
+    .sort((one, other) => other - one)
+    .map((year) => {
+      const sizes = toSizes(counts.filter((count) => count.year === year));
+      return {
+        year,
+        total: sizes.reduce((sum, { size }) => sum + size, 0),
+        sizes,
+      };
+    });
+  const works = scored.reduce((sum, { total }) => sum + total, 0);
+  const points = scored.reduce(
+    (sum, { score, total }) => sum + score * total,
+    0,
+  );
+
+  return {
+    years,
+    average: works === 0 ? null : Math.round((points / works) * 10) / 10,
+    scores:
+      works === 0
+        ? []
+        : ITEM_SCORES.toReversed().map((score) => ({
+            score,
+            total: scored.find((row) => row.score === score)?.total ?? 0,
+          })),
+  };
 }
 
 export interface CategorySize {
@@ -121,6 +168,8 @@ interface PublicItemServiceDependencies {
     | "countByTypes"
     | "listFilterValues"
     | "countEachType"
+    | "countFinishedByYear"
+    | "countByScore"
     | "listByIds"
     | "findById"
   >;
@@ -224,7 +273,7 @@ export function createPublicItemService({
     /** What visitors see first: now, lately, and the way to the rest. */
     async getHome(): Promise<PublicHome> {
       const anything = { year: null, tag: null };
-      const [current, finished, types] = await Promise.all([
+      const [current, finished, types, byYear, byScore] = await Promise.all([
         items.listByTypes(
           CONTENT_TYPES,
           { ...anything, status: "DOING" },
@@ -240,6 +289,8 @@ export function createPublicItemService({
           0,
         ),
         items.countEachType(),
+        items.countFinishedByYear(),
+        items.countByScore(),
       ]);
 
       const [shownNow, shownLately] = [
@@ -257,6 +308,7 @@ export function createPublicItemService({
         current: shown.slice(0, shownNow.length),
         finished: shown.slice(shownNow.length),
         sizes: toSizes(types),
+        numbers: toNumbers(byYear, byScore),
       };
     },
 
