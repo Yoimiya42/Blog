@@ -1,6 +1,6 @@
 # 0048. Life list tables
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-28
 - **Requirements**: FR-LIFE-01 to FR-LIFE-08, FR-LIFE-12 to FR-LIFE-16, FR-LIFE-19, FR-ADMIN-12, FR-ADMIN-34, FR-ADMIN-35
 - **Extends**: ADR-0002, ADR-0025
