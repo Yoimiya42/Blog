@@ -154,9 +154,11 @@ test("a film opens as a card with its own address", async ({ page }) => {
   await page.getByRole("link", { name: "两部王家卫" }).click();
   await expect(page).toHaveTitle("两部王家卫");
   // The card lists its viewings, so the works are named by their list.
-  const works = page.locator(".life-set > li");
+  const works = page.locator(".poster__work");
   await expect(works).toHaveCount(2);
-  await expect(works.first()).toContainText("雨水和凤梨罐头。");
+  await expect(page.locator(".poster__credits")).toContainText(
+    "雨水和凤梨罐头。",
+  );
   const work = works.last().getByRole("link");
   await work.click();
   await expect(page).toHaveURL(/\/life\/movies\/e2efilmfirst$/);

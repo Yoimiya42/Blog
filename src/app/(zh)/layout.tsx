@@ -14,6 +14,7 @@ import "@/styles/tickets.css";
 import "@/styles/reading.css";
 import "@/styles/games.css";
 import "@/styles/home.css";
+import "@/styles/poster.css";
 
 export const metadata: Metadata = {
   title: siteConfig.name,

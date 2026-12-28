@@ -448,12 +448,7 @@ html:has(.shelf) {
   overflow: hidden;
   border-radius: 2px 2px 0 0;
   background: var(--cover, var(--spine));
-  /* Black or white, whichever reads better on the colour. */
-  --ink: oklch(
-    from var(--cover, var(--spine)) clamp(0, (0.62 - l) * 1000, 1) 0 0
-  );
-
-  color: var(--ink);
+  color: var(--cover-ink, var(--foreground));
   box-shadow:
     inset 3px 0 0 var(--gleam),
     inset -3px 0 0 var(--crease);

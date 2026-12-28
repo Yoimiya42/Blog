@@ -417,6 +417,29 @@ describe("public collections (FR-LIFE-13)", () => {
     expect(html).toContain("片单 · 3 部");
   });
 
+  it("hangs films as a poster, and leads to the other collections", async () => {
+    await insert("dubbed", { original_title: "Original", creator: "Someone" });
+    await make("abroad", ["dubbed"]);
+    expect(await render("abroad")).toMatch(/Original<.*Someone</);
+
+    await make("best", ["three", "one", "two"]);
+    await make("rewatch", ["one"], "movies", false);
+    await make("shelf", ["novel"], "books");
+
+    const html = await render("best");
+    expect(html).toContain('class="poster"');
+    expect(html).toContain(
+      `aria-current="page" href="/life/lists/${id("best")}"`,
+    );
+    expect(html).toContain(`href="/life/lists/${id("rewatch")}"`);
+    expect(html).not.toContain(`href="/life/lists/${id("shelf")}"`);
+    expect(html).toContain("on three");
+
+    const even = await render("rewatch");
+    expect(even).not.toMatch(/data-ranked|名<\/span>/);
+    expect(await render("shelf")).not.toContain("poster");
+  });
+
   it("numbers only a ranked collection", async () => {
     await make("shelf", ["novel"], "books", false);
     const html = await render("shelf");

@@ -1,0 +1,342 @@
+/* A ranked collection as one poster, after the owner's prototype (Issue #235). */
+
+html:has(.poster-page) {
+  --wall: #dcd8d2;
+
+  background: var(--wall);
+}
+
+.formal:has(.poster-page) {
+  background: none;
+}
+
+/* The wall takes the colour of the first cover, pale enough for black text. */
+.formal .poster-page {
+  --tone: oklch(from var(--cover, var(--wall)) 0.86 min(c, 0.05) h);
+  --paper: #ffffff;
+  --print: #000000;
+  --small-print: #4a4a4a;
+  --plate: #2b2b2b;
+  --plate-ink: #ffffff;
+  --cast: rgb(0 0 0 / 0.35);
+  --settle: 0.45s;
+  --tint: 0.7s;
+
+  --muted-foreground: var(--print);
+  color: var(--print);
+}
+
+.formal .poster-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--tone);
+}
+
+/* ---- the way back and to the other collections ---- */
+
+.formal .poster-page__ways {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: -1rem 0 1rem;
+}
+
+.formal .poster-page__ways .life-set__back {
+  flex: none;
+  margin: 0;
+}
+
+.formal .poster-page__ways nav {
+  display: flex;
+  gap: 0.25rem;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.formal .poster-page__ways nav a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.formal .poster-page__ways nav a:hover {
+  background: color-mix(in oklab, var(--print) 8%, transparent);
+}
+
+.formal .poster-page__ways nav a[aria-current] {
+  /* Where it is known, the row starts with this one in view. */
+  scroll-initial-target: nearest;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--print) 16%, transparent);
+}
+
+/* ---- the sheet: every size follows its width ---- */
+
+.formal .poster {
+  container: poster / inline-size;
+  max-width: 56rem;
+  margin-inline: calc(0.75rem - var(--gutter));
+  background: var(--paper);
+  box-shadow: 0 25px 50px -12px var(--cast);
+}
+
+@media (min-width: 60rem) {
+  .formal .poster {
+    margin-inline: auto;
+  }
+}
+
+.formal .poster__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4cqw;
+  padding: 5cqw 4cqw 3.4cqw;
+}
+
+.formal .poster__head h1 {
+  min-width: 0;
+  font-size: calc(var(--size) * 1cqw);
+  font-weight: 900;
+  line-height: 1.06;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.formal .poster__head p {
+  flex: 0 1 16em;
+  padding-bottom: 0.4em;
+  font-size: max(0.8125rem, 1.7cqw);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.formal .poster__works {
+  --gap: 0.8cqw;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  padding: 0 var(--gap) var(--gap);
+}
+
+/* `--tall` and `--type` in percent of the sheet's width. No line is taller
+   than the one above it. */
+.formal .poster__work {
+  --across: var(--narrow);
+  --tall: 32;
+  --type: 3.6;
+
+  position: relative;
+  flex: none;
+  /* A hair less than its share, so rounding never breaks the line. */
+  width: calc(
+    (100% - (var(--across) - 1) * var(--gap)) / var(--across) - 0.02px
+  );
+  height: calc(var(--tall) * 1cqw);
+  overflow: hidden;
+  background: var(--cover, var(--plate));
+}
+
+.formal [data-ranked] .poster__work[data-narrow="0"] {
+  --tall: 48;
+  --type: 9.4;
+}
+
+.formal [data-ranked] .poster__work[data-narrow="1"] {
+  --tall: 38;
+  --type: 4.9;
+}
+
+.formal [data-ranked] .poster__work[data-narrow="3"] {
+  --tall: 28;
+}
+
+.formal [data-ranked] .poster__work[data-narrow="4"] {
+  --tall: 26;
+}
+
+@container poster (min-width: 36rem) {
+  .formal .poster__work {
+    --across: var(--wide);
+    --tall: 27;
+    --type: 2.6;
+  }
+
+  .formal [data-ranked] .poster__work[data-line="0"] {
+    --tall: 44;
+    --type: 9.4;
+  }
+
+  .formal [data-ranked] .poster__work[data-line="1"] {
+    --tall: 36;
+    --type: 4.9;
+  }
+
+  .formal [data-ranked] .poster__work[data-line="2"] {
+    --tall: 27;
+    --type: 3.1;
+  }
+
+  .formal [data-ranked] .poster__work[data-line="3"] {
+    --tall: 21;
+    --type: 2.3;
+  }
+
+  .formal [data-ranked] .poster__work[data-line="4"] {
+    --tall: 18;
+    --type: 2;
+  }
+}
+
+.formal .poster__work .life-cover {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.formal .poster__work .life-cover img {
+  object-position: 50% 28%;
+}
+
+/* The plate already names the work. */
+.formal .poster__work .life-cover__placeholder {
+  display: none;
+}
+
+.formal .poster__work h2 {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  max-width: 100%;
+  padding: 0.24em 0.42em;
+  font-size: max(0.8125rem, calc(var(--type) * 1cqw));
+  font-weight: 900;
+  line-height: 1.12;
+  color: var(--cover-ink, var(--plate-ink));
+  background: var(--cover, var(--plate));
+}
+
+.formal .poster__rank {
+  font-variant-numeric: tabular-nums;
+}
+
+.formal .poster__work h2 a {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* The whole picture is the link. The plate is what `h2` positions, so the area
+   reaches up by the height of the picture; the work clips the rest. */
+.formal .poster__work h2 a::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100cqw;
+  height: calc(var(--tall) * 1cqw);
+}
+
+.formal .poster__work:has(a:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.formal .poster__work h2 a:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .formal .poster-page::before {
+    transition: background-color var(--tint) var(--ease-enter);
+  }
+
+  .formal .poster {
+    animation: poster-up var(--settle) var(--ease-enter);
+  }
+
+  .formal .poster__work .life-cover img {
+    transition: transform var(--duration-slower) var(--ease-enter);
+  }
+
+  .formal .poster__work:hover .life-cover img {
+    transform: scale(1.03);
+  }
+
+  @keyframes poster-up {
+    from {
+      opacity: 0;
+      transform: translateY(0.875rem);
+    }
+  }
+}
+
+/* ---- credits, as at the foot of a film poster ---- */
+
+.formal .poster__size {
+  padding: 1.25rem 4cqw 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.formal .poster__credits {
+  display: grid;
+  gap: 0.625rem 2rem;
+  padding: 0.75rem 4cqw 2rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+@container poster (min-width: 36rem) {
+  .formal .poster__credits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.formal .poster__credits li {
+  display: flex;
+  gap: 0.625rem;
+  overflow-wrap: anywhere;
+}
+
+.formal .poster__credits li > span {
+  flex: none;
+  min-width: 2ch;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.formal .poster__credits li > div {
+  min-width: 0;
+}
+
+.formal .poster__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+}
+
+.formal .poster__original,
+.formal .poster__facts span {
+  color: var(--small-print);
+}
