@@ -9,14 +9,19 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: () => {}, refresh: () => {} }),
 }));
 
-import BlogNotFound from "@/app/(site)/(blog)/not-found";
-import PersonalPrivacyPage from "@/app/(site)/(blog)/blog/privacy/page";
-import { metadata as homeMetadata } from "@/app/(site)/page";
-import { metadata as homePrivacyMetadata } from "@/app/(site)/privacy/page";
-import PublicError from "@/app/error";
-import { metadata as rootMetadata } from "@/app/layout";
-import NotFound from "@/app/not-found";
+import BlogNotFound from "@/app/(en)/(site)/(blog)/not-found";
+import PersonalPrivacyPage from "@/app/(en)/(site)/(blog)/blog/privacy/page";
+import { metadata as homeMetadata } from "@/app/(en)/(site)/page";
+import { metadata as homePrivacyMetadata } from "@/app/(en)/(site)/privacy/page";
+import PublicError from "@/app/(en)/error";
+import { metadata as rootMetadata } from "@/app/(en)/layout";
+import NotFound from "@/app/(en)/not-found";
+import LifeError from "@/app/(zh)/error";
+import { metadata as lifeRootMetadata } from "@/app/(zh)/layout";
+import LifeMoviesPage from "@/app/(zh)/life/movies/page";
+import LifeNotFound from "@/app/(zh)/not-found";
 import { BlogShell } from "@/components/layout/blog-shell";
+import { LifeShell } from "@/components/layout/life-shell";
 import { siteConfig } from "@/config/site";
 import { LoginPanel } from "@/features/auth";
 import { homeContent } from "@/features/home";
@@ -36,6 +41,10 @@ const personalPages = {
   "not found": () => createElement(NotFound),
   error: () => createElement(PublicError, { reset: () => {} }),
   login: () => createElement(LoginPanel),
+  "life shell": () => LifeShell({ brand: siteConfig.name, children: null }),
+  "life movies": () => createElement(LifeMoviesPage),
+  "life not found": () => createElement(LifeNotFound),
+  "life error": () => createElement(LifeError, { reset: () => {} }),
 };
 
 describe("personal site identity (FR-SITE-02)", () => {
@@ -64,9 +73,12 @@ describe("personal site identity (FR-SITE-02)", () => {
   });
 
   it("never imports the homepage's content into a personal route", () => {
-    const roots = ["(site)/(blog)", "login", "(admin)"].map((path) =>
-      join(process.cwd(), "src", "app", path),
-    );
+    const roots = [
+      "(en)/(site)/(blog)",
+      "(en)/login",
+      "(en)/(admin)",
+      "(zh)",
+    ].map((path) => join(process.cwd(), "src", "app", path));
     const files = roots.flatMap((root) =>
       readdirSync(root, { recursive: true, encoding: "utf8" })
         .filter((path) => /\.tsx?$/.test(path))
@@ -83,6 +95,7 @@ describe("personal site identity (FR-SITE-02)", () => {
 describe("search indexing (FR-SITE-03)", () => {
   it("blocks every page by default", () => {
     expect(rootMetadata.robots).toEqual({ index: false, follow: false });
+    expect(lifeRootMetadata.robots).toEqual({ index: false, follow: false });
   });
 
   it("opts in the homepage and its privacy notice only", () => {

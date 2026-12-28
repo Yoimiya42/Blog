@@ -6,6 +6,8 @@ export const siteConfig = {
   name: "Yoimiya's Blog",
   description: "Personal site and technical blog.",
   locale: "en",
+  /** Language of every page below `/life` (ADR-0047). */
+  lifeLocale: "zh-Hans",
   /** Public contact on the personal privacy notice. Never the homepage's. */
   contactEmail: "yoimiyacyy@gmail.com",
 } as const;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { siteConfig } from "@/config/site";
 
-import "./globals.css";
+import "../globals.css";
 
 export const metadata: Metadata = {
   title: siteConfig.name,
@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Root layout of every page outside `/life`, which has its own (ADR-0047). */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={siteConfig.locale}>

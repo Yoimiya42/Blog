@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import PersonalPrivacyPage from "@/app/(site)/(blog)/blog/privacy/page";
+import PersonalPrivacyPage from "@/app/(en)/(site)/(blog)/blog/privacy/page";
 import { BlogShell } from "@/components/layout/blog-shell";
 import { siteConfig } from "@/config/site";
 import { HomePrivacyPage, homeContent } from "@/features/home";
