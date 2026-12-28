@@ -1,0 +1,331 @@
+import type { ContentType } from "@/config/content-types";
+import { getDatabase } from "@/lib/db/client";
+import {
+  fromEpochMilliseconds,
+  toEpochMilliseconds,
+  type EpochMilliseconds,
+} from "@/lib/db/types";
+
+import type {
+  Item,
+  ItemDetails,
+  ItemExperience,
+  ItemStatus,
+  OriginalLanguage,
+} from "../schema";
+
+interface ItemRow {
+  id: string;
+  type: string;
+  title: string;
+  original_title: string | null;
+  original_language: string | null;
+  creator: string | null;
+  year: number | null;
+  status: string;
+  score: number | null;
+  recommendation: string;
+  /** JSON array of tag names in position order. */
+  tags: string;
+  /** JSON object of the first viewing, or null. */
+  experience: string | null;
+  created_at: EpochMilliseconds;
+  updated_at: EpochMilliseconds;
+}
+
+// One query per page: tags and the first viewing come back as JSON.
+const ITEM_COLUMNS = `id, type, title, original_title, original_language,
+  creator, year, status, score, recommendation, created_at, updated_at,
+  (SELECT json_group_array(value) FROM (
+     SELECT value FROM item_facet
+     WHERE item_id = item.id AND facet = 'TAG'
+     ORDER BY position
+   )) AS tags,
+  (SELECT json_object(
+     'id', id, 'startedOn', started_on, 'finishedOn', finished_on, 'city', city
+   ) FROM item_experience
+   WHERE item_id = item.id
+   ORDER BY created_at, id
+   LIMIT 1) AS experience`;
+
+// `instr` instead of LIKE: D1 refuses a LIKE pattern above 50 bytes, about 16
+// Chinese characters, and a typed `%` must match itself.
+const MATCHES_TITLE = `(?1 = ''
+  OR instr(lower(title), lower(?1)) > 0
+  OR instr(lower(original_title), lower(?1)) > 0)`;
+
+function toItem(row: ItemRow): Item {
+  return {
+    id: row.id,
+    // Written by the service only, which checks these lists (ADR-0048).
+    type: row.type as ContentType,
+    title: row.title,
+    originalTitle: row.original_title,
+    originalLanguage: row.original_language as OriginalLanguage | null,
+    creator: row.creator,
+    year: row.year,
+    status: row.status as ItemStatus,
+    score: row.score,
+    recommendation: row.recommendation,
+    tags: JSON.parse(row.tags) as string[],
+    experience:
+      row.experience === null
+        ? null
+        : (JSON.parse(row.experience) as ItemExperience),
+    createdAt: fromEpochMilliseconds(row.created_at),
+    updatedAt: fromEpochMilliseconds(row.updated_at),
+  };
+}
+
+interface Guard {
+  sql: string;
+  values: (string | number)[];
+}
+
+const ALWAYS: Guard = { sql: "1", values: [] };
+
+function detailValues(details: ItemDetails) {
+  return [
+    details.type,
+    details.title,
+    details.originalTitle,
+    details.originalLanguage,
+    details.creator,
+    details.year,
+    details.status,
+    details.score,
+    details.recommendation,
+  ];
+}
+
+export function createItemRepository(db: D1Database) {
+  /** Replaces the tags when `guard` holds. Other facets stay. */
+  function tagReplacement(
+    itemId: string,
+    tags: readonly string[],
+    guard: Guard,
+  ): D1PreparedStatement[] {
+    const statements = [
+      db
+        .prepare(
+          `DELETE FROM item_facet
+           WHERE item_id = ? AND facet = 'TAG' AND ${guard.sql}`,
+        )
+        .bind(itemId, ...guard.values),
+    ];
+    if (tags.length > 0) {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO item_facet (item_id, facet, value, position)
+             SELECT column1, 'TAG', column2, column3
+             FROM (VALUES ${tags.map(() => "(?, ?, ?)").join(", ")})
+             WHERE ${guard.sql}`,
+          )
+          .bind(
+            ...tags.flatMap((tag, position) => [itemId, tag, position]),
+            ...guard.values,
+          ),
+      );
+    }
+
+    return statements;
+  }
+
+  /** Writes one viewing by its id when `guard` holds. Others stay. */
+  function experienceUpsert(
+    itemId: string,
+    experience: ItemExperience,
+    timestamp: EpochMilliseconds,
+    guard: Guard,
+  ): D1PreparedStatement {
+    return db
+      .prepare(
+        `INSERT INTO item_experience
+           (id, item_id, started_on, finished_on, city, created_at)
+         SELECT ?, ?, ?, ?, ?, ?
+         WHERE ${guard.sql}
+         ON CONFLICT (id) DO UPDATE SET
+           started_on = excluded.started_on,
+           finished_on = excluded.finished_on,
+           city = excluded.city`,
+      )
+      .bind(
+        experience.id,
+        itemId,
+        experience.startedOn,
+        experience.finishedOn,
+        experience.city,
+        timestamp,
+        ...guard.values,
+      );
+  }
+
+  async function findLive(id: string): Promise<Item | null> {
+    const row = await db
+      .prepare(
+        `SELECT ${ITEM_COLUMNS} FROM item WHERE id = ? AND deleted_at IS NULL`,
+      )
+      .bind(id)
+      .first<ItemRow>();
+
+    return row ? toItem(row) : null;
+  }
+
+  return {
+    /** The entry, its tags, and its viewing are written in one batch. */
+    async insert(
+      id: string,
+      details: ItemDetails,
+      experience: ItemExperience | null,
+      now: Date,
+    ): Promise<Item> {
+      const timestamp = toEpochMilliseconds(now);
+      await db.batch([
+        db
+          .prepare(
+            `INSERT INTO item (
+               id, type, title, original_title, original_language, creator,
+               year, status, score, recommendation, created_at, updated_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(id, ...detailValues(details), timestamp, timestamp),
+        ...tagReplacement(id, details.tags, ALWAYS),
+        ...(experience
+          ? [experienceUpsert(id, experience, timestamp, ALWAYS)]
+          : []),
+      ]);
+
+      const created = await findLive(id);
+      if (!created) throw new Error("item insert returned no row");
+
+      return created;
+    },
+
+    /**
+     * Replaces the typed fields. `experience` is written by its id;
+     * `removeExperienceId` names a viewing that was cleared. Returns null when
+     * the entry does not exist, is deleted, or no longer has the `updatedAt`
+     * the caller read; in that case nothing changes.
+     */
+    async update(
+      id: string,
+      change: {
+        details: ItemDetails;
+        experience: ItemExperience | null;
+        removeExperienceId: string | null;
+      },
+      now: Date,
+      ifUpdatedAt: Date,
+    ): Promise<Item | null> {
+      const timestamp = toEpochMilliseconds(now);
+      const filter = "id = ? AND deleted_at IS NULL AND updated_at = ?";
+      const filterValues = [id, toEpochMilliseconds(ifUpdatedAt)];
+      // The entry itself is written last, so every statement tests the same
+      // row and all of them apply or none does.
+      const guard = {
+        sql: `EXISTS (SELECT 1 FROM item WHERE ${filter})`,
+        values: filterValues,
+      };
+
+      const statements = tagReplacement(id, change.details.tags, guard);
+      if (change.experience) {
+        statements.push(
+          experienceUpsert(id, change.experience, timestamp, guard),
+        );
+      }
+      if (change.removeExperienceId !== null) {
+        statements.push(
+          db
+            .prepare(
+              `DELETE FROM item_experience
+               WHERE id = ? AND item_id = ? AND ${guard.sql}`,
+            )
+            .bind(change.removeExperienceId, id, ...guard.values),
+        );
+      }
+      statements.push(
+        db
+          .prepare(
+            // Strictly increasing, so the token changes even when two writes
+            // land in the same millisecond.
+            `UPDATE item SET
+               type = ?, title = ?, original_title = ?, original_language = ?,
+               creator = ?, year = ?, status = ?, score = ?,
+               recommendation = ?, updated_at = max(?, updated_at + 1)
+             WHERE ${filter}
+             RETURNING id`,
+          )
+          .bind(...detailValues(change.details), timestamp, ...filterValues),
+      );
+
+      const results = await db.batch<{ id: string }>(statements);
+      if (!results.at(-1)?.results[0]) return null;
+
+      return findLive(id);
+    },
+
+    findById: findLive,
+
+    /** Live entries whose title or original title holds `query`. */
+    async list(query: string, limit: number, offset: number): Promise<Item[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT ${ITEM_COLUMNS} FROM item
+           WHERE deleted_at IS NULL AND ${MATCHES_TITLE}
+           ORDER BY updated_at DESC, id DESC
+           LIMIT ?2 OFFSET ?3`,
+        )
+        .bind(query, limit, offset)
+        .all<ItemRow>();
+
+      return results.map(toItem);
+    },
+
+    async count(query: string): Promise<number> {
+      const row = await db
+        .prepare(
+          `SELECT count(*) AS total FROM item
+           WHERE deleted_at IS NULL AND ${MATCHES_TITLE}`,
+        )
+        .bind(query)
+        .first<{ total: number }>();
+
+      return row?.total ?? 0;
+    },
+
+    /** Every tag of a live entry, for the picker. */
+    async listTags(): Promise<string[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT DISTINCT item_facet.value FROM item_facet
+           JOIN item ON item.id = item_facet.item_id
+           WHERE item_facet.facet = 'TAG' AND item.deleted_at IS NULL
+           ORDER BY item_facet.value`,
+        )
+        .all<{ value: string }>();
+
+      return results.map((row) => row.value);
+    },
+
+    /** Returns false when the entry does not exist or is already deleted. */
+    async softDelete(id: string, now: Date): Promise<boolean> {
+      const timestamp = toEpochMilliseconds(now);
+      const result = await db
+        .prepare(
+          `UPDATE item SET deleted_at = ?, updated_at = max(?, updated_at + 1)
+           WHERE id = ? AND deleted_at IS NULL`,
+        )
+        .bind(timestamp, timestamp, id)
+        .run();
+
+      return result.meta.changes > 0;
+    },
+  };
+}
+
+export type ItemRepository = ReturnType<typeof createItemRepository>;
+
+export async function getItemRepository(): Promise<ItemRepository> {
+  return createItemRepository(await getDatabase());
+}

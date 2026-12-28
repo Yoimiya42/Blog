@@ -36,9 +36,10 @@ describe("page language (ADR-0047)", () => {
     expect(pages.every((path) => /^\((en|zh)\)\//.test(path))).toBe(true);
     expect(chinese.length).toBeGreaterThan(0);
     expect(chinese.every((path) => path.startsWith("(zh)/life/"))).toBe(true);
-    expect(pages.some((path) => /^\(en\)\/(.*\/)?life\//.test(path))).toBe(
-      false,
-    );
+    // Route groups are not part of the address; `/admin/life` is English.
+    expect(
+      pages.some((path) => /^\(en\)\/(\([^/]+\)\/)*life\//.test(path)),
+    ).toBe(false);
   });
 
   it("marks the English parts of the Chinese shell", () => {

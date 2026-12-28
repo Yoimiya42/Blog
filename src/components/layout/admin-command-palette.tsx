@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Clapperboard,
   ExternalLink,
   FileText,
   Image as ImageIcon,
@@ -50,6 +51,7 @@ const PAGES: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Overview", href: "/admin", icon: LayoutGrid },
   { label: "Posts", href: "/admin/posts", icon: FileText },
   { label: "Moments", href: "/admin/moments", icon: MessageSquareText },
+  { label: "Life list", href: "/admin/life", icon: Clapperboard },
   { label: "Media", href: "/admin/media", icon: ImageIcon },
   { label: "Settings", href: "/admin/settings", icon: Settings },
   { label: "View site", href: "/blog", icon: ExternalLink },
@@ -135,6 +137,10 @@ export function AdminCommandPalette({
                 <CommandItem onSelect={() => go("/admin/posts/new")}>
                   <Plus aria-hidden />
                   New post
+                </CommandItem>
+                <CommandItem onSelect={() => go("/admin/life/new")}>
+                  <Plus aria-hidden />
+                  New life list entry
                 </CommandItem>
               </CommandGroup>
               <CommandGroup heading="Pages">

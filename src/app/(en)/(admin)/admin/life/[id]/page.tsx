@@ -1,0 +1,61 @@
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { buttonVariants } from "@/components/ui/button";
+import { requireOwner } from "@/features/auth";
+import {
+  DeleteItemButton,
+  getItemService,
+  ItemForm,
+  toItemInput,
+  toItemVersion,
+} from "@/features/item";
+import { TAGS_PER_POST_MAX } from "@/features/tag";
+
+export default async function EditLifeEntryPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await requireOwner();
+  const { id } = await params;
+  const service = await getItemService();
+  const [item, tags] = await Promise.all([
+    service.get(session, id),
+    service.listTags(session),
+  ]);
+  if (!item) notFound();
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <div className="flex items-center gap-2">
+        <Link
+          aria-label="Back to the life list"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "icon",
+            className: "size-11",
+          })}
+          href="/admin/life"
+          title="Back to the life list"
+        >
+          <ArrowLeft />
+        </Link>
+        <h1 className="flex-1 text-2xl font-semibold tracking-tight">
+          Edit entry
+        </h1>
+        <DeleteItemButton itemId={item.id} returnTo="/admin/life" />
+      </div>
+      <ItemForm
+        item={{
+          id: item.id,
+          version: toItemVersion(item.updatedAt),
+          values: toItemInput(item),
+        }}
+        tagLimit={TAGS_PER_POST_MAX}
+        tagSuggestions={tags}
+      />
+    </div>
+  );
+}

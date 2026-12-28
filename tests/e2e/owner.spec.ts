@@ -78,4 +78,45 @@ test.describe("on a phone", () => {
     );
     expect(width).toBe(375);
   });
+
+  test("the owner adds, finds, and changes a film", async ({
+    page,
+  }, testInfo) => {
+    const title = `霸王别姬 ${testInfo.retry}`;
+    await page.goto("/admin");
+    await page
+      .getByRole("navigation", { name: "Admin" })
+      .getByRole("link", { name: "Life list" })
+      .tap();
+    await page.getByRole("link", { name: "New entry" }).tap();
+
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
+    await page.getByRole("radio", { name: "9", exact: true }).tap();
+    await page.getByRole("textbox", { name: "Finished" }).fill("2025-02-30");
+    const save = page.getByRole("button", { name: "Save" });
+    await expect(save).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(375);
+
+    // A refused save keeps what was typed.
+    await save.tap();
+    await expect(page.getByText("No such date.")).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Title", exact: true }),
+    ).toHaveValue(title);
+    await page.getByRole("textbox", { name: "Finished" }).fill("20250203");
+    await save.tap();
+    await page.waitForURL(/\/admin\/life$/);
+
+    await page.getByRole("searchbox", { name: "Find by title" }).fill("王别");
+    await page.getByRole("button", { name: "Find" }).tap();
+    await page.getByRole("link", { name: title }).tap();
+    await expect(page.getByRole("textbox", { name: "Finished" })).toHaveValue(
+      "2025-02-03",
+    );
+    await expect(
+      page.getByRole("radio", { name: "9", exact: true }),
+    ).toBeChecked();
+  });
 });
