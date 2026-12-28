@@ -78,6 +78,8 @@ export interface ItemFilterValues {
   statuses: ItemStatus[];
   /** Newest first. */
   years: number[];
+  /** Whether some entry has no year, so that even one year tells apart. */
+  lacksYear: boolean;
   tags: string[];
 }
 
@@ -448,13 +450,14 @@ export function createItemRepository(db: D1Database) {
           .bind(...values),
       ]);
       const years = new Set(traits.results.map(({ year }) => year));
-      years.delete(null);
+      const lacksYear = years.delete(null);
 
       return {
         statuses: ITEM_STATUSES.filter((status) =>
           traits.results.some((row) => row.status === status),
         ),
         years: ([...years] as number[]).sort((one, other) => other - one),
+        lacksYear,
         tags: tags.results.map(({ value }) => value),
       };
     },

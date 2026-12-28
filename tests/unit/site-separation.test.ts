@@ -72,7 +72,12 @@ const personalPages = {
         },
         total: 1,
         totalPages: 1,
-        filterValues: { statuses: ["DOING", "DONE"], years: [1994], tags: [] },
+        filterValues: {
+          statuses: ["DOING", "DONE"],
+          years: [1994],
+          lacksYear: false,
+          tags: [],
+        },
       },
     }),
   "life card": () => ItemCard({ category: "movies", item: film, over: false }),

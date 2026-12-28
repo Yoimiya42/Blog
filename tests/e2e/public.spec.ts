@@ -97,12 +97,12 @@ test("a film opens as a card with its own address", async ({ page }) => {
   const status = page.getByLabel("状态");
   await status.selectOption({ label: "看过" });
   await expect(page).toHaveURL(/\/life\/movies\?status=done$/);
-  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
   await second.click();
   await expect(card).toHaveCount(1);
   await page.goBack();
   await expect(page).toHaveURL(/\?status=done$/);
-  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
   await expect(status).toHaveValue("done");
   await page.getByRole("link", { name: "清除筛选" }).click();
   await expect(page).toHaveURL(/\/life\/movies$/);

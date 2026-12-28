@@ -187,7 +187,12 @@ const listOf = (
   query: DEFAULT_LIST_QUERY,
   total: items.length,
   totalPages: 1,
-  filterValues: { statuses: ["DONE"], years: [], tags: [] },
+  filterValues: {
+    statuses: ["DONE"],
+    years: [],
+    lacksYear: true,
+    tags: [],
+  },
   ...patch,
 });
 
@@ -298,6 +303,7 @@ describe("filters and order (FR-LIFE-06)", () => {
       expect(list!.filterValues).toEqual({
         statuses: ["WISHLIST", "DONE", "DROPPED"],
         years: [2001, 1999],
+        lacksYear: true,
         tags: ["Noir", "童年"],
       });
     }
@@ -337,18 +343,30 @@ describe("life list markup", () => {
     [...html.matchAll(/<select[^>]* name="(\w+)"/g)].map(([, name]) => name);
 
   it("shows only the controls that change something", () => {
-    expect(selects(page([bare], {}))).toEqual([]);
-    expect(
+    const offered = (patch: Partial<PublicItemPage["filterValues"]>) =>
       selects(
-        page([bare, bare], {
+        page([bare], {
           filterValues: {
-            statuses: ["DONE", "DOING"],
+            statuses: ["DONE"],
             years: [2001],
-            tags: ["a", "b"],
+            lacksYear: false,
+            tags: [],
+            ...patch,
           },
         }),
-      ),
-    ).toEqual(["status", "tag", "sort"]);
+      );
+
+    // One status and one year, shared by all.
+    expect(offered({})).toEqual([]);
+    expect(offered({ statuses: ["DONE", "DOING"] })).toEqual([
+      "status",
+      "sort",
+    ]);
+    expect(offered({ years: [2001, 1999] })).toEqual(["year", "sort"]);
+    // One value still tells the entries that have it from those without.
+    expect(offered({ lacksYear: true })).toEqual(["year", "sort"]);
+    expect(offered({ tags: ["a"] })).toEqual(["tag", "sort"]);
+    expect(selects(page([bare, bare], {}))).toEqual(["sort"]);
   });
 
   it("keeps the choice on its page links and on offer", () => {
