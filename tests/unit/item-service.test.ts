@@ -462,6 +462,24 @@ describe("covers (ADR-0048)", () => {
     expect(live.has(first.coverId!)).toBe(true);
   });
 
+  it("never puts a slow cover on an entry that changed meanwhile", async () => {
+    works.b = { ok: true, work: work("b", { coverUrl: "https://b" }) };
+    const fetchNow = covers.fetch;
+    // While the first cover loads, another tab picks a different work.
+    vi.spyOn(covers, "fetch").mockImplementationOnce(async (...args) => {
+      const [item] = await items.list("", 1, 0);
+      await edit(item, undefined, pick("b"));
+      return fetchNow(...args);
+    });
+
+    const { item, coverFailed } = await add(pick("a"));
+    const stored = (await items.findById(item.id))!;
+    expect(coverFailed).toBe(true);
+    expect(stored.work?.externalId).toBe("b");
+    expect(stored.coverId).toMatch(/^https:\/\/b/);
+    expect([...live]).toEqual([stored.coverId]);
+  });
+
   it("drops a cover on request and with its entry", async () => {
     const first = (await add(pick("a"))).item;
     expect((await edit(first, { kind: "remove" })).stored).toBeNull();

@@ -410,8 +410,8 @@ export function createItemService({
       if (coverId === undefined || coverId === item.coverId) {
         return { ok: true, item, coverFailed: false };
       }
-      if (!(await items.setCover(item.id, coverId, item.coverId))) {
-        // Deleted or given another cover in the meantime.
+      if (!(await items.setCover(item, coverId))) {
+        // Deleted or changed in the meantime.
         if (coverId) await discardCover(actor, coverId);
         return { ok: true, item, coverFailed: true };
       }

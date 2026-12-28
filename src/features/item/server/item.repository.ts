@@ -388,20 +388,26 @@ export function createItemRepository(db: D1Database) {
     },
 
     /**
-     * Swaps the cover if the entry still has `previous`. Leaves `updated_at`
-     * alone: the form holds no cover, so no open edit goes stale.
+     * Swaps the cover if the entry is still as `saved`: a slow download must
+     * not land on an entry that was changed to another work meanwhile. Leaves
+     * `updated_at` alone: the form holds no cover, so no open edit goes stale.
      */
     async setCover(
-      id: string,
+      saved: Pick<Item, "id" | "coverId" | "updatedAt">,
       coverId: string | null,
-      previous: string | null,
     ): Promise<boolean> {
       const result = await db
         .prepare(
           `UPDATE item SET cover_id = ?
-           WHERE id = ? AND deleted_at IS NULL AND cover_id IS ?`,
+           WHERE id = ? AND deleted_at IS NULL
+             AND cover_id IS ? AND updated_at = ?`,
         )
-        .bind(coverId, id, previous)
+        .bind(
+          coverId,
+          saved.id,
+          saved.coverId,
+          toEpochMilliseconds(saved.updatedAt),
+        )
         .run();
 
       return result.meta.changes > 0;
