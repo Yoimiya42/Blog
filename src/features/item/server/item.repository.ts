@@ -559,6 +559,14 @@ export function createItemRepository(db: D1Database) {
       return added.meta.changes > 0;
     },
 
+    async hasAny(): Promise<boolean> {
+      const row = await db
+        .prepare("SELECT 1 FROM item WHERE deleted_at IS NULL LIMIT 1")
+        .first();
+
+      return row !== null;
+    },
+
     /** Every tag of a live entry, for the picker. */
     async listTags(): Promise<string[]> {
       const { results } = await db

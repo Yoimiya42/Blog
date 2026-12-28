@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { LifeShell } from "@/components/layout/life-shell";
 import { MissingFilesScript } from "@/components/layout/missing-files";
 import { siteConfig } from "@/config/site";
+import { hasPublicItems } from "@/features/item";
 
 import "../globals.css";
 import "@/styles/formal.css";
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
  * way to declare another document language, so moving between the two loads
  * the whole page (ADR-0047).
  */
-export default function ChineseRootLayout({
+export default async function ChineseRootLayout({
   children,
 }: {
   children: ReactNode;
@@ -34,7 +35,9 @@ export default function ChineseRootLayout({
         <MissingFilesScript />
       </head>
       <body>
-        <LifeShell brand={siteConfig.name}>{children}</LifeShell>
+        <LifeShell brand={siteConfig.name} hasLife={await hasPublicItems()}>
+          {children}
+        </LifeShell>
       </body>
     </html>
   );

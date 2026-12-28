@@ -130,8 +130,16 @@
   text-decoration: none;
 }
 
-.formal .site-head__nav a:hover {
+.formal .site-head__nav a:hover,
+.formal .site-head__nav a[aria-current] {
   color: var(--foreground);
+}
+
+/* Not by colour alone. */
+.formal .site-head__nav a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
 }
 
 .formal .site-foot {
