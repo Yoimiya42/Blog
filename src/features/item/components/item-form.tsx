@@ -6,6 +6,7 @@ import {
   Bookmark,
   Check,
   Clapperboard,
+  Gamepad2,
   LoaderCircle,
   Play,
   Save,
@@ -92,11 +93,14 @@ const TYPE_ICONS: Record<ContentType, LucideIcon> = {
   DOCUMENTARY: Video,
   ANIME: Sparkles,
   BOOK: BookOpen,
+  GAME: Gamepad2,
 };
 
 /** Where an entry of a type is searched. */
 function kindOf(type: string): WorkKind {
-  return type === "ANIME" || type === "BOOK" ? type : "SCREEN";
+  return type === "ANIME" || type === "BOOK" || type === "GAME"
+    ? type
+    : "SCREEN";
 }
 
 const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {

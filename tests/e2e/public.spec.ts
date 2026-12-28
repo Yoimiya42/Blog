@@ -37,6 +37,9 @@ test("the life list is a Chinese page and the rest stays English", async ({
   await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();
   expect(await lang()).toBe("en");
 
+  // A category without entries is empty, not missing.
+  expect((await page.goto("/life/games"))?.status()).toBe(200);
+  await expect(page.getByText("还没有内容。")).toBeVisible();
   expect((await page.goto("/life/unknown"))?.status()).toBe(404);
   expect(await lang()).toBe("en");
 });

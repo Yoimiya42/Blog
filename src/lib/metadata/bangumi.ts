@@ -12,23 +12,35 @@ import type { Work } from "./types";
 
 const API = "https://api.bgm.tv/v0";
 const ID = /^[1-9]\d{0,9}$/;
-/** Bangumi's number for anime among books, music, and games. */
-const ANIME = 2;
+/** Bangumi's numbers for the kinds of work read here. */
+const KINDS = { ANIME: 2, GAME: 4 } as const;
+
+export type BangumiKind = keyof typeof KINDS;
+
 const RESULT_LIMIT = 20;
 
 export const BANGUMI_SEARCH_URL = `${API}/search/subjects?limit=${RESULT_LIMIT}`;
 
-export function bangumiSearchRequest(query: string): RequestInit {
+export function bangumiSearchRequest(
+  query: string,
+  kind: BangumiKind,
+): RequestInit {
   return {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ keyword: query, filter: { type: [ANIME] } }),
+    body: JSON.stringify({ keyword: query, filter: { type: [KINDS[kind]] } }),
   };
 }
 
 export function bangumiWorkUrl(id: string): string | null {
   return ID.test(id) ? `${API}/subjects/${id}` : null;
 }
+
+/** Who made it: the first of these that a record has. */
+const CREDITS: Record<BangumiKind, string[]> = {
+  ANIME: ["导演", "动画制作"],
+  GAME: ["开发", "开发商", "发行"],
+};
 
 /** An infobox value is one text or a list of `{ v }`. */
 function readInfo(raw: Raw, key: string): string[] {
@@ -45,6 +57,11 @@ function readInfo(raw: Raw, key: string): string[] {
     .filter((name) => name !== "");
 }
 
+/** Bangumi names no country for a game, so the letters decide. */
+function readGameLanguage(name: string): string {
+  return languageOfScript(name) ?? (/\p{Script=Han}/u.test(name) ? "ja" : "en");
+}
+
 function readLanguage(name: string, places: string[]): string {
   const byScript = languageOfScript(name);
   if (byScript) return byScript;
@@ -55,31 +72,41 @@ function readLanguage(name: string, places: string[]): string {
   return "ja";
 }
 
-/** Null for a record that is not an anime. */
+/** Null for a record of another kind, such as a book. */
 export function readBangumiWork(value: unknown): Work | null {
   const raw = asRecord(value);
   const id = String(raw.id ?? "");
   const name = asLine(raw.name);
   const title = asLine(raw.name_cn) || name;
-  if (raw.type !== ANIME || !ID.test(id) || title === "") return null;
+  const kind = (Object.keys(KINDS) as BangumiKind[]).find(
+    (known) => KINDS[known] === raw.type,
+  );
+  if (!kind || !ID.test(id) || title === "") return null;
 
-  const directors = readInfo(raw, "导演");
   const hasOriginal = name !== "" && name !== title;
 
   return {
     source: "BANGUMI",
     id,
     url: `https://bgm.tv/subject/${id}`,
-    type: "ANIME",
+    type: kind,
     title,
     originalTitle: hasOriginal ? name : null,
     originalLanguage: hasOriginal
-      ? readLanguage(name, asLines(raw.meta_tags))
+      ? kind === "GAME"
+        ? readGameLanguage(name)
+        : readLanguage(name, asLines(raw.meta_tags))
       : null,
     creator: toCreditLine(
-      directors.length > 0 ? directors : readInfo(raw, "动画制作"),
+      CREDITS[kind]
+        .map((key) => readInfo(raw, key))
+        .find((names) => names.length > 0) ?? [],
     ),
     year: asYear(raw.date),
+    // An add-on stands beside its game in the results.
+    ...(kind === "GAME" && raw.platform === "扩展包"
+      ? { edition: "扩展包" }
+      : {}),
     coverUrl: asLine(asRecord(raw.images).large) || null,
   };
 }
