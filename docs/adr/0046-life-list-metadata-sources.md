@@ -1,6 +1,6 @@
 # 0046. Life list metadata sources
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-28
 - **Requirements**: FR-LIFE-08, FR-LIFE-12, FR-LIFE-16, FR-ADMIN-12
 
@@ -16,7 +16,7 @@ The owner searches a title and the site fills in the cover and the facts. Covers
 | Anime, games | Bangumi | NeoDB, then manual entry |
 | Songs | Apple search and lookup API | Manual entry |
 | Classical works | Wikidata for the work, Apple for the recording | Manual entry |
-| Playlists | Songs added one by one or by Apple Music link | — |
+| Playlists | Songs added by search, or by pasting several Apple Music song links | — |
 
 - The browser on the admin page searches. NeoDB, Bangumi, Apple, and Wikidata allow cross-origin requests.
 - On save, the Worker requests the chosen work again by id and downloads its cover. It never trusts a cover address sent by the browser.
