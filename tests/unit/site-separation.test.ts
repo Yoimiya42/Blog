@@ -51,17 +51,36 @@ const film: PublicItem = {
 };
 
 const personalPages = {
-  shell: () => BlogShell({ brand: siteConfig.name, children: null }),
+  shell: () =>
+    BlogShell({ brand: siteConfig.name, hasLife: true, children: null }),
   privacy: () => createElement(PersonalPrivacyPage),
   "blog not found": () => createElement(BlogNotFound),
   "not found": () => createElement(NotFound),
   error: () => createElement(PublicError, { reset: () => {} }),
   login: () => createElement(LoginPanel),
-  "life shell": () => LifeShell({ brand: siteConfig.name, children: null }),
+  "life shell": () =>
+    LifeShell({ brand: siteConfig.name, hasLife: true, children: null }),
   "life movies": () =>
     ItemGrid({
       category: "movies",
-      list: { items: [film], page: 1, totalPages: 1 },
+      list: {
+        items: [film],
+        query: {
+          status: "DOING",
+          year: null,
+          tag: null,
+          sort: "score",
+          page: 1,
+        },
+        total: 1,
+        totalPages: 1,
+        filterValues: {
+          statuses: ["DOING", "DONE"],
+          years: [1994],
+          lacksYear: false,
+          tags: [],
+        },
+      },
     }),
   "life card": () => ItemCard({ category: "movies", item: film, over: false }),
   "life not found": () => createElement(LifeNotFound),

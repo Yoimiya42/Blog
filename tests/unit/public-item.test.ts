@@ -14,7 +14,19 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/life/movies/abc123def456",
 }));
 
-import { ItemCard, ItemGrid, type PublicItem } from "@/features/item";
+import {
+  ItemCard,
+  ItemGrid,
+  type PublicItem,
+  type PublicItemPage,
+} from "@/features/item";
+import {
+  DEFAULT_LIST_QUERY,
+  listPath,
+  parseListQuery,
+  toListParams,
+  type ItemListQuery,
+} from "@/features/item/list-query";
 import { createItemRepository } from "@/features/item/server/item.repository";
 import {
   createPublicItemService,
@@ -100,7 +112,7 @@ describe("public life list", () => {
     await insert("new", { created_at: 2 }, [null]);
     await insert("deleted", { deleted_at: 1 }, ["2026-02"]);
 
-    const list = await service.listPage("movies", 1);
+    const list = await service.listPage("movies");
     expect(list!.items.map((item) => item.title)).toEqual([
       "twice",
       "day",
@@ -119,7 +131,9 @@ describe("public life list", () => {
     expect(await service.get("movies", id("deleted"))).toBeNull();
     expect(await service.get("movies", "nothing")).toBeNull();
     for (const page of [0, 2, Number.NaN]) {
-      expect(await service.listPage("movies", page)).toBeNull();
+      expect(
+        await service.listPage("movies", { ...DEFAULT_LIST_QUERY, page }),
+      ).toBeNull();
     }
   });
 
@@ -165,6 +179,137 @@ describe("public life list", () => {
   });
 });
 
+const listOf = (
+  items: PublicItem[],
+  patch: Partial<PublicItemPage> = {},
+): PublicItemPage => ({
+  items,
+  query: DEFAULT_LIST_QUERY,
+  total: items.length,
+  totalPages: 1,
+  filterValues: {
+    statuses: ["DONE"],
+    years: [],
+    lacksYear: true,
+    tags: [],
+  },
+  ...patch,
+});
+
+describe("list address (FR-LIFE-06)", () => {
+  it("reads a choice and writes the same address", () => {
+    const params = {
+      status: "doing",
+      year: "2001",
+      tag: "C & A 童年",
+      sort: "score",
+      page: "2",
+    };
+    const query = parseListQuery(params)!;
+
+    expect(query).toEqual({
+      status: "DOING",
+      year: 2001,
+      tag: "C & A 童年",
+      sort: "score",
+      page: 2,
+    });
+    expect(toListParams(query)).toEqual(params);
+    const search = new URL(listPath("movies", params), "https://a.test");
+    expect(Object.fromEntries(search.searchParams)).toEqual(params);
+  });
+
+  it("leaves defaults out, and takes a blank for absent", () => {
+    const blank = { status: "", year: "", tag: "", sort: "", page: "" };
+
+    for (const params of [{}, blank, { sort: "finished", other: "x" }]) {
+      expect(parseListQuery(params)).toEqual(DEFAULT_LIST_QUERY);
+    }
+    expect(listPath("movies", toListParams(DEFAULT_LIST_QUERY))).toBe(
+      "/life/movies",
+    );
+  });
+
+  it.each<Record<string, string | string[]>>([
+    { status: "DONE" },
+    { status: "paused" },
+    { status: ["done", "doing"] },
+    { year: "99" },
+    { year: "2001x" },
+    { tag: ["a", "b"] },
+    { tag: "x".repeat(101) },
+    { sort: "title" },
+    { page: "0" },
+  ])("refuses %o", (params) => {
+    expect(parseListQuery(params)).toBeNull();
+  });
+});
+
+describe("filters and order (FR-LIFE-06)", () => {
+  const titles = async (query: Partial<ItemListQuery>) =>
+    (await service.listPage("movies", {
+      ...DEFAULT_LIST_QUERY,
+      ...query,
+    }))!.items.map((item) => item.title);
+
+  beforeEach(async () => {
+    await insert("a", { score: 7, year: 2001, created_at: 1 }, ["2025"]);
+    await insert("b", { score: 9, year: 1999, created_at: 2 }, ["2024"]);
+    await insert("c", { score: 9, status: "DROPPED", created_at: 3 }, ["2026"]);
+    await insert("d", { year: 2001, status: "WISHLIST", created_at: 4 });
+    await insert("gone", { score: 10, year: 1950, deleted_at: 1 }, ["2026"]);
+    await database.db.batch(
+      [
+        ["a", "TAG", "童年"],
+        ["b", "TAG", "童年"],
+        ["b", "TAG", "Noir"],
+        ["c", "GENRE", "剧情"],
+        ["gone", "TAG", "Deleted"],
+      ].map(([name, facet, value], position) =>
+        database.db
+          .prepare("INSERT INTO item_facet VALUES (?, ?, ?, ?)")
+          .bind(id(name), facet, value, position),
+      ),
+    );
+  });
+
+  it("puts entries without a value last in every order", async () => {
+    expect(await titles({})).toEqual(["c", "a", "b", "d"]);
+    // Equal scores fall back to the finish date.
+    expect(await titles({ sort: "score" })).toEqual(["c", "b", "a", "d"]);
+    expect(await titles({ sort: "year" })).toEqual(["a", "d", "b", "c"]);
+  });
+
+  it("combines filters, and counts what they leave", async () => {
+    expect(await titles({ status: "DONE" })).toEqual(["a", "b"]);
+    expect(await titles({ year: 2001 })).toEqual(["a", "d"]);
+    expect(await titles({ tag: "童年", sort: "score" })).toEqual(["b", "a"]);
+    expect(await titles({ tag: "童年", year: 2001 })).toEqual(["a"]);
+    // Other facets are no tags, and a tag matches as a whole.
+    for (const tag of ["剧情", "童", "' OR 1=1 --"]) {
+      expect(await titles({ tag })).toEqual([]);
+    }
+    expect(
+      await service.listPage("movies", { ...DEFAULT_LIST_QUERY, year: 2001 }),
+    ).toMatchObject({ total: 2, totalPages: 1 });
+  });
+
+  it("offers the values of the whole category, whatever is chosen", async () => {
+    for (const status of [null, "DOING"] as const) {
+      const list = await service.listPage("movies", {
+        ...DEFAULT_LIST_QUERY,
+        status,
+      });
+      expect(list!.filterValues).toEqual({
+        statuses: ["WISHLIST", "DONE", "DROPPED"],
+        years: [2001, 1999],
+        lacksYear: true,
+        tags: ["Noir", "童年"],
+      });
+    }
+  });
+});
+
 describe("life list markup", () => {
   const bare: PublicItem = {
     id: "abc123def456",
@@ -186,9 +331,69 @@ describe("life list markup", () => {
     renderToStaticMarkup(
       ItemGrid({
         category: "movies",
-        list: { items: [item], page: 1, totalPages: 1 },
+        list: listOf([item]),
       }),
     );
+
+  const page = (items: PublicItem[], patch: Partial<PublicItemPage>) =>
+    renderToStaticMarkup(
+      ItemGrid({ category: "movies", list: listOf(items, patch) }),
+    );
+  const selects = (html: string) =>
+    [...html.matchAll(/<select[^>]* name="(\w+)"/g)].map(([, name]) => name);
+
+  it("shows only the controls that change something", () => {
+    const offered = (patch: Partial<PublicItemPage["filterValues"]>) =>
+      selects(
+        page([bare], {
+          filterValues: {
+            statuses: ["DONE"],
+            years: [2001],
+            lacksYear: false,
+            tags: [],
+            ...patch,
+          },
+        }),
+      );
+
+    // One status and one year, shared by all.
+    expect(offered({})).toEqual([]);
+    expect(offered({ statuses: ["DONE", "DOING"] })).toEqual([
+      "status",
+      "sort",
+    ]);
+    expect(offered({ years: [2001, 1999] })).toEqual(["year", "sort"]);
+    // One value still tells the entries that have it from those without.
+    expect(offered({ lacksYear: true })).toEqual(["year", "sort"]);
+    expect(offered({ tags: ["a"] })).toEqual(["tag", "sort"]);
+    expect(selects(page([bare, bare], {}))).toEqual(["sort"]);
+  });
+
+  it("keeps the choice on its page links and on offer", () => {
+    const html = page([bare], {
+      query: { status: "DONE", year: 1990, tag: "老", sort: "score", page: 2 },
+      total: 150,
+      totalPages: 3,
+    });
+    const search = "status=done&amp;year=1990&amp;tag=%E8%80%81&amp;sort=score";
+
+    expect(html).toContain(`href="/life/movies?${search}"`);
+    expect(html).toContain(`href="/life/movies?${search}&amp;page=3"`);
+    expect(html).toContain('<option value="1990" selected="">1990 年</option>');
+    expect(html).toContain('<option value="done" selected="">看过</option>');
+    // Clearing keeps the order.
+    expect(html).toMatch(/href="\/life\/movies\?sort=score"[^>]*>.*清除筛选/);
+  });
+
+  it("tells an empty result from an empty category", () => {
+    const empty = page([], {
+      query: { ...DEFAULT_LIST_QUERY, tag: "gone" },
+    });
+    expect(empty).toContain("没有符合条件的内容。");
+    expect(empty.match(/清除筛选/g)).toHaveLength(1);
+    expect(page([], {})).toContain("还没有内容。");
+    expect(page([], {})).not.toContain("清除筛选");
+  });
 
   it("leaves out empty values", () => {
     for (const html of [card(bare), grid(bare)]) {

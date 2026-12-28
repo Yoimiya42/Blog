@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import {
   contentTypes,
   typesInCategory,
@@ -13,7 +15,8 @@ import {
   type ItemStatus,
   type OriginalLanguage,
 } from "../schema";
-import type { ItemRepository } from "./item.repository";
+import { DEFAULT_LIST_QUERY, type ItemListQuery } from "../list-query";
+import type { ItemFilterValues, ItemRepository } from "./item.repository";
 
 export interface ItemCover {
   url: string;
@@ -43,12 +46,20 @@ export interface PublicItem {
 
 export interface PublicItemPage {
   items: PublicItem[];
-  page: number;
+  /** What was asked for, the page number included. */
+  query: ItemListQuery;
+  /** Entries that pass the filter, on all pages. */
+  total: number;
   totalPages: number;
+  /** What the whole category can be filtered by. */
+  filterValues: ItemFilterValues;
 }
 
 interface PublicItemServiceDependencies {
-  items: Pick<ItemRepository, "listByTypes" | "countByTypes" | "findById">;
+  items: Pick<
+    ItemRepository,
+    "listByTypes" | "countByTypes" | "listFilterValues" | "findById"
+  >;
   /** Display data for live covers; unknown or deleted ids are absent. */
   resolveCovers: (ids: string[]) => Promise<Record<string, ItemCover>>;
 }
@@ -107,21 +118,33 @@ export function createPublicItemService({
     /** Null for a page number outside the category. Page 1 always exists. */
     async listPage(
       category: LifeCategory,
-      page: number,
+      query: ItemListQuery = DEFAULT_LIST_QUERY,
     ): Promise<PublicItemPage | null> {
+      const { page, sort, ...filter } = query;
       if (!Number.isInteger(page) || page < 1) return null;
 
       const types = typesInCategory(category);
-      const total = await items.countByTypes(types);
+      const total = await items.countByTypes(types, filter);
       const totalPages = Math.max(1, Math.ceil(total / PUBLIC_ITEMS_PER_PAGE));
       if (page > totalPages) return null;
 
-      const list = await items.listByTypes(
-        types,
-        PUBLIC_ITEMS_PER_PAGE,
-        (page - 1) * PUBLIC_ITEMS_PER_PAGE,
-      );
-      return { items: await toPublic(list), page, totalPages };
+      const [list, filterValues] = await Promise.all([
+        items.listByTypes(
+          types,
+          filter,
+          sort,
+          PUBLIC_ITEMS_PER_PAGE,
+          (page - 1) * PUBLIC_ITEMS_PER_PAGE,
+        ),
+        items.listFilterValues(types),
+      ]);
+      return {
+        items: await toPublic(list),
+        query,
+        total,
+        totalPages,
+        filterValues,
+      };
     },
 
     /** Null for a deleted entry and for one of another category. */
@@ -149,4 +172,22 @@ export async function getPublicItemService(): Promise<PublicItemService> {
     items: await getItemRepository(),
     resolveCovers: (ids) => media.resolveCovers(ids),
   });
+}
+
+/**
+ * Whether the life list has anything to show, for the navigation of every
+ * personal page. A failure hides one link; it must not take the page down.
+ */
+export async function hasPublicItems(): Promise<boolean> {
+  // Before the try: it stops a static build here, by throwing.
+  await connection();
+  try {
+    const { getItemRepository } = await import("./item.repository");
+    return await (await getItemRepository()).hasAny();
+  } catch (error) {
+    console.error(
+      JSON.stringify({ event: "item.nav_failed", error: String(error) }),
+    );
+    return false;
+  }
 }

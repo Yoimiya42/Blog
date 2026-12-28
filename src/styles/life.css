@@ -47,6 +47,32 @@ html:has(.life-card:modal) {
   overflow-wrap: anywhere;
 }
 
+/* ---- filters (FR-LIFE-06) ---- */
+
+.formal .life-filter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.formal .life-filter__clear {
+  justify-self: start;
+  text-decoration: none;
+}
+
+@media (min-width: 48rem) {
+  .formal .life-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .formal .life-filter [data-slot="native-select-wrapper"] {
+    width: 9rem;
+  }
+}
+
 /* ---- grid (FR-LIFE-01) ---- */
 
 .formal .life-grid {

@@ -904,3 +904,18 @@
   transform: translateX(-50%);
   font-size: var(--text-sm);
 }
+
+/* ---- header: three sections beside the name (FR-SITE-06) ---- */
+
+@media (max-width: 30rem) {
+  .formal .blog .site-head__in {
+    /* On the narrowest phones the links take a line of their own; none may
+       hide past the edge. */
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+
+  .formal .blog .site-head__nav {
+    gap: 0.75rem;
+  }
+}

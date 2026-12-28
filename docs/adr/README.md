@@ -65,3 +65,4 @@ Template: `template.md`.
 | [0047](0047-life-list-address-and-language.md) | Life list address and language | `/life` is Simplified Chinese without a prefix; two root layouts declare the page language; each entry opens as a card at `/life/<category>/<id>` | Accepted | 2026-12-28 |
 | [0048](0048-life-list-tables.md) | Life list tables | `item` plus rows for each viewing, facets, and collections; partial dates as text; value lists checked by the application; covers marked by `media.kind` | Accepted | 2026-12-28 |
 | [0049](0049-weekly-database-backup.md) | Weekly database backup | A weekly cron writes every lasting table as JSON lines to a private R2 bucket for 90 days; the admin home shows the last export | Accepted | 2026-12-28 |
+| [0050](0050-reload-when-files-are-missing.md) | Reload when script files are missing | An inline script reloads a page whose script or style files are missing, at most four times a minute, never over typed text | Accepted | 2026-12-28 |

@@ -6,6 +6,8 @@ export {
   type ItemInput,
 } from "./schema";
 
+export { parseListQuery, toListParams } from "./list-query";
+
 export {
   getItemService,
   type ItemActor,
@@ -15,6 +17,7 @@ export {
 
 export {
   getPublicItemService,
+  hasPublicItems,
   type PublicItem,
   type PublicItemPage,
 } from "./server/public-item.service";

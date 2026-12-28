@@ -8,8 +8,10 @@ import {
 } from "@/lib/db/types";
 import type { WorkSource } from "@/lib/metadata";
 
+import type { ItemFilter, ItemSort } from "../list-query";
 import {
   ITEM_EXPERIENCES_MAX,
+  ITEM_STATUSES,
   type Item,
   type ItemDetails,
   type ItemExperience,
@@ -64,6 +66,46 @@ const ITEM_COLUMNS = `id, type, title, original_title, original_language,
 const MATCHES_TITLE = `(?1 = ''
   OR instr(lower(title), lower(?1)) > 0
   OR instr(lower(original_title), lower(?1)) > 0)`;
+
+/** Goes before the finish date, which settles every tie. */
+const SORT_COLUMNS: Record<ItemSort, string> = {
+  finished: "",
+  score: "score DESC, ",
+  year: "year DESC, ",
+};
+
+export interface ItemFilterValues {
+  statuses: ItemStatus[];
+  /** Newest first. */
+  years: number[];
+  /** Whether some entry has no year, so that even one year tells apart. */
+  lacksYear: boolean;
+  tags: string[];
+}
+
+/** The live entries of some types, narrowed by a filter. */
+function matching(
+  types: readonly ContentType[],
+  { status, year, tag }: ItemFilter = { status: null, year: null, tag: null },
+): Guard {
+  const terms = [
+    `deleted_at IS NULL AND type IN (${placeholders(types.length)})`,
+  ];
+  const values: Guard["values"] = [...types];
+  const add = (term: string, value: string | number | null) => {
+    if (value === null) return;
+    terms.push(term);
+    values.push(value);
+  };
+  add("status = ?", status);
+  add("year = ?", year);
+  add(
+    "id IN (SELECT item_id FROM item_facet WHERE facet = 'TAG' AND value = ?)",
+    tag,
+  );
+
+  return { sql: terms.join(" AND "), values };
+}
 
 function toItem(row: ItemRow): Item {
   return {
@@ -343,41 +385,81 @@ export function createItemRepository(db: D1Database) {
     },
 
     /**
-     * Live entries of these types, last finished first. Dates sort as text,
-     * so a less precise one comes after the precise ones of its period, and
-     * entries without a finish come last (ADR-0048).
+     * Live entries of these types that pass the filter. Every order is
+     * descending, so entries without the value come last. Dates sort as text:
+     * a less precise one comes after the precise ones of its period
+     * (ADR-0048).
      */
     async listByTypes(
       types: readonly ContentType[],
+      filter: ItemFilter,
+      sort: ItemSort,
       limit: number,
       offset: number,
     ): Promise<Item[]> {
+      const { sql, values } = matching(types, filter);
       const { results } = await db
         .prepare(
           `SELECT ${ITEM_COLUMNS} FROM item
-           WHERE deleted_at IS NULL AND type IN (${placeholders(types.length)})
-           ORDER BY (
+           WHERE ${sql}
+           ORDER BY ${SORT_COLUMNS[sort]}(
              SELECT max(finished_on) FROM item_experience
              WHERE item_id = item.id
            ) DESC, created_at DESC, id DESC
            LIMIT ? OFFSET ?`,
         )
-        .bind(...types, limit, offset)
+        .bind(...values, limit, offset)
         .all<ItemRow>();
 
       return results.map(toItem);
     },
 
-    async countByTypes(types: readonly ContentType[]): Promise<number> {
+    async countByTypes(
+      types: readonly ContentType[],
+      filter: ItemFilter,
+    ): Promise<number> {
+      const { sql, values } = matching(types, filter);
       const row = await db
-        .prepare(
-          `SELECT count(*) AS total FROM item
-           WHERE deleted_at IS NULL AND type IN (${placeholders(types.length)})`,
-        )
-        .bind(...types)
+        .prepare(`SELECT count(*) AS total FROM item WHERE ${sql}`)
+        .bind(...values)
         .first<{ total: number }>();
 
       return row?.total ?? 0;
+    },
+
+    /** The values that live entries of these types can be filtered by. */
+    async listFilterValues(
+      types: readonly ContentType[],
+    ): Promise<ItemFilterValues> {
+      const { sql, values } = matching(types);
+      const [traits, tags] = await db.batch<{
+        status: string;
+        year: number | null;
+        value: string;
+      }>([
+        db
+          .prepare(`SELECT DISTINCT status, year FROM item WHERE ${sql}`)
+          .bind(...values),
+        db
+          .prepare(
+            `SELECT DISTINCT value FROM item_facet
+             WHERE facet = 'TAG'
+               AND item_id IN (SELECT id FROM item WHERE ${sql})
+             ORDER BY value`,
+          )
+          .bind(...values),
+      ]);
+      const years = new Set(traits.results.map(({ year }) => year));
+      const lacksYear = years.delete(null);
+
+      return {
+        statuses: ITEM_STATUSES.filter((status) =>
+          traits.results.some((row) => row.status === status),
+        ),
+        years: ([...years] as number[]).sort((one, other) => other - one),
+        lacksYear,
+        tags: tags.results.map(({ value }) => value),
+      };
     },
 
     /**
@@ -475,6 +557,14 @@ export function createItemRepository(db: D1Database) {
       ]);
 
       return added.meta.changes > 0;
+    },
+
+    async hasAny(): Promise<boolean> {
+      const row = await db
+        .prepare("SELECT 1 FROM item WHERE deleted_at IS NULL LIMIT 1")
+        .first();
+
+      return row !== null;
     },
 
     /** Every tag of a live entry, for the picker. */

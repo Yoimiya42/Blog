@@ -155,7 +155,9 @@ test.describe("on a phone", () => {
 
     // Public at once, and last finished first.
     await page.goto("/life/movies");
-    await expect(page.getByRole("listitem").first()).toContainText(title);
+    await expect(
+      page.getByRole("main").getByRole("listitem").first(),
+    ).toContainText(title);
 
     // Seen again: one tap, and the card counts it (FR-LIFE-14).
     await page.goto("/admin/life");

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { MissingFilesScript } from "@/components/layout/missing-files";
 import { siteConfig } from "@/config/site";
 
 import "../globals.css";
@@ -17,6 +18,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={siteConfig.locale}>
+      <head>
+        <MissingFilesScript />
+      </head>
       <body>{children}</body>
     </html>
   );

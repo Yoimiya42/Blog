@@ -802,6 +802,14 @@ describe("item service", () => {
     ).toEqual({ ok: false, reason: "not_found" });
   });
 
+  it("knows whether a live entry exists", async () => {
+    expect(await items.hasAny()).toBe(false);
+    const { id } = await create();
+    expect(await items.hasAny()).toBe(true);
+    await service.remove(OWNER, id);
+    expect(await items.hasAny()).toBe(false);
+  });
+
   it("lists the newest change first and finds by either title", async () => {
     const first = await create({
       title: "乱",
