@@ -153,12 +153,12 @@ export const contentTypes = {
     route: '/life/movies',
     icon: FilmIcon,
     coverAspect: '2/3',
-    metadataProvider: 'tmdb',
+    metadataProvider: 'neodb',
     extraFields: ['director', 'runtime', 'country'],
     features: { rating: true, review: true, visitorRating: true },
   },
-  book:  { /* coverAspect: '2/3', provider: 'openlibrary' */ },
-  game:  { /* coverAspect: '3/4', provider: 'igdb'        */ },
+  book:  { /* coverAspect: '2/3', provider: 'neodb'   */ },
+  game:  { /* coverAspect: '3/4', provider: 'bangumi' */ },
   place: { /* coverAspect: '3/2', provider: null          */ },
 } satisfies Record<string, ContentTypeConfig>
 ```
@@ -186,7 +186,7 @@ export interface StorageAdapter {
 
 The storage adapter returns no URL: delivery derives public URLs and reads originals through the protected source domain (ADR-0022).
 
-Swapping a provider changes one line in `index.ts`. Mail and metadata follow the same shape: a `SpotifyProvider` enables albums without touching other code.
+Swapping a provider changes one line in `index.ts`. Mail and metadata follow the same shape: one adapter per source, listed in ADR-0046.
 
 ### 3.4 Polymorphic interactions
 

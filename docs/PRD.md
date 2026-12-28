@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.75 · 2026-12-28 · Draft
+> v0.76 · 2026-12-28 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -225,7 +225,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-17 | Film stills | v2 | The owner uploads stills for a film and orders them. Moves to v3 if it would delay the release |
 | FR-LIFE-18 | Life list home | v2 | `/life` shows what is in progress, the latest finished entries, and every category that has entries |
 
-Candidate sources, none of which needs a key: NeoDB (films, series, books), Bangumi (anime, games), and Apple's search (songs). A trial from a Worker tests them, and an ADR fixes the list before implementation. TMDB, Open Library, and IGDB are the fallbacks. Douban has no public API. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China.
+Sources, their fallbacks, and the credit each one needs: ADR-0046. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China. Douban has no public API.
 
 ### 4.5 Gallery (FR-GALLERY)
 

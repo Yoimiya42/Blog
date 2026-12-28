@@ -65,7 +65,7 @@ model Item {
   creator       String?                     // director / author / studio / country
   coverId       String?
   cover         Media?     @relation(fields: [coverId], references: [id])
-  externalId    String?                     // TMDB / IGDB / OpenLibrary
+  externalId    String?                     // NeoDB / Bangumi / Apple / Wikidata
   externalUrl   String?
   status        ItemStatus @default(WISHLIST)
   myRating      Float?                      // 0.5-5.0, half steps
