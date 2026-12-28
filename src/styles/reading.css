@@ -1,0 +1,521 @@
+/*
+ * Reading as a blueprint, and book collections on a shelf (Issue #232), after
+ * the owner's prototype.
+ */
+
+html:has(.reading) {
+  --sheet: #134379;
+
+  background: var(--sheet);
+  color-scheme: dark;
+}
+
+.formal:has(.reading) {
+  --background: #134379;
+  --foreground: #eef5fb;
+  --muted-foreground: #cfdeec;
+  --faint: #8fb0cf;
+  --border: #41699a;
+  --input: #6b90b8;
+  --muted: #1d5088;
+  --accent: #1d5088;
+  --card: #0f3866;
+  --popover: #0f3866;
+  --ring: #eef5fb;
+  --page: 84rem;
+  --rule: rgb(255 255 255 / 0.045);
+
+  background:
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem,
+    var(--background);
+}
+
+.formal:has(.reading, .shelf) .blog-page__title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.75rem, 7vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.formal .reading {
+  --axis: 2.9rem;
+  --lane-width: 0.95rem;
+  --grow: 0.9s;
+
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@media (min-width: 48rem) {
+  .formal .reading {
+    --axis: 7.5rem;
+    --lane-width: 2.9rem;
+  }
+}
+
+.formal .reading__about {
+  max-width: 48rem;
+  margin-bottom: 2.5rem;
+  font-size: var(--text-lg);
+}
+
+/* ---- wishlist ---- */
+
+.formal .reading__wanted {
+  margin-bottom: 2.5rem;
+}
+
+.formal :is(.reading__wanted, .reading__undated) h2 {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.formal .reading__wanted ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.formal .reading__wanted li {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.625rem;
+  line-height: 1.375;
+}
+
+.formal .reading__wanted li > span {
+  width: var(--thick);
+  height: 4rem;
+  border: 1px dashed currentColor;
+  border-bottom-width: 2px;
+}
+
+.formal .reading__wanted a {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.formal .reading__wanted a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.formal .reading__wanted small {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.formal .reading__undated {
+  margin-top: 3rem;
+}
+
+.formal .reading__undated h2 {
+  margin-bottom: 1.5rem;
+}
+
+/* ---- axis ---- */
+
+.formal .axis {
+  /* Many books at once make thinner lanes, never less room for the text. */
+  --lane: min(var(--lane-width), 24vw / var(--lanes));
+
+  display: grid;
+  grid-template-columns:
+    var(--axis) repeat(var(--lanes), var(--lane))
+    minmax(0, 1fr);
+}
+
+.formal .axis__year {
+  grid-column: 1 / -1;
+  border-top: 2px solid var(--foreground);
+}
+
+.formal .axis__year span {
+  position: sticky;
+  top: var(--head-height);
+  z-index: 2;
+  display: block;
+  width: max-content;
+  padding: 0.5rem 0.375rem 0.5rem 0;
+  font-size: var(--text-lg);
+  font-weight: 900;
+  line-height: 1;
+  background: var(--background);
+}
+
+.formal .axis__month {
+  grid-column: 1;
+  padding: 0.25rem 0.625rem 0 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+.formal .axis__month[data-empty] {
+  height: 2rem;
+}
+
+.formal .axis__month[data-first] {
+  padding-top: 2.5rem;
+  border-top: 0;
+}
+
+.formal .axis__month span {
+  display: none;
+}
+
+.formal .axis__bar {
+  justify-self: center;
+  width: min(var(--thick), var(--lane) * 0.8);
+  margin-block: 1rem 0.5rem;
+  background: var(--foreground);
+}
+
+/* A book still open is hatched. */
+.formal .axis__bar[data-open] {
+  outline: 1px solid var(--foreground);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--foreground) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+.formal .axis__book {
+  position: relative;
+  grid-column: -2;
+  min-width: 0;
+  padding: 1rem 0 0 0.75rem;
+}
+
+/* Leads from the bar to its book. */
+.formal .axis__book::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  right: 100%;
+  width: calc((var(--lanes) - var(--lane-at) - 0.5) * var(--lane));
+  border-top: 1px dashed var(--faint);
+}
+
+@media (min-width: 48rem) {
+  .formal .axis__year span {
+    font-size: var(--text-3xl);
+  }
+
+  .formal .axis__month {
+    padding-right: 1.25rem;
+    font-size: var(--text-base);
+  }
+
+  .formal .axis__month[data-first] {
+    padding-top: 3.75rem;
+  }
+
+  .formal .axis__month span {
+    display: inline;
+  }
+
+  .formal .axis__bar {
+    margin-top: 1.5rem;
+  }
+
+  .formal .axis__book {
+    padding: 1.5rem 0 0 1.5rem;
+  }
+
+  .formal .axis__book::before {
+    top: 1.5rem;
+  }
+}
+
+/* Bars grow up from the month the book was opened. */
+@media (prefers-reduced-motion: no-preference) {
+  .formal .axis__bar {
+    transform-origin: bottom;
+    animation: bar-grow var(--grow) var(--ease-enter) backwards;
+  }
+
+  @keyframes bar-grow {
+    from {
+      transform: scaleY(0.02);
+    }
+  }
+}
+
+/* ---- book ---- */
+
+.formal .book {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding-bottom: 2.5rem;
+}
+
+.formal .book__views {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.formal .book .life-cover {
+  width: 4.25rem;
+  aspect-ratio: 0.654;
+  border: 0;
+  border-radius: 0;
+  outline: 1px solid var(--faint);
+  background: var(--card);
+}
+
+.formal .book .life-cover__placeholder {
+  font-size: var(--text-xs);
+}
+
+/* Grey through a blue screen is how a cyanotype renders a photograph. */
+.formal .book .life-cover img {
+  filter: grayscale(1) contrast(1.15);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+}
+
+.formal .book:is(:hover, :focus-within) .life-cover img {
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .formal .book .life-cover img {
+    transition: opacity var(--duration-slower);
+  }
+}
+
+/* Side view: the page block, hatched as paper. */
+.formal .book__side {
+  width: min(var(--thick), 0.85rem);
+  outline: 1px solid var(--faint);
+  background: repeating-linear-gradient(
+    to right,
+    var(--faint) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.formal .book__pages {
+  margin-top: 0.375rem;
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.formal .book__title {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 900;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.formal .book__title a {
+  text-decoration: none;
+}
+
+.formal .book__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.formal .book__title a:focus-visible {
+  outline: none;
+}
+
+.formal .book:has(a:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+.formal .book__original {
+  overflow-wrap: anywhere;
+}
+
+.formal .book__when {
+  font-size: var(--text-sm);
+}
+
+.formal .book__line {
+  margin-top: 0.75rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  line-height: 1.625;
+  overflow-wrap: anywhere;
+}
+
+.formal .book__score {
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+@media (min-width: 48rem) {
+  .formal .book {
+    gap: 0 1.75rem;
+    padding-bottom: 3.5rem;
+  }
+
+  .formal .book .life-cover {
+    width: 7.25rem;
+  }
+
+  .formal .book__side {
+    width: min(var(--thick), 2.5rem);
+  }
+
+  .formal .book__pages {
+    font-size: var(--text-sm);
+  }
+
+  .formal .book__title {
+    font-size: 2.5rem;
+  }
+
+  .formal .book__text {
+    font-size: var(--text-lg);
+  }
+
+  .formal .book__when {
+    font-size: var(--text-base);
+  }
+
+  .formal .book__line {
+    font-size: var(--text-xl);
+  }
+
+  .formal .book__score {
+    font-size: 3.75rem;
+  }
+}
+
+/* ---- shelf ---- */
+
+html:has(.shelf) {
+  --wall: #c9d6cb;
+
+  background: var(--wall);
+}
+
+.formal:has(.shelf) {
+  --background: #c9d6cb;
+  --foreground: #17211b;
+  --muted-foreground: #35433a;
+  --faint: #6b7a70;
+  --border: #a6b8aa;
+  --card: #ffffff;
+  --page: 84rem;
+  --board: #26352b;
+  --spine: #e9e2d2;
+  --gleam: rgb(255 255 255 / 0.18);
+  --crease: rgb(0 0 0 / 0.16);
+}
+
+.formal .shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.125rem;
+  width: max-content;
+  min-width: min(100%, 32rem);
+  max-width: 100%;
+  padding-top: 1.25rem;
+  overflow: auto hidden;
+  border-bottom: 10px solid var(--board);
+  scrollbar-width: none;
+}
+
+.formal .spine {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--thick);
+  height: var(--tall);
+  padding-block: 1rem;
+  overflow: hidden;
+  border-radius: 2px 2px 0 0;
+  background: var(--cover, var(--spine));
+  /* Black or white, whichever reads better on the colour. */
+  --ink: oklch(
+    from var(--cover, var(--spine)) clamp(0, (0.62 - l) * 1000, 1) 0 0
+  );
+
+  color: var(--ink);
+  box-shadow:
+    inset 3px 0 0 var(--gleam),
+    inset -3px 0 0 var(--crease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .formal .spine {
+    transition: transform var(--duration-slow) var(--ease-enter);
+  }
+
+  .formal .spine:is(:hover, :focus-within) {
+    transform: translateY(-14px);
+  }
+}
+
+.formal .spine .life-cover {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.formal .spine h2 {
+  min-height: 0;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: clamp(1.125rem, calc(var(--thick) * 0.36), 1.6875rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.025em;
+  writing-mode: vertical-rl;
+}
+
+.formal .spine a {
+  text-decoration: none;
+}
+
+.formal .spine a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.formal .spine__author {
+  flex: none;
+  padding-top: 0.5rem;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  writing-mode: vertical-rl;
+}
+
+.formal .shelf-notes {
+  margin-top: 2.5rem;
+}
+
+.formal .shelf-notes li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.formal .shelf-notes p {
+  font-family: var(--font-serif);
+}

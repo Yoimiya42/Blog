@@ -729,11 +729,20 @@ describe("life list markup", () => {
       viewings: finishedOn ? [{ startedOn: null, finishedOn, city: null }] : [],
     });
     const items = [seen("a", "2026-12"), seen("b", "2026"), seen("c", null)];
+    // A repeat that is still going on must not hide the last finish.
+    const again = seen("d", "2026-11");
+    again.viewings.unshift({
+      startedOn: "2026-12",
+      finishedOn: null,
+      city: null,
+    });
     const headings = (html: string) =>
       [...html.matchAll(/tickets__year">([^<]+)<span>([^<]+)/g)].map(
         ([, year, size]) => `${year} ${size}`,
       );
     expect(headings(page(items, {}))).toEqual(["2026 2 张", "没有日期 1 张"]);
+    expect(headings(page([again, items[1]], {}))).toEqual(["2026 2 张"]);
+    expect(page([again], {})).toContain("2026.11");
     const byScore = page(items, {
       query: { ...DEFAULT_LIST_QUERY, sort: "score" },
     });

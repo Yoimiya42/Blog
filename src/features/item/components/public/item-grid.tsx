@@ -13,6 +13,7 @@ import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
 import { ItemFilterBar } from "./item-filter-bar";
 import { ItemTiles } from "./item-tiles";
+import { ReadingAxis } from "./reading/reading-axis";
 import { TicketList } from "./tickets/ticket-list";
 import {
   creditsOf,
@@ -121,6 +122,8 @@ export function ItemGrid({
       ) : null}
       {lifeCategories[category].layout === "tickets" ? (
         <TicketList isGrouped={query.sort === "finished"} items={items} />
+      ) : lifeCategories[category].layout === "axis" ? (
+        <ReadingAxis hasAxis={query.sort === "finished"} items={items} />
       ) : lifeCategories[category].layout === "rows" ? (
         <ItemRows category={category} items={items} />
       ) : (
