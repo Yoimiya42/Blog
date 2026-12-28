@@ -16,6 +16,9 @@ export const BACKUP_TABLES = [
   "moment",
   "moment_media",
   "reaction",
+  "item",
+  "item_experience",
+  "item_facet",
 ] as const;
 
 /** Short-lived records. A backup must not outlive their periods (PRD 6.5). */

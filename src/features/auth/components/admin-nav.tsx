@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Clapperboard,
   FileText,
   ImageIcon,
   LayoutGrid,
@@ -15,6 +16,7 @@ const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Overview", icon: LayoutGrid },
   { href: "/admin/posts", label: "Posts", icon: FileText },
   { href: "/admin/moments", label: "Moments", icon: MessageSquareText },
+  { href: "/admin/life", label: "Life list", icon: Clapperboard },
   { href: "/admin/media", label: "Media", icon: ImageIcon },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
@@ -26,9 +28,10 @@ export function isCurrentPage(href: string, pathname: string): boolean {
   );
 }
 
-/** Editing and previewing a post use the bottom of the screen themselves. */
+/** Editing or previewing a post and editing an entry use the bottom of the
+ * screen themselves. */
 export function hidesTabBar(pathname: string): boolean {
-  return /^\/admin\/posts\/./.test(pathname);
+  return /^\/admin\/(posts|life)\/./.test(pathname);
 }
 
 /** Navigation in the header, from tablet width up. */
@@ -62,7 +65,7 @@ export function AdminTabBar() {
   return (
     <nav
       aria-label="Admin"
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-background md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-border bg-background md:hidden"
     >
       {PAGES.map(({ href, label, icon: Icon }) => (
         <Link

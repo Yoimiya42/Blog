@@ -22,7 +22,7 @@ describe("admin navigation (FR-ADMIN-31)", () => {
     const tabs = renderToStaticMarkup(createElement(AdminTabBar));
 
     expect(links(tabs)).toEqual(links(header));
-    expect(links(tabs)).toHaveLength(5);
+    expect(links(tabs)).toHaveLength(6);
   });
 
   it("marks one current page, also below it", () => {
@@ -39,6 +39,8 @@ describe("admin navigation (FR-ADMIN-31)", () => {
     ["/admin/posts", true],
     ["/admin/posts/42", false],
     ["/admin/posts/42/preview", false],
+    ["/admin/life", true],
+    ["/admin/life/new", false],
   ])("at %s shows the tab bar: %s", (path, shown) => {
     pathname.mockReturnValue(path);
 

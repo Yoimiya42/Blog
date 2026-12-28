@@ -19,6 +19,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { TagPicker } from "@/components/ui/tag-picker";
 
 import type { ImageUploadConfig } from "../content/image-upload";
 import {
@@ -32,7 +33,6 @@ import { CoverField, type CoverValue } from "./cover-field";
 import { LanguageField, type TranslationTarget } from "./language-field";
 import { PinField } from "./pin-field";
 import { SubmitButton } from "./submit-button";
-import { TagPicker } from "./tag-picker";
 
 /** Post settings edited in the publish dialog (ADR-0035). */
 export interface PostSettings {

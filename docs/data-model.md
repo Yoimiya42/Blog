@@ -5,7 +5,7 @@
 
 ## Implemented tables
 
-Issue #38 implements only these tables. Every other field in the logical model is deferred and added by a later migration.
+Better Auth tables are not listed. Every other field in the logical model is deferred and added by a later migration.
 
 | Table | Fields |
 |---|---|
@@ -20,6 +20,9 @@ Issue #38 implements only these tables. Every other field in the logical model i
 | `MomentMedia` | `momentId`, `mediaId`, `position` |
 | `PostView` | `postId`, `count` |
 | `Reaction` | `targetType`, `targetId`, `visitorId`, `kind`, `createdAt` |
+| `Item` | `id`, `type`, `title`, `originalTitle`, `originalLanguage`, `creator`, `year`, `status`, `pace`, `score`, `recommendation`, `coverId`, `source`, `externalId`, `externalUrl`, `meta`, `createdAt`, `updatedAt`, `deletedAt` |
+| `ItemExperience` | `id`, `itemId`, `startedOn`, `finishedOn`, `city`, `createdAt` |
+| `ItemFacet` | `itemId`, `facet`, `value`, `position` |
 
 - `status` accepts `DRAFT` and `PUBLISHED` only. `SCHEDULED` and `ARCHIVED` are deferred with FR-ADMIN-07 scheduling.
 - `publishedAt` is set on first publication and survives unpublishing. `slug` is immutable once `publishedAt` is set.
@@ -40,18 +43,9 @@ Issue #38 implements only these tables. Every other field in the logical model i
 - `MomentMedia` orders a moment's images by `position`, `0` to `8`. Each image appears at most once per moment. A deleted `Media` row stays referenced and is left out of the feed.
 - `EditorBackground` is the owner default. `PostEditorBackground` holds a post's own choice and overrides the default; deleting the row returns the post to the default. It lives outside `Post`, so it never changes `Post.updatedAt`.
 
-## Life list tables (planned)
+### Life list
 
-Decided by ADR-0048; not migrated yet. M2 creates `Item`, `ItemExperience`, `ItemFacet`, and `Media.kind`. M3 creates `Collection` and `CollectionItem`.
-
-| Table | Fields |
-|---|---|
-| `Item` | `id`, `type`, `title`, `originalTitle`, `originalLanguage`, `creator`, `year`, `status`, `pace`, `score`, `recommendation`, `coverId`, `source`, `externalId`, `externalUrl`, `meta`, `createdAt`, `updatedAt`, `deletedAt` |
-| `ItemExperience` | `id`, `itemId`, `startedOn`, `finishedOn`, `city`, `createdAt` |
-| `ItemFacet` | `itemId`, `facet`, `value`, `position` |
-| `Collection` | `id`, `category`, `title`, `description`, `ranked`, `createdAt`, `updatedAt`, `deletedAt` |
-| `CollectionItem` | `collectionId`, `itemId`, `position`, `note` |
-| `Media` | Gains `kind`: `UPLOAD` or `COVER` |
+Decided by ADR-0048.
 
 - `type` is `FILM`, `SERIES`, `DOCUMENTARY`, `ANIME`, `BOOK`, `GAME`, `SONG`, or `CLASSICAL`. `status` is `WISHLIST`, `DOING`, `DONE`, or `DROPPED`. The application checks both.
 - `title` is the Chinese title when there is one. `originalLanguage` is the language tag of `originalTitle` (ADR-0047).
@@ -63,6 +57,17 @@ Decided by ADR-0048; not migrated yet. M2 creates `Item`, `ItemExperience`, `Ite
 - `startedOn` and `finishedOn` are partial dates: `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`. Either may be null.
 - `facet` starts with `TAG`, `COUNTRY`, and `GENRE`.
 - `meta` holds display-only fields per type, among them the public score (OQ-15).
+- `pace`, `coverId`, `source`, `externalId`, `externalUrl`, and `meta` have no writer yet. The admin form edits the first `ItemExperience` of an entry and creates it once a date or a city is known.
+
+## Life list tables (planned)
+
+Decided by ADR-0048; not migrated yet. M2 adds `Media.kind`. M3 creates `Collection` and `CollectionItem`.
+
+| Table | Fields |
+|---|---|
+| `Collection` | `id`, `category`, `title`, `description`, `ranked`, `createdAt`, `updatedAt`, `deletedAt` |
+| `CollectionItem` | `collectionId`, `itemId`, `position`, `note` |
+| `Media` | Gains `kind`: `UPLOAD` or `COVER` |
 
 ## Planned entities (draft)
 

@@ -153,7 +153,7 @@ Adding a type (podcast, exhibition, album) must not duplicate the film module.
 ```ts
 export const contentTypes = {
   FILM: {
-    label: '电影',
+    adminLabel: 'Film',
     category: 'movies',              // /life/movies
     icon: FilmIcon,
     coverAspect: '2/3',
@@ -167,6 +167,8 @@ export const contentTypes = {
   SONG:   { /* category: 'music',  provider: 'apple'   */ },
 } satisfies Record<string, ContentTypeConfig>
 ```
+
+The file holds the fields in use: `adminLabel` and `category`. The others arrive with the slice that reads them.
 
 List pages, entry cards, and admin forms render from this config (ADR-0048). A new content type is one entry here, with no changes elsewhere.
 
@@ -256,7 +258,7 @@ Any failing row is an architectural defect.
 
 **Testing.**
 - Vitest for service-layer logic, utilities, zod schemas, authorisation. UI coverage is not a target.
-- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it, post a moment, type while a page loads, and the phone layout. Cap at 10. `npm run test:e2e` serves the built Worker with an empty local database and a throwaway owner; no mail is sent. The sign-in code is recovered from its stored hash.
+- Playwright for critical-path smoke tests only: homepage loads, admin login, publish a post, view it, post a moment, add a life list entry, type while a page loads, and the phone layout. Cap at 10. `npm run test:e2e` serves the built Worker with an empty local database and a throwaway owner; no mail is sent. The sign-in code is recovered from its stored hash.
 - Database tests run against an isolated D1-compatible test database with a deterministic owner-safe seed path. `tests/helpers/d1.ts` starts an in-memory D1 from `tests/wrangler.test.jsonc` and replays every migration.
 - v1 covers authorisation and validation only. v1.5 adds key business logic and E2E smoke. Coverage percentage is not a goal.
 
