@@ -1,4 +1,5 @@
 import vinextHandler from "vinext/server/fetch-handler";
+import { BACKUP_CRON, runBackup } from "../src/features/backup";
 import {
   MEDIA_UPLOAD_PATH,
   serveMedia,
@@ -36,8 +37,15 @@ export default {
     return (vinextHandler as FetchHandler).fetch(request, env, ctx);
   },
 
-  // Daily cron: the retention periods stated on /blog/privacy (ADR-0043).
-  async scheduled(_controller: ScheduledController, env: Env) {
+  // Two triggers, so a failure of one does not stop the other.
+  async scheduled(controller: ScheduledController, env: Env) {
+    if (controller.cron === BACKUP_CRON) {
+      const backup = await runBackup(env.DB, env.BACKUP);
+      console.log(JSON.stringify({ event: "backup.stored", ...backup }));
+      return;
+    }
+
+    // Daily: the retention periods stated on /blog/privacy (ADR-0043).
     const purged = await purgeExpiredRecords(env.DB);
     console.log(JSON.stringify({ event: "retention.purged", ...purged }));
   },

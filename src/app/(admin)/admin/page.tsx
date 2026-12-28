@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { requireOwner } from "@/features/auth";
+import { BackupStatusLine, getBackupStatus } from "@/features/backup";
 import { getMediaService, MEDIA_UPLOAD_CONFIG } from "@/features/media";
 import { MomentComposer } from "@/features/moment";
 import {
@@ -20,9 +21,10 @@ const RECENT_LIMIT = 5;
  */
 export default async function AdminPage() {
   const session = await requireOwner();
-  const [groups, media] = await Promise.all([
+  const [groups, media, backup] = await Promise.all([
     getPostService().then((service) => service.listByStatus(session)),
     getMediaService().then((service) => service.list(session)),
+    getBackupStatus(),
   ]);
 
   return (
@@ -48,6 +50,7 @@ export default async function AdminPage() {
         />
         <Stat href="/admin/media" label="Images" value={media.length} />
       </ul>
+      {backup && <BackupStatusLine status={backup} />}
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
         <RecentList

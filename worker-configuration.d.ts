@@ -3,6 +3,7 @@
 // Runtime types generated with workerd@1.20260831.1 2026-09-03 nodejs_compat
 interface __BaseEnv_Env {
 	MEDIA: R2Bucket;
+	BACKUP: R2Bucket;
 	DB: D1Database;
 	CF_VERSION_METADATA: WorkerVersionMetadata;
 	ASSETS: Fetcher;

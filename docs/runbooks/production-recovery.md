@@ -40,6 +40,41 @@ For `blog-preview`, replace the name with `PREVIEW_DB --config wrangler.preview-
 
 A restore discards every write after the bookmark, including sessions and login codes. Rehearse on `blog-preview` before restoring production.
 
+## Restore from a weekly backup
+
+Use this when Time Travel cannot help: the change is older than 7 days, or the database is gone. Design: ADR-0049.
+
+The production Worker writes `d1/<date>.jsonl` to the private bucket `blog-backup-production` every Sunday at 03:47 UTC. The admin home shows the date of the newest one. An export holds the owner's email address and visitor identifiers: keep it out of the repository, and delete local copies after use.
+
+1. Download the export. The same command makes a copy to keep outside Cloudflare.
+
+   ```bash
+   npx wrangler r2 object get blog-backup-production/d1/<date>.jsonl --remote --file <path>
+   ```
+
+2. Create a new database and note its id. The script refuses a database that holds any table.
+
+   ```bash
+   npx wrangler d1 create <name> --location weur --update-config=false
+   ```
+
+3. Restore. The script applies the migrations up to the one in the export, inserts the rows, and compares them with the export.
+
+   ```bash
+   node scripts/restore-backup.mjs --file <path> --name <name> --id <database id>
+   ```
+
+4. To put it into production, set `database_name` and `database_id` of the top-level `DB` binding in `wrangler.jsonc`, and merge. Migrations newer than the export are then applied as usual (`d1-migrations.md`). The owner signs in again, because sessions are not in the export.
+
+Step 4 has not been rehearsed. Images are not in the export; they stay in `blog-media-production`.
+
+The bucket is not in version control. To recreate it:
+
+```bash
+npx wrangler r2 bucket create blog-backup-production --location weur --update-config=false
+npx wrangler r2 bucket lifecycle add blog-backup-production expire-exports d1/ --expire-days 90
+```
+
 ## Secret changes deploy a version
 
 Adding or changing a secret, in the dashboard or with `wrangler secret put`, creates a new version from the latest uploaded version and deploys it at once. It does not fork the active deployment. Check `wrangler deployments list` after every secret change.
@@ -65,5 +100,12 @@ D1 Time Travel, on `blog-preview`:
 1. Recorded bookmark `00000004-00000000-00005123-52c76b4f381f70d80a08222336b8620e` with zero `user` rows.
 2. Inserted one marker row; `user` held one row.
 3. Restored to the bookmark; `user` held zero rows and `d1_migrations` still held five.
+
+Weekly backup, on 2026-12-28 for Issue #178:
+
+1. Ran the export code on the owner's computer with remote bindings to `blog-production` and `blog-backup-production`. It stored 14 rows, 4,042 bytes.
+2. Restored that object into a new database, `blog-restore-rehearsal`. All 13 migrations applied, and every row matched the export.
+3. A separate query gave the same counts, content length, view total, and post versions on both databases. The restored one held no session.
+4. A second restore into the same database was refused before any migration ran. The database was then deleted.
 
 Not rehearsed: a Time Travel restore on `blog-production`. Issue #38 rehearsed a restore across a schema migration on `blog-preview`; see `d1-migrations.md`.

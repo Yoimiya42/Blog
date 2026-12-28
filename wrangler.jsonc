@@ -17,9 +17,10 @@
   "cache": {
     "enabled": true,
   },
-  // Daily retention purge (ADR-0043).
+  // Daily retention purge (ADR-0043), and the weekly database backup
+  // (ADR-0049). Cloudflare counts weekdays from 1 = Sunday.
   "triggers": {
-    "crons": ["17 3 * * *"],
+    "crons": ["17 3 * * *", "47 3 * * 1"],
   },
   "version_metadata": {
     "binding": "CF_VERSION_METADATA",
@@ -49,6 +50,11 @@
     {
       "binding": "MEDIA",
       "bucket_name": "blog-media-production",
+    },
+    // Weekly database exports (ADR-0049). Never public, never in Previews.
+    {
+      "binding": "BACKUP",
+      "bucket_name": "blog-backup-production",
     },
   ],
   "vars": {

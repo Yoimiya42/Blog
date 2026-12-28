@@ -80,6 +80,7 @@ src/
       schema.ts               #   zod schemas and inferred types
       index.ts                #   Sole public export
     moment/  item/  photo/  comment/  auth/  media/  tag/
+    backup/                   # Weekly database export and its status line (ADR-0049)
   components/
     ui/                       # Admin primitives; public pages may use custom components
     layout/
@@ -260,7 +261,7 @@ Any failing row is an architectural defect.
 - Workers Builds deploys `main` to production with `wrangler deploy` and every other branch to a Worker Preview with `wrangler preview`. Procedures: `runbooks/`.
 - Husky and lint-staged gate commits locally.
 
-**Database operations.** Wrangler creates and applies committed SQL migrations to the selected D1 environment. A deterministic seed populates a new environment. Rehearse D1 Time Travel restore before launch; an untested backup is not a backup. Review query plans, row-read volume, and repeated query patterns after launch.
+**Database operations.** Wrangler creates and applies committed SQL migrations to the selected D1 environment. A deterministic seed populates a new environment. Rehearse D1 Time Travel restore before launch; an untested backup is not a backup. A weekly cron exports the lasting tables to a private bucket; a new table is added to the export or to its list of exclusions (ADR-0049). Review query plans, row-read volume, and repeated query patterns after launch.
 
 **Observability.** Workers Logs records an invocation log, with CPU and wall time, for every production and preview request; previews take their own `previews.observability` block. Query it through the Workers Observability API. Structured logs cover login, publish, upload, and delete. Error and availability providers require a separate decision and mainland reachability check. Traffic analytics are deferred beyond v1.
 

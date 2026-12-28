@@ -57,6 +57,10 @@ describe("personal site privacy notice", () => {
     expect(siteConfig.contactEmail).not.toBe(homeContent.contact?.email);
   });
 
+  it("states how long backups are kept (ADR-0049)", () => {
+    expect(personalNotice).toMatch(/each copy is deleted after 90 days/);
+  });
+
   it("states the same log retention period as the homepage notice", () => {
     const period = /keeps those logs for ([^.]+)\./;
 
