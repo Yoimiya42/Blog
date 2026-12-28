@@ -27,7 +27,7 @@ A version carries its own bindings. Rolling back across a binding change also sw
 
 ## Restore a D1 database
 
-Time Travel restores a database to any point in the last 30 days. Record a bookmark before a risky change.
+Time Travel restores a database to any point in the last 7 days on Workers Free; Workers Paid extends this to 30. Record a bookmark before a risky change.
 
 ```bash
 npx wrangler d1 time-travel info blog-production
