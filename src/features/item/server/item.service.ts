@@ -12,12 +12,15 @@ import { isInOrder, parsePartialDate } from "../partial-date";
 import {
   ITEM_CITY_MAX_LENGTH,
   ITEM_CREATOR_MAX_LENGTH,
+  ITEM_EXPERIENCES_MAX,
   ITEM_RECOMMENDATION_MAX_LENGTH,
   ITEM_STATUSES,
   ITEM_TITLE_MAX_LENGTH,
   ITEMS_PER_PAGE,
   ItemAccessDeniedError,
   ORIGINAL_LANGUAGES,
+  type ExperienceErrorKey,
+  type ExperienceInput,
   type Item,
   type ItemDetails,
   type ItemExperience,
@@ -107,26 +110,48 @@ type Parsed =
   | {
       ok: true;
       details: ItemDetails;
-      experience: Omit<ItemExperience, "id"> | null;
+      /** Ids are as submitted: blank or unknown until `toExperiences`. */
+      experiences: ItemExperience[];
     }
   | { ok: false; fieldErrors: ItemFieldErrors };
 
 function parse(input: ItemInput, now: Date): Parsed {
   const fieldErrors: ItemFieldErrors = {};
 
-  function readText(field: ItemField, max: number, text: string): string {
-    if ([...text].length > max) fieldErrors[field] = `Max ${max} characters`;
+  function readText(
+    key: ItemField | ExperienceErrorKey,
+    max: number,
+    text: string,
+  ): string {
+    if ([...text].length > max) fieldErrors[key] = `Max ${max} characters`;
     return text;
   }
 
-  function readDate(field: "startedOn" | "finishedOn"): string | null {
-    const raw = input[field].trim();
-    if (raw === "") return null;
+  function readDate(key: ExperienceErrorKey, raw: string): string | null {
+    if (raw.trim() === "") return null;
     const date = parsePartialDate(raw);
     if (date === null) {
-      fieldErrors[field] = "No such date. Use 2025, 2025-10, or 2025-10-03.";
+      fieldErrors[key] = "No such date. Use 2025, 2025-10, or 2025-10-03.";
     }
     return date;
+  }
+
+  function readExperience(raw: ExperienceInput, index: number): ItemExperience {
+    const startedOn = readDate(`experiences.${index}.startedOn`, raw.startedOn);
+    const finishedOn = readDate(
+      `experiences.${index}.finishedOn`,
+      raw.finishedOn,
+    );
+    if (startedOn && finishedOn && !isInOrder(startedOn, finishedOn)) {
+      fieldErrors[`experiences.${index}.finishedOn`] =
+        "The finish is before the start";
+    }
+    const city = readText(
+      `experiences.${index}.city`,
+      ITEM_CITY_MAX_LENGTH,
+      toLine(raw.city),
+    );
+    return { id: raw.id, startedOn, finishedOn, city: city || null };
   }
 
   if (!Object.hasOwn(contentTypes, input.type)) {
@@ -182,12 +207,10 @@ function parse(input: ItemInput, now: Date): Parsed {
   const tags = parseTagNames(input.tags);
   if (!tags.ok) fieldErrors.tags = tags.message;
 
-  const startedOn = readDate("startedOn");
-  const finishedOn = readDate("finishedOn");
-  if (startedOn && finishedOn && !isInOrder(startedOn, finishedOn)) {
-    fieldErrors.finishedOn = "The finish is before the start";
+  if (input.experiences.length > ITEM_EXPERIENCES_MAX) {
+    fieldErrors.experiences = `Max ${ITEM_EXPERIENCES_MAX} viewings`;
   }
-  const city = readText("city", ITEM_CITY_MAX_LENGTH, toLine(input.city));
+  const experiences = input.experiences.map(readExperience);
 
   if (!tags.ok || Object.keys(fieldErrors).length > 0) {
     return { ok: false, fieldErrors };
@@ -210,10 +233,7 @@ function parse(input: ItemInput, now: Date): Parsed {
       recommendation,
       tags: tags.names,
     },
-    experience:
-      startedOn || finishedOn || city
-        ? { startedOn, finishedOn, city: city || null }
-        : null,
+    experiences,
   };
 }
 
@@ -334,6 +354,23 @@ export function createItemService({
       if (!other || other === itemId) throw error;
       return { ok: false, reason: "listed", itemId: other };
     }
+  }
+
+  /**
+   * A viewing keeps its id only when the entry has it. Any other id comes from
+   * the browser and could name a viewing of another entry.
+   */
+  function toExperiences(
+    submitted: ItemExperience[],
+    stored: ItemExperience[],
+  ): ItemExperience[] {
+    const known = new Set(stored.map(({ id }) => id));
+
+    return submitted.map((experience) => ({
+      ...experience,
+      // Deleting makes a repeated id new as well.
+      id: known.delete(experience.id) ? experience.id : newExperienceId(),
+    }));
   }
 
   /** An unused cover stays in the library, where the owner can delete it. */
@@ -503,7 +540,7 @@ export function createItemService({
         items.insert(
           newId(),
           parsed.details,
-          parsed.experience && { id: newExperienceId(), ...parsed.experience },
+          toExperiences(parsed.experiences, []),
           parsed.work ?? null,
           now(),
         ),
@@ -529,17 +566,12 @@ export function createItemService({
       const current = await items.findById(id);
       if (!current) return { ok: false, reason: "not_found" };
 
-      const experienceId = current.experience?.id ?? null;
       const result = await writeWork(parsed.work, id, () =>
         items.update(
           id,
           {
             details: parsed.details,
-            experience: parsed.experience && {
-              id: experienceId ?? newExperienceId(),
-              ...parsed.experience,
-            },
-            removeExperienceId: parsed.experience ? null : experienceId,
+            experiences: toExperiences(parsed.experiences, current.experiences),
             work: parsed.work,
           },
           now(),
@@ -555,6 +587,31 @@ export function createItemService({
         ok: false,
         reason: (await items.findById(id)) ? "conflict" : "not_found",
       };
+    },
+
+    /**
+     * Adds a viewing without the form (FR-LIFE-14). `rawDate` is today where
+     * the owner is, which the server cannot know.
+     */
+    async addViewing(
+      actor: ItemActor,
+      id: string,
+      rawDate: string,
+    ): Promise<"added" | "refused" | "not_found"> {
+      assertOwner(actor);
+      const date = parsePartialDate(rawDate);
+      // A whole day only: the form takes the vaguer dates.
+      if (date?.length !== 10) return "refused";
+      const added = await items.addFinished(
+        id,
+        newExperienceId(),
+        newExperienceId(),
+        date,
+        now(),
+      );
+      if (added) return "added";
+
+      return (await items.findById(id)) ? "refused" : "not_found";
     },
 
     /** Returns false when the entry was already gone. */

@@ -8,9 +8,11 @@ import { contentTypes } from "@/config/content-types";
 import {
   ITEM_STATUS_LABELS,
   ITEM_TITLE_MAX_LENGTH,
+  timesSeen,
   type Item,
 } from "../schema";
 import type { ItemPage } from "../server/item.service";
+import { AddViewingButton } from "./add-viewing-button";
 import { DeleteItemButton } from "./delete-item-button";
 
 const LIST_PATH = "/admin/life";
@@ -25,11 +27,15 @@ function pageHref(query: string, page: number): string {
 }
 
 function facts(item: Item): string {
+  const [latest] = item.experiences;
+  const times = timesSeen(item.status, item.experiences);
+
   return [
     contentTypes[item.type].adminLabel,
     item.year,
     ITEM_STATUS_LABELS[item.status],
-    item.experience?.finishedOn ?? item.experience?.startedOn,
+    latest?.finishedOn ?? latest?.startedOn,
+    times > 1 ? `${times} viewings` : null,
   ]
     .filter((fact) => fact !== null && fact !== undefined)
     .join(" · ");
@@ -111,6 +117,10 @@ export function ItemAdminList({ list }: { list: ItemPage }) {
                   {item.score}
                 </span>
               )}
+              {/* The owner sets the status, never a date (ADR-0048). */}
+              {item.status === "DONE" ? (
+                <AddViewingButton itemId={item.id} />
+              ) : null}
               <DeleteItemButton itemId={item.id} />
             </li>
           ))}

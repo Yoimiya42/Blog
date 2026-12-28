@@ -141,6 +141,8 @@ describe("public life list", () => {
       status: "DONE",
       score: null,
       recommendation: "",
+      timesSeen: 0,
+      viewings: [],
       cover: null,
       source: { name: "NeoDB", url: "https://neodb.social/movie/a" },
     });
@@ -173,6 +175,8 @@ describe("life list markup", () => {
     status: "DONE",
     score: null,
     recommendation: "",
+    timesSeen: 1,
+    viewings: [],
     cover: null,
     source: null,
   };
@@ -200,6 +204,50 @@ describe("life list markup", () => {
       expect(html).toContain("弃了");
       expect(html).toMatch(/评分<\/span>3/);
     }
+  });
+
+  it("says how often and when, and leaves out what is unknown", () => {
+    const text = (item: Partial<PublicItem>) =>
+      card({ ...bare, ...item }).replace(/<[^>]+>/g, "|");
+    const one = (startedOn: string | null, finishedOn: string | null) => ({
+      startedOn,
+      finishedOn,
+      city: null,
+    });
+
+    expect(card(bare)).not.toContain("life-card__viewings");
+    const seen = text({
+      timesSeen: 4,
+      viewings: [
+        { ...one(null, "2026-12-28"), city: "上海" },
+        one("2024-10", "2025"),
+        { ...one(null, null), city: "伦敦" },
+      ],
+    });
+    expect(seen).toMatch(/看过 4 次/);
+    expect(seen).toMatch(/2026年12月28日\|+ · 上海/);
+    expect(seen).toMatch(/2024年10月\|+至\|+2025年\|/);
+    expect(seen).toMatch(/\|伦敦\|/);
+
+    const again = { status: "DOING", timesSeen: 1 } as const;
+    expect(text({ ...again, viewings: [one("2026-12", null)] })).toMatch(
+      /看过 1 次.*2026年12月\|+开始/,
+    );
+    expect(card({ ...bare, viewings: [one(null, "2025-10")] })).toContain(
+      '<time dateTime="2025-10">2025年10月</time>',
+    );
+  });
+
+  it("gives the page every viewing without its id", async () => {
+    await insert("often", {}, ["2025", null, "2025-10"]);
+
+    expect(await service.get("movies", id("often"))).toMatchObject({
+      timesSeen: 3,
+      viewings: [
+        { startedOn: null, finishedOn: "2025-10", city: null },
+        { startedOn: null, finishedOn: "2025", city: null },
+      ],
+    });
   });
 
   it("names the source on the card and links to its page", () => {

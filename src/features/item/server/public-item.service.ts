@@ -7,7 +7,9 @@ import { WORK_SOURCES } from "@/lib/metadata";
 
 import {
   PUBLIC_ITEMS_PER_PAGE,
+  timesSeen,
   type Item,
+  type ItemExperience,
   type ItemStatus,
   type OriginalLanguage,
 } from "../schema";
@@ -31,6 +33,9 @@ export interface PublicItem {
   status: ItemStatus;
   score: number | null;
   recommendation: string;
+  timesSeen: number;
+  /** Viewings with something to tell, newest first. */
+  viewings: Omit<ItemExperience, "id">[];
   cover: ItemCover | null;
   /** Where the facts come from. The source's terms require name and link. */
   source: { name: string; url: string } | null;
@@ -71,6 +76,17 @@ export function createPublicItemService({
         status: item.status,
         score: item.score,
         recommendation: item.recommendation,
+        timesSeen: timesSeen(item.status, item.experiences),
+        viewings: item.experiences
+          .filter(
+            ({ startedOn, finishedOn, city }) =>
+              startedOn !== null || finishedOn !== null || city !== null,
+          )
+          .map(({ startedOn, finishedOn, city }) => ({
+            startedOn,
+            finishedOn,
+            city,
+          })),
         cover: cover
           ? {
               url: cover.url,

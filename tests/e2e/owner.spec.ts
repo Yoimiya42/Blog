@@ -156,5 +156,21 @@ test.describe("on a phone", () => {
     // Public at once, and last finished first.
     await page.goto("/life/movies");
     await expect(page.getByRole("listitem").first()).toContainText(title);
+
+    // Seen again: one tap, and the card counts it (FR-LIFE-14).
+    await page.goto("/admin/life");
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: title })
+      .getByRole("button", { name: "Seen again today" })
+      .tap();
+    await expect(
+      page.getByText("Viewing added for today.").first(),
+    ).toBeVisible();
+    await page.goto("/life/movies");
+    await page.getByRole("link", { name: title }).tap();
+    const card = page.getByRole("dialog");
+    await expect(card.getByText("看过 2 次")).toBeVisible();
+    await expect(card.getByText("2025年2月3日")).toBeVisible();
   });
 });

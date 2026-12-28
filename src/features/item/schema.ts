@@ -61,7 +61,13 @@ export const ITEMS_PER_PAGE = 50;
 /** Fills whole rows of the public grid at three, four, and five columns. */
 export const PUBLIC_ITEMS_PER_PAGE = 60;
 
-/** One viewing. Dates are partial (ADR-0048). */
+/** Far above any real history; bounds one save. */
+export const ITEM_EXPERIENCES_MAX = 50;
+
+/**
+ * One viewing. Dates are partial (ADR-0048). One without any date is still a
+ * viewing: the owner saw the work and does not know when.
+ */
 export interface ItemExperience {
   id: string;
   startedOn: string | null;
@@ -92,8 +98,8 @@ export interface ItemDetails {
 
 export interface Item extends ItemDetails {
   id: string;
-  /** The first viewing. Null until a date or a city is known. */
-  experience: ItemExperience | null;
+  /** Every viewing, newest first; those without a date come last. */
+  experiences: ItemExperience[];
   /** May name a deleted image. */
   coverId: string | null;
   /** Null for an entry typed by hand. */
@@ -112,13 +118,17 @@ export type ItemField =
   | "status"
   | "score"
   | "recommendation"
-  | "tags"
-  | "startedOn"
-  | "finishedOn"
-  | "city";
+  | "tags";
+
+export type ExperienceField = "startedOn" | "finishedOn" | "city";
+
+/** One viewing as the form holds it. A blank id marks a new one. */
+export type ExperienceInput = Record<ExperienceField | "id", string>;
 
 /** Raw form input. Every field is validated by the service. */
-export type ItemInput = Record<ItemField, string>;
+export type ItemInput = Record<ItemField, string> & {
+  experiences: ExperienceInput[];
+};
 
 /** A stored entry as the form shows it. */
 export function toItemInput(item: Item): ItemInput {
@@ -133,13 +143,21 @@ export function toItemInput(item: Item): ItemInput {
     score: item.score === null ? "" : String(item.score),
     recommendation: item.recommendation,
     tags: item.tags.join(", "),
-    startedOn: item.experience?.startedOn ?? "",
-    finishedOn: item.experience?.finishedOn ?? "",
-    city: item.experience?.city ?? "",
+    experiences: item.experiences.map((experience) => ({
+      id: experience.id,
+      startedOn: experience.startedOn ?? "",
+      finishedOn: experience.finishedOn ?? "",
+      city: experience.city ?? "",
+    })),
   };
 }
 
-export type ItemFieldErrors = Partial<Record<ItemField, string>>;
+/** Names a field of one viewing by its place in the submitted list. */
+export type ExperienceErrorKey = `experiences.${number}.${ExperienceField}`;
+
+export type ItemErrorKey = ItemField | "experiences" | ExperienceErrorKey;
+
+export type ItemFieldErrors = Partial<Record<ItemErrorKey, string>>;
 
 export type ItemMutationResult =
   /** `coverFailed`: the entry is saved, but not with the cover asked for. */
@@ -157,6 +175,20 @@ export type ItemMutationResult =
       source: WorkSource;
       failure: WorkFailure | "not_found";
     };
+
+/**
+ * How often a work was seen. A finished work counts every viewing, dated or
+ * not. While one is open or planned, only the finished ones count. The dates of
+ * a dropped work say when it was dropped, so it counts none (FR-LIFE-02).
+ */
+export function timesSeen(
+  status: ItemStatus,
+  viewings: readonly Pick<ItemExperience, "finishedOn">[],
+): number {
+  if (status === "DONE") return viewings.length;
+  if (status === "DROPPED") return 0;
+  return viewings.filter((viewing) => viewing.finishedOn !== null).length;
+}
 
 /** The permanent address of an entry (ADR-0047). */
 export function itemPath(category: LifeCategory, id: string): string {

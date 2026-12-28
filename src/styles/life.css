@@ -225,13 +225,37 @@ html:has(.life-card:modal) {
   overflow-wrap: anywhere;
 }
 
-.formal .life-card__source {
+.formal .life-card__foot {
   grid-column: 1 / -1;
   align-self: end;
+}
+
+/* Nothing to say, and no gap where it would stand. */
+.formal .life-card__foot:empty {
+  display: none;
+}
+
+.formal .life-card__viewings {
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.formal .life-card__viewings p {
+  color: var(--foreground);
+}
+
+.formal .life-card__source {
   /* The link is tall enough to tap; the text keeps its place. */
   margin-block: -0.75rem;
   font-size: var(--text-xs);
   color: var(--muted-foreground);
+}
+
+.formal .life-card__viewings + .life-card__source {
+  margin-top: 0;
 }
 
 .formal .life-card__source a {
@@ -265,11 +289,11 @@ html:has(.life-card:modal) {
   }
 
   .formal .life-card__line,
-  .formal .life-card__source {
+  .formal .life-card__foot {
     grid-column: 2;
   }
 
-  .formal .life-card__source {
+  .formal .life-card__foot {
     grid-row: 3;
   }
 

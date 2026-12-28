@@ -56,11 +56,13 @@ Decided by ADR-0048.
 - `pace` is `MAIN` or `CASUAL` for a long-running game and null otherwise.
 - `updatedAt` is the concurrency token, as for `Post`. Deletion is soft through `deletedAt`.
 - `startedOn` and `finishedOn` are partial dates: `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`. Either may be null.
+- Each `ItemExperience` is one viewing. A row without a date is a viewing the owner cannot date, and counts. An entry holds at most 50. Newest first is `finishedOn`, else `startedOn`, as text in descending order; rows without either come last.
+- A finished work was seen once per row. A work in progress or on the wishlist counts only rows with `finishedOn`; a dropped work counts none.
 - `facet` starts with `TAG`, `COUNTRY`, and `GENRE`.
 - `meta` holds display-only fields per type, among them the public score (OQ-15).
 - `source` is `NEODB` or `BANGUMI`, `externalId` is the id of the work there, and `externalUrl` is its public page. The Worker writes all three from the source's own answer (ADR-0046); all are null for an entry typed by hand. At most one non-deleted entry holds a work.
 - `coverId` names a `Media` row of kind `COVER` that no other entry uses. Changing the cover or deleting the entry deletes the old one. It may still name a deleted cover; the entry then shows its placeholder.
-- `pace` and `meta` have no writer yet. The admin form edits the first `ItemExperience` of an entry and creates it once a date or a city is known.
+- `pace` and `meta` have no writer yet.
 
 ## Life list tables (planned)
 

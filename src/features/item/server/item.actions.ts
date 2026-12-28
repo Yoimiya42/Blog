@@ -10,6 +10,7 @@ import { isWorkSource, WORK_SOURCES } from "@/lib/metadata";
 import { FILL_FIELDS, type CoverChange, type WorkChange } from "../fill";
 import {
   fromItemVersion,
+  type ExperienceInput,
   type ItemField,
   type ItemFieldErrors,
   type ItemInput,
@@ -30,8 +31,44 @@ export interface ItemFormState {
   listedId?: string;
 }
 
-/** A forged request can send files or repeat a field; treat those as blank. */
-function readInput(formData: FormData): ItemInput {
+const UNREADABLE: ItemFormState = {
+  fieldErrors: {},
+  formError: "Not saved. Reload the page and try again.",
+};
+
+/** The viewings travel as one JSON field. Null for a malformed one. */
+function readExperiences(formData: FormData): ExperienceInput[] | null {
+  let list: unknown;
+  try {
+    list = JSON.parse(String(formData.get("experiences")));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(list)) return null;
+
+  return list.map((entry: unknown) => {
+    const read = (name: keyof ExperienceInput) => {
+      const value = (entry as Record<string, unknown> | null)?.[name];
+      return typeof value === "string" ? value : "";
+    };
+    return {
+      id: read("id"),
+      startedOn: read("startedOn"),
+      finishedOn: read("finishedOn"),
+      city: read("city"),
+    };
+  });
+}
+
+/**
+ * A forged request can send files or repeat a field; treat those as blank.
+ * Null without a readable list of viewings: read as empty, it would delete
+ * them all.
+ */
+function readInput(formData: FormData): ItemInput | null {
+  const experiences = readExperiences(formData);
+  if (!experiences) return null;
+
   const read = (name: ItemField) => {
     const value = formData.get(name);
     return typeof value === "string" ? value : "";
@@ -48,9 +85,7 @@ function readInput(formData: FormData): ItemInput {
     score: read("score"),
     recommendation: read("recommendation"),
     tags: read("tags"),
-    startedOn: read("startedOn"),
-    finishedOn: read("finishedOn"),
-    city: read("city"),
+    experiences,
   };
 }
 
@@ -136,9 +171,12 @@ export async function createItemAction(
   const session = await requireOwner();
   const service = await getItemService();
 
+  const input = readInput(formData);
+  if (!input) return UNREADABLE;
+
   const result = await service.create(
     session,
-    readInput(formData),
+    input,
     readWorkChange(formData),
     readCoverChange(formData),
   );
@@ -164,10 +202,13 @@ export async function updateItemAction(
   const ifUpdatedAt = fromItemVersion(formData.get("version"));
   if (!ifUpdatedAt) return failure({ ok: false, reason: "conflict" });
 
+  const input = readInput(formData);
+  if (!input) return UNREADABLE;
+
   const result = await service.update(
     session,
     itemId,
-    readInput(formData),
+    input,
     ifUpdatedAt,
     readWorkChange(formData),
     readCoverChange(formData),
@@ -193,6 +234,28 @@ export async function pickWorkAction(
 
   const service = await getItemService();
   return service.pickWork(session, source, String(workId), itemId);
+}
+
+/** Adds a viewing dated today from the list, in one tap (FR-LIFE-14). */
+export async function addViewingAction(
+  itemId: string,
+  date: string,
+): Promise<{ ok: boolean; message: string }> {
+  const session = await requireOwner();
+  const service = await getItemService();
+
+  const result = await service.addViewing(session, itemId, String(date));
+  revalidateEntries();
+
+  return result === "added"
+    ? { ok: true, message: "Viewing added for today." }
+    : {
+        ok: false,
+        message:
+          result === "not_found"
+            ? ITEM_GONE
+            : "Today is already there. Open the entry to add another.",
+      };
 }
 
 /** Returns the message the list shows; the caller stays on its page. */

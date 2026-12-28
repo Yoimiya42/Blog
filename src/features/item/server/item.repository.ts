@@ -8,13 +8,14 @@ import {
 } from "@/lib/db/types";
 import type { WorkSource } from "@/lib/metadata";
 
-import type {
-  Item,
-  ItemDetails,
-  ItemExperience,
-  ItemStatus,
-  ItemWork,
-  OriginalLanguage,
+import {
+  ITEM_EXPERIENCES_MAX,
+  type Item,
+  type ItemDetails,
+  type ItemExperience,
+  type ItemStatus,
+  type ItemWork,
+  type OriginalLanguage,
 } from "../schema";
 
 interface ItemRow {
@@ -34,13 +35,13 @@ interface ItemRow {
   external_url: string | null;
   /** JSON array of tag names in position order. */
   tags: string;
-  /** JSON object of the first viewing, or null. */
-  experience: string | null;
+  /** JSON array of the viewings, newest first. */
+  experiences: string;
   created_at: EpochMilliseconds;
   updated_at: EpochMilliseconds;
 }
 
-// One query per page: tags and the first viewing come back as JSON.
+// One query per page: tags and viewings come back as JSON.
 const ITEM_COLUMNS = `id, type, title, original_title, original_language,
   creator, year, status, score, recommendation, cover_id, source, external_id,
   external_url, created_at, updated_at,
@@ -49,12 +50,14 @@ const ITEM_COLUMNS = `id, type, title, original_title, original_language,
      WHERE item_id = item.id AND facet = 'TAG'
      ORDER BY position
    )) AS tags,
-  (SELECT json_object(
+  (SELECT json_group_array(json_object(
      'id', id, 'startedOn', started_on, 'finishedOn', finished_on, 'city', city
-   ) FROM item_experience
-   WHERE item_id = item.id
-   ORDER BY created_at, id
-   LIMIT 1) AS experience`;
+   )) FROM (
+     SELECT * FROM item_experience
+     WHERE item_id = item.id
+     ORDER BY coalesce(finished_on, started_on) DESC, created_at DESC,
+       rowid DESC
+   )) AS experiences`;
 
 // `instr` instead of LIKE: D1 refuses a LIKE pattern above 50 bytes, about 16
 // Chinese characters, and a typed `%` must match itself.
@@ -86,10 +89,7 @@ function toItem(row: ItemRow): Item {
             url: row.external_url!,
           },
     tags: JSON.parse(row.tags) as string[],
-    experience:
-      row.experience === null
-        ? null
-        : (JSON.parse(row.experience) as ItemExperience),
+    experiences: JSON.parse(row.experiences) as ItemExperience[],
     createdAt: fromEpochMilliseconds(row.created_at),
     updatedAt: fromEpochMilliseconds(row.updated_at),
   };
@@ -154,33 +154,42 @@ export function createItemRepository(db: D1Database) {
     return statements;
   }
 
-  /** Writes one viewing by its id when `guard` holds. Others stay. */
-  function experienceUpsert(
+  /**
+   * Makes the viewings of an entry equal to `experiences` when `guard` holds.
+   * One statement each for all of them: Workers Free allows 50 queries per
+   * request. The newest is written last, so it wins a tie in the order.
+   */
+  function experienceReplacement(
     itemId: string,
-    experience: ItemExperience,
+    experiences: readonly ItemExperience[],
     timestamp: EpochMilliseconds,
     guard: Guard,
-  ): D1PreparedStatement {
-    return db
-      .prepare(
-        `INSERT INTO item_experience
-           (id, item_id, started_on, finished_on, city, created_at)
-         SELECT ?, ?, ?, ?, ?, ?
-         WHERE ${guard.sql}
-         ON CONFLICT (id) DO UPDATE SET
-           started_on = excluded.started_on,
-           finished_on = excluded.finished_on,
-           city = excluded.city`,
-      )
-      .bind(
-        experience.id,
-        itemId,
-        experience.startedOn,
-        experience.finishedOn,
-        experience.city,
-        timestamp,
-        ...guard.values,
-      );
+  ): D1PreparedStatement[] {
+    const list = JSON.stringify(experiences.toReversed());
+
+    return [
+      db
+        .prepare(
+          `DELETE FROM item_experience
+           WHERE item_id = ? AND ${guard.sql}
+             AND id NOT IN (SELECT value ->> 'id' FROM json_each(?))`,
+        )
+        .bind(itemId, ...guard.values, list),
+      db
+        .prepare(
+          `INSERT INTO item_experience
+             (id, item_id, started_on, finished_on, city, created_at)
+           SELECT value ->> 'id', ?, value ->> 'startedOn',
+             value ->> 'finishedOn', value ->> 'city', ?
+           FROM json_each(?)
+           WHERE ${guard.sql}
+           ON CONFLICT (id) DO UPDATE SET
+             started_on = excluded.started_on,
+             finished_on = excluded.finished_on,
+             city = excluded.city`,
+        )
+        .bind(itemId, timestamp, list, ...guard.values),
+    ];
   }
 
   async function findLive(id: string): Promise<Item | null> {
@@ -195,11 +204,11 @@ export function createItemRepository(db: D1Database) {
   }
 
   return {
-    /** The entry, its tags, and its viewing are written in one batch. */
+    /** The entry, its tags, and its viewings are written in one batch. */
     async insert(
       id: string,
       details: ItemDetails,
-      experience: ItemExperience | null,
+      experiences: readonly ItemExperience[],
       work: ItemWork | null,
       now: Date,
     ): Promise<Item> {
@@ -221,9 +230,7 @@ export function createItemRepository(db: D1Database) {
             timestamp,
           ),
         ...tagReplacement(id, details.tags, ALWAYS),
-        ...(experience
-          ? [experienceUpsert(id, experience, timestamp, ALWAYS)]
-          : []),
+        ...experienceReplacement(id, experiences, timestamp, ALWAYS),
       ]);
 
       const created = await findLive(id);
@@ -233,8 +240,7 @@ export function createItemRepository(db: D1Database) {
     },
 
     /**
-     * Replaces the typed fields. `experience` is written by its id;
-     * `removeExperienceId` names a viewing that was cleared. Returns null when
+     * Replaces the typed fields, the tags, and the viewings. Returns null when
      * the entry does not exist, is deleted, or no longer has the `updatedAt`
      * the caller read; in that case nothing changes.
      */
@@ -242,8 +248,7 @@ export function createItemRepository(db: D1Database) {
       id: string,
       change: {
         details: ItemDetails;
-        experience: ItemExperience | null;
-        removeExperienceId: string | null;
+        experiences: readonly ItemExperience[];
         /** Left out to keep the stored one. */
         work?: ItemWork | null;
       },
@@ -261,21 +266,9 @@ export function createItemRepository(db: D1Database) {
       };
 
       const statements = tagReplacement(id, change.details.tags, guard);
-      if (change.experience) {
-        statements.push(
-          experienceUpsert(id, change.experience, timestamp, guard),
-        );
-      }
-      if (change.removeExperienceId !== null) {
-        statements.push(
-          db
-            .prepare(
-              `DELETE FROM item_experience
-               WHERE id = ? AND item_id = ? AND ${guard.sql}`,
-            )
-            .bind(change.removeExperienceId, id, ...guard.values),
-        );
-      }
+      statements.push(
+        ...experienceReplacement(id, change.experiences, timestamp, guard),
+      );
       statements.push(
         db
           .prepare(
@@ -425,6 +418,63 @@ export function createItemRepository(db: D1Database) {
         .all<{ id: string; title: string }>();
 
       return results;
+    },
+
+    /**
+     * Adds one finished viewing and touches nothing else but the version of
+     * the entry. Returns false when the entry is gone, is full, or already has
+     * a viewing finished on that date, so a double tap counts once.
+     *
+     * A finished entry can lack its first viewing: until FR-LIFE-14, one
+     * without a date was not stored. `undatedId` records it, or the repeat
+     * would count as the first.
+     */
+    async addFinished(
+      id: string,
+      experienceId: string,
+      undatedId: string,
+      finishedOn: string,
+      now: Date,
+    ): Promise<boolean> {
+      const timestamp = toEpochMilliseconds(now);
+      const [, added] = await db.batch([
+        db
+          .prepare(
+            `INSERT INTO item_experience (id, item_id, created_at)
+             SELECT ?1, id, ?3 FROM item
+             WHERE id = ?2 AND deleted_at IS NULL AND status = 'DONE'
+               AND NOT EXISTS (
+                 SELECT 1 FROM item_experience WHERE item_id = ?2
+               )`,
+          )
+          .bind(undatedId, id, timestamp),
+        db
+          .prepare(
+            `INSERT INTO item_experience
+               (id, item_id, finished_on, created_at)
+             SELECT ?1, id, ?3, ?4 FROM item
+             WHERE id = ?2 AND deleted_at IS NULL
+               AND (
+                 SELECT count(*) FROM item_experience WHERE item_id = ?2
+               ) < ${ITEM_EXPERIENCES_MAX}
+               AND NOT EXISTS (
+                 SELECT 1 FROM item_experience
+                 WHERE item_id = ?2 AND finished_on = ?3
+               )`,
+          )
+          .bind(experienceId, id, finishedOn, timestamp),
+        // An open edit form lacks the new viewing and would delete it.
+        db
+          .prepare(
+            `UPDATE item SET updated_at = max(?, updated_at + 1)
+             WHERE id = ? AND EXISTS (
+               SELECT 1 FROM item_experience WHERE id = ?
+             )`,
+          )
+          .bind(timestamp, id, experienceId),
+      ]);
+
+      return added.meta.changes > 0;
     },
 
     /** Every tag of a live entry, for the picker. */

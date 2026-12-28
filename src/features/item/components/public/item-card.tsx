@@ -7,6 +7,7 @@ import type { PublicItem } from "../../server/public-item.service";
 import { ItemCover } from "./item-cover";
 import { ItemDialog } from "./item-dialog";
 import { ItemScore, OriginalTitle, statusLabel } from "./item-facts";
+import { ItemViewings } from "./item-viewings";
 
 /**
  * One entry as a card (FR-LIFE-19): a recommendation, not an encyclopedia
@@ -46,14 +47,17 @@ export function ItemCard({
       {item.recommendation ? (
         <p className="life-card__line">{item.recommendation}</p>
       ) : null}
-      {item.source ? (
-        <p className="life-card__source">
-          <a href={item.source.url} rel="noopener noreferrer" target="_blank">
-            资料来自 {item.source.name}
-            <ExternalLink aria-hidden="true" />
-          </a>
-        </p>
-      ) : null}
+      <div className="life-card__foot">
+        <ItemViewings category={category} item={item} />
+        {item.source ? (
+          <p className="life-card__source">
+            <a href={item.source.url} rel="noopener noreferrer" target="_blank">
+              资料来自 {item.source.name}
+              <ExternalLink aria-hidden="true" />
+            </a>
+          </p>
+        ) : null}
+      </div>
     </ItemDialog>
   );
 }

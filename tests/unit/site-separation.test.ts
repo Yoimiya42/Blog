@@ -44,6 +44,8 @@ const film: PublicItem = {
   status: "DOING",
   score: 9,
   recommendation: "一家人的一生。",
+  timesSeen: 2,
+  viewings: [{ startedOn: null, finishedOn: "2025", city: "上海" }],
   cover: null,
   source: { name: "NeoDB", url: "https://neodb.social/movie/abc" },
 };
