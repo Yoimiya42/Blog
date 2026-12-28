@@ -75,6 +75,7 @@ src/
       life/<category>/[id]/page.tsx # Entry opened directly: page 1 with the card open
       life/@card/(.)<category>/[id]/page.tsx # The same address opened from a page
       life/lists/[id]/page.tsx #  One collection with all its works (FR-LIFE-13)
+      life/years/[year]/page.tsx # Everything finished in one year, by day
     api/
   features/                   # Self-contained business modules
     post/
@@ -176,7 +177,7 @@ export const contentTypes = {
 
 The file holds the fields in use: `adminLabel` and `category`. `lib/metadata/classical/` turns a track name into the programme of its work from a hand-written vocabulary. `lib/metadata/search.ts` chooses the source, because the owner searches before the type is known. The others arrive with the slice that reads them. `lifeCategories` in the same file holds the Chinese label and status names of each category.
 
-`layout` chooses a grid of covers or rows of text. A new category needs an entry in `lifeCategories` and three route files that pass its name to `life/_category/pages.tsx`: the list, the entry, and the entry in the `@card` slot. A dynamic `[category]` is not possible: the card slot would take over `/life/lists/<id>`. The list goes inside `KeepBehindCard` with every query value that chose it; without that, a card opened over a filtered list shows the unfiltered one behind it. `parseListQuery` and `toListParams` in `src/features/item/list-query.ts` own those values: status, year, tag, order, and page.
+`layout` names its display: tickets, a reading axis, the love matrix, or rows of text. Each display has its own folder in `components/public/` and its own stylesheet, which overrides tokens on the shell. A new category needs an entry in `lifeCategories` and three route files that pass its name to `life/_category/pages.tsx`: the list, the entry, and the entry in the `@card` slot. A dynamic `[category]` is not possible: the card slot would take over `/life/lists/<id>`. The list goes inside `KeepBehindCard` with every query value that chose it; without that, a card opened over a filtered list shows the unfiltered one behind it. `parseListQuery` and `toListParams` in `src/features/item/list-query.ts` own those values: status, year, tag, order, and page.
 
 List pages, entry cards, and admin forms render from this config (ADR-0048). A new content type is one entry here, with no changes elsewhere.
 

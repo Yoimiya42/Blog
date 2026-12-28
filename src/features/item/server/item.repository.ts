@@ -454,6 +454,28 @@ export function createItemRepository(db: D1Database) {
       return results.map(toItem);
     },
 
+    /**
+     * What the owner is at now, latest begun first. A game played now and then
+     * is not part of it, and must not take the place of another entry.
+     */
+    async listCurrent(limit: number): Promise<Item[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT ${ITEM_COLUMNS} FROM item
+           WHERE deleted_at IS NULL AND status = 'DOING'
+             AND pace IS NOT 'CASUAL'
+           ORDER BY (
+             SELECT max(started_on) FROM item_experience
+             WHERE item_id = item.id
+           ) DESC, created_at DESC, id DESC
+           LIMIT ?`,
+        )
+        .bind(limit)
+        .all<ItemRow>();
+
+      return results.map(toItem);
+    },
+
     async countByTypes(
       types: readonly ContentType[],
       filter: ItemFilter,
@@ -622,6 +644,28 @@ export function createItemRepository(db: D1Database) {
            GROUP BY 1, type`,
         )
         .all<{ year: number; type: ContentType; total: number }>();
+
+      return results;
+    },
+
+    /**
+     * Every time through a work that ended in one year, by the rules of
+     * `countFinishedByYear`.
+     */
+    async listFinishedIn(
+      year: number,
+    ): Promise<{ itemId: string; finishedOn: string }[]> {
+      const { results } = await db
+        .prepare(
+          `SELECT item_id AS itemId, finished_on AS finishedOn
+           FROM item_experience
+           JOIN item ON item.id = item_experience.item_id
+           WHERE finished_on >= ?1 AND finished_on < ?2 AND deleted_at IS NULL
+             AND status <> 'DROPPED' AND pace IS NULL
+           ORDER BY finished_on, item_experience.created_at`,
+        )
+        .bind(String(year), String(year + 1))
+        .all<{ itemId: string; finishedOn: string }>();
 
       return results;
     },

@@ -12,17 +12,20 @@ export function ItemCover({
   item,
   sizes,
   eager = false,
+  framed = false,
   category,
 }: {
   item: PublicItem;
   sizes: string;
   eager?: boolean;
+  /** Keeps the frame of a song without a cover, where nothing else names it. */
+  framed?: boolean;
   category: LifeCategory;
 }) {
   const { cover } = item;
   const isMusic = category === "music";
   // Most songs have no cover, and an empty frame says nothing about them.
-  if (isMusic && !cover) return null;
+  if (isMusic && !cover && !framed) return null;
 
   return (
     <div className={isMusic ? "life-cover life-cover--square" : "life-cover"}>

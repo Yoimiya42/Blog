@@ -262,6 +262,11 @@ export function collectionPath(id: string): string {
   return `/life/lists/${id}`;
 }
 
+/** The page of one year. */
+export function yearPath(year: number): string {
+  return `/life/years/${year}`;
+}
+
 /** Wire form of the concurrency token: epoch milliseconds. */
 export function toItemVersion(updatedAt: Date): string {
   return String(updatedAt.getTime());

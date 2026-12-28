@@ -118,6 +118,7 @@ Not planned for a release. Each item returns through a PRD change when its condi
 | `/life` | Life list overview | v2 | In progress, latest finished, categories, and stats. Chinese interface |
 | `/life/movies` `/life/books` `/life/games` `/life/music` | Category lists | v2 | Cover-led card grid. `/life/movies` also holds series, documentaries, and anime |
 | `/life/lists/[id]` | One collection or playlist | v2 | FR-LIFE-13 |
+| `/life/years/[year]` | One year by day | v2 | FR-LIFE-07. What was finished on each day |
 | `/life/[category]/[id]` | One entry, opened as a card | v2 | FR-LIFE-19, ADR-0047. Not a detail page (FR-LIFE-03) |
 | `/gallery` | Gallery | v2.5 | Browsed by place (FR-GALLERY-10) |
 | `/gallery/[category]` | Category gallery | v2.5 | landscape / portrait / documentary |
