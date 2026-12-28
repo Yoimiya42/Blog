@@ -24,9 +24,7 @@ const OWN = {
   score: "",
   recommendation: "",
   tags: "",
-  startedOn: "",
-  finishedOn: "",
-  city: "",
+  experiences: [],
 };
 
 const COVER_UPLOAD = {
@@ -65,8 +63,11 @@ describe("item form (FR-ADMIN-12)", () => {
         }),
       ),
     );
+  /** A field of the entry, or of its newest viewing. */
   const field = (name: string) =>
-    container.querySelector<HTMLInputElement>(`[name="${name}"]`);
+    container.querySelector<HTMLInputElement>(
+      `[name="${name}"], [name^="${name}-"]`,
+    );
   const type = (name: string, value: string) =>
     act(async () => {
       Object.getOwnPropertyDescriptor(
@@ -334,6 +335,97 @@ describe("item form (FR-ADMIN-12)", () => {
     expect(field("city")).toBeNull();
   });
 
+  const sent = (action: typeof createItemAction | typeof updateItemAction) =>
+    JSON.parse(
+      String(
+        (vi.mocked(action).mock.lastCall!.at(-1) as FormData).get(
+          "experiences",
+        ),
+      ),
+    ) as Record<string, string>[];
+  const seenTwice = {
+    id: "abc123def456",
+    version: "7",
+    values: {
+      ...FILL,
+      ...OWN,
+      experiences: [
+        { id: "b", startedOn: "", finishedOn: "2025", city: "Leeds" },
+        { id: "a", startedOn: "", finishedOn: "2020", city: "" },
+      ],
+    },
+    work: null,
+    coverUrl: null,
+  };
+
+  it("adds a viewing dated today on top and keeps the others", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 23, 30), toFake: ["Date"] });
+    vi.mocked(updateItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render(seenTwice);
+    await press("Add a viewing today");
+    await submit();
+    vi.useRealTimers();
+
+    expect(sent(updateItemAction)).toEqual([
+      { id: "", startedOn: "", finishedOn: "2026-12-28", city: "" },
+      ...seenTwice.values.experiences,
+    ]);
+  });
+
+  it("deletes one viewing and keeps the keyboard in place", async () => {
+    vi.mocked(updateItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render(seenTwice);
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>('[aria-label="Delete viewing 2"]')!
+        .click(),
+    );
+    expect(document.activeElement?.textContent).toBe("Add a viewing today");
+    await submit();
+    expect(sent(updateItemAction)).toEqual([seenTwice.values.experiences[1]]);
+  });
+
+  it("keeps an error with its viewing when the rows move", async () => {
+    vi.mocked(updateItemAction).mockResolvedValue({
+      fieldErrors: { "experiences.1.finishedOn": "No such date." },
+    });
+    await render(seenTwice);
+    await submit();
+    await press("Add a viewing today");
+
+    const invalid = container.querySelectorAll('[aria-invalid="true"]');
+    expect(invalid).toHaveLength(1);
+    expect((invalid[0] as HTMLInputElement).value).toBe("2020");
+  });
+
+  it("records no viewing by switching the status back and forth", async () => {
+    vi.mocked(createItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render();
+    for (const status of ["In progress", "Wishlist", "Done", "Dropped"]) {
+      await press(status);
+    }
+    await press("Done");
+    await submit();
+    expect(sent(createItemAction)).toHaveLength(1);
+
+    await press("Wishlist");
+    await submit();
+    expect(sent(createItemAction)).toEqual([]);
+
+    // A second start leaves the finished viewing alone.
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    vi.mocked(updateItemAction).mockResolvedValue({ fieldErrors: {} });
+    await render(seenTwice);
+    await press("In progress");
+    await type("startedOn", "2026");
+    await submit();
+    expect(sent(updateItemAction)).toEqual([
+      { id: "", startedOn: "2026", finishedOn: "", city: "" },
+      ...seenTwice.values.experiences,
+    ]);
+  });
+
   it("keeps the text when a stale edit is refused", async () => {
     vi.mocked(updateItemAction).mockResolvedValue({
       fieldErrors: {},
@@ -350,9 +442,7 @@ describe("item form (FR-ADMIN-12)", () => {
       score: "",
       recommendation: "",
       tags: "",
-      startedOn: "",
-      finishedOn: "",
-      city: "",
+      experiences: [],
     };
     await render({
       id: "abc123def456",
@@ -387,7 +477,7 @@ describe("item form (FR-ADMIN-12)", () => {
     expect(field("title")!.value).toBe("Offline");
 
     vi.mocked(createItemAction).mockResolvedValueOnce({
-      fieldErrors: { finishedOn: "No such date." },
+      fieldErrors: { "experiences.0.finishedOn": "No such date." },
     });
     await submit();
     expect(field("title")!.value).toBe("Offline");

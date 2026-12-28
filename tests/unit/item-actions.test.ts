@@ -8,6 +8,7 @@ const { requireOwner, service, setFlash } = vi.hoisted(() => ({
     update: vi.fn(),
     remove: vi.fn(),
     pickWork: vi.fn(),
+    addViewing: vi.fn(),
   },
 }));
 
@@ -24,6 +25,7 @@ vi.mock("@/features/item/server/item.service", () => ({
 }));
 
 import {
+  addViewingAction,
   createItemAction,
   deleteItemAction,
   pickWorkAction,
@@ -33,6 +35,7 @@ import {
 const NO_ERRORS = { fieldErrors: {} };
 const form = (fields: Record<string, string> = {}) => {
   const data = new FormData();
+  data.set("experiences", "[]");
   for (const [name, value] of Object.entries(fields)) data.set(name, value);
   return data;
 };
@@ -50,9 +53,43 @@ describe("item actions", () => {
       updateItemAction("id", NO_ERRORS, form({ version: "1" })),
     ).rejects.toThrow("404");
     await expect(deleteItemAction("id")).rejects.toThrow("404");
+    await expect(addViewingAction("id", "2026-12-28")).rejects.toThrow("404");
     await expect(pickWorkAction("NEODB", "a", null)).rejects.toThrow("404");
     for (const method of Object.values(service)) {
       expect(method).not.toHaveBeenCalled();
+    }
+  });
+
+  it("reads the viewings, and never takes an unreadable list for none", async () => {
+    service.update.mockResolvedValue({ ok: false, reason: "conflict" });
+    const save = (experiences: string) =>
+      updateItemAction("id", NO_ERRORS, form({ version: "1", experiences }));
+
+    await save('[{"id":"a","finishedOn":"2025","city":7},null]');
+    expect(service.update.mock.lastCall![2].experiences).toEqual([
+      { id: "a", startedOn: "", finishedOn: "2025", city: "" },
+      { id: "", startedOn: "", finishedOn: "", city: "" },
+    ]);
+
+    service.update.mockClear();
+    for (const broken of ["", "{}", "[", "null"]) {
+      expect((await save(broken)).formError).toMatch(/^Not saved/);
+    }
+    expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it("answers a tap on the list with a message", async () => {
+    const answers = {
+      added: [true, "Viewing added for today."],
+      refused: [false, expect.stringContaining("already there")],
+      not_found: [false, "Entry not found"],
+    };
+    for (const [result, [ok, message]] of Object.entries(answers)) {
+      service.addViewing.mockResolvedValue(result);
+      expect(await addViewingAction("id", "2026-12-28")).toEqual({
+        ok,
+        message,
+      });
     }
   });
 

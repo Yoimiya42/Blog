@@ -20,8 +20,11 @@ import {
 import { isInOrder, parsePartialDate } from "@/features/item/partial-date";
 import {
   ItemAccessDeniedError,
+  timesSeen,
   toItemInput,
+  type ExperienceInput,
   type Item,
+  type ItemErrorKey,
   type ItemInput,
 } from "@/features/item/schema";
 import {
@@ -110,10 +113,19 @@ const input = (patch: Partial<ItemInput> = {}): ItemInput => ({
   score: "",
   recommendation: "",
   tags: "",
+  experiences: [],
+  ...patch,
+});
+
+const viewing = (patch: Partial<ExperienceInput> = {}): ExperienceInput => ({
+  id: "",
   startedOn: "",
   finishedOn: "",
   city: "",
   ...patch,
+});
+const viewings = (...list: Partial<ExperienceInput>[]) => ({
+  experiences: list.map(viewing),
 });
 
 async function create(patch: Partial<ItemInput> = {}): Promise<Item> {
@@ -280,7 +292,7 @@ describe("picked works (ADR-0046)", () => {
   it("reads the form before it asks the source", async () => {
     const result = await service.create(
       OWNER,
-      input({ finishedOn: "2025-13" }),
+      input(viewings({ finishedOn: "2025-13" })),
       pick("a"),
     );
     expect(result).toMatchObject({ reason: "invalid" });
@@ -528,8 +540,7 @@ describe("item service", () => {
       score: "10",
       recommendation: "Watch it\ntwice.",
       tags: "ghibli, 童年",
-      finishedOn: "2025-10",
-      city: "London",
+      ...viewings({ finishedOn: "2025-10", city: "London" }),
     });
     const item = await create(typed);
 
@@ -538,7 +549,10 @@ describe("item service", () => {
       score: 10,
       tags: ["ghibli", "童年"],
     });
-    expect(toItemInput((await service.get(OWNER, item.id))!)).toEqual(typed);
+    const back = toItemInput((await service.get(OWNER, item.id))!);
+    expect(back.experiences[0].id).not.toBe("");
+    back.experiences[0].id = "";
+    expect(back).toEqual(typed);
   });
 
   it("needs only a title, a type, and a status", async () => {
@@ -549,11 +563,11 @@ describe("item service", () => {
       score: null,
       recommendation: "",
       tags: [],
-      experience: null,
+      experiences: [],
     });
   });
 
-  it.each<[Partial<ItemInput>, keyof ItemInput]>([
+  it.each<[Partial<ItemInput>, ItemErrorKey]>([
     [{ title: "  " }, "title"],
     [{ title: "x".repeat(201) }, "title"],
     [{ type: "BOOK" }, "type"],
@@ -567,10 +581,14 @@ describe("item service", () => {
     [{ originalTitle: "Ran" }, "originalLanguage"],
     [{ recommendation: "x".repeat(501) }, "recommendation"],
     [{ tags: "!!!" }, "tags"],
-    [{ finishedOn: "2025-02-30" }, "finishedOn"],
-    [{ startedOn: "2025-13" }, "startedOn"],
-    [{ startedOn: "2025-10", finishedOn: "2025-09" }, "finishedOn"],
-    [{ city: "x".repeat(81) }, "city"],
+    [viewings({ finishedOn: "2025-02-30" }), "experiences.0.finishedOn"],
+    [viewings({}, { startedOn: "2025-13" }), "experiences.1.startedOn"],
+    [
+      viewings({ startedOn: "2025-10", finishedOn: "2025-09" }),
+      "experiences.0.finishedOn",
+    ],
+    [viewings({}, { city: "x".repeat(81) }), "experiences.1.city"],
+    [viewings(...Array.from({ length: 51 }, () => ({}))), "experiences"],
   ])("refuses %o", async (patch, field) => {
     expect(Object.keys(await errorsOf(patch))).toEqual([field]);
     expect(await items.count("")).toBe(0);
@@ -587,6 +605,7 @@ describe("item service", () => {
         () => service.pickWork(actor, "NEODB", "a", null),
         () => service.create(actor, input()),
         () => service.update(actor, id, input(), updatedAt),
+        () => service.addViewing(actor, id, "2026-12-28"),
         () => service.remove(actor, id),
       ]) {
         await expect(call()).rejects.toThrow(ItemAccessDeniedError);
@@ -595,48 +614,157 @@ describe("item service", () => {
     expect(await items.count("")).toBe(1);
   });
 
-  it("changes one viewing in place, and clears it", async () => {
-    const item = await create({ finishedOn: "2025", city: "Leeds" });
-    const changed = await service.update(
-      OWNER,
-      item.id,
-      input({ finishedOn: "2025-10-03", tags: "b, a" }),
-      item.updatedAt,
-    );
-    if (!changed.ok) throw new Error("not updated");
-    expect(changed.item).toMatchObject({
-      tags: ["b", "a"],
-      experience: {
-        id: item.experience!.id,
-        finishedOn: "2025-10-03",
-        city: null,
-      },
+  describe("viewings (FR-LIFE-14)", () => {
+    const save = async (item: Item, experiences: ExperienceInput[]) => {
+      const result = await service.update(
+        OWNER,
+        item.id,
+        input({ experiences }),
+        item.updatedAt,
+      );
+      if (!result.ok) throw new Error(JSON.stringify(result));
+      return result.item;
+    };
+
+    it("lists the newest first, and a vaguer date after the exact ones", async () => {
+      const { experiences } = await create(
+        viewings(
+          {},
+          { finishedOn: "2024" },
+          { finishedOn: "2025" },
+          { finishedOn: "2025-10-03" },
+          { startedOn: "2025-12" },
+          { finishedOn: "2025-10" },
+        ),
+      );
+
+      expect(experiences.map((one) => one.finishedOn ?? one.startedOn)).toEqual(
+        ["2025-12", "2025-10-03", "2025-10", "2025", "2024", null],
+      );
     });
 
-    const cleared = await service.update(
-      OWNER,
-      item.id,
-      input(),
-      changed.item.updatedAt,
-    );
-    expect(cleared).toMatchObject({
-      ok: true,
-      item: { tags: [], experience: null },
+    it("adds, changes, and deletes one without touching the others", async () => {
+      const item = await create(
+        viewings(
+          { finishedOn: "2025", city: "Leeds" },
+          { finishedOn: "2020-01-02" },
+        ),
+      );
+      const [newer, older] = toItemInput(item).experiences;
+
+      const added = await save(item, [
+        viewing({ finishedOn: "2026-12-28" }),
+        newer,
+        older,
+      ]);
+      expect(added.experiences.slice(1)).toEqual(item.experiences);
+
+      const changed = await save(added, [
+        toItemInput(added).experiences[0],
+        { ...newer, finishedOn: "", city: "" },
+        older,
+      ]);
+      // Cleared, it is still a viewing; its date is unknown.
+      expect(changed.experiences).toEqual([
+        added.experiences[0],
+        item.experiences[1],
+        { id: newer.id, startedOn: null, finishedOn: null, city: null },
+      ]);
+
+      const deleted = await save(changed, [older]);
+      expect(deleted.experiences).toEqual([item.experiences[1]]);
+    });
+
+    it("never writes to a viewing of another entry", async () => {
+      const other = await create(viewings({ finishedOn: "2020" }));
+      const mine = await create(viewings({ finishedOn: "2021" }));
+      const [stolen] = toItemInput(other).experiences;
+      const [own] = toItemInput(mine).experiences;
+
+      const saved = await save(mine, [
+        { ...stolen, finishedOn: "1999" },
+        own,
+        { ...own, finishedOn: "1998" },
+      ]);
+      expect(new Set(saved.experiences.map(({ id }) => id)).size).toBe(3);
+      expect(saved.experiences.map(({ id }) => id)).not.toContain(stolen.id);
+      expect(await service.get(OWNER, other.id)).toEqual(other);
+    });
+
+    it("saves as many as the form allows", async () => {
+      const dates = Array.from({ length: 50 }, (_, index) => ({
+        finishedOn: String(1950 + index),
+      }));
+      const item = await create(viewings(...dates));
+
+      expect(item.experiences).toHaveLength(50);
+      expect(await service.addViewing(OWNER, item.id, "2026-12-28")).toBe(
+        "refused",
+      );
+    });
+
+    it("adds one from the list, and a second tap adds none", async () => {
+      const item = await create(
+        viewings({ finishedOn: "2020", city: "Leeds" }),
+      );
+      const add = (date: string, id = item.id) =>
+        service.addViewing(OWNER, id, date);
+
+      expect(await Promise.all([add("2026-12-28"), add("2026-12-28")])).toEqual(
+        expect.arrayContaining(["added", "refused"]),
+      );
+      const now = (await service.get(OWNER, item.id))!;
+      expect(now.experiences).toEqual([
+        expect.objectContaining({ finishedOn: "2026-12-28", city: null }),
+        item.experiences[0],
+      ]);
+
+      for (const date of ["2026", "2026-12", "2026-02-30", "x"]) {
+        expect(await add(date)).toBe("refused");
+      }
+      expect(await add("2026-12-28", "missing")).toBe("not_found");
+
+      // A form opened before the tap would delete the new viewing.
+      expect(
+        await service.update(OWNER, item.id, toItemInput(item), item.updatedAt),
+      ).toEqual({ ok: false, reason: "conflict" });
+    });
+
+    it.each([
+      ["DONE", 3],
+      ["DOING", 1],
+      ["WISHLIST", 1],
+      ["DROPPED", 0],
+    ] as const)("counts the viewings of a %s work: %i", (status, times) => {
+      const dates = ["2025", null, null];
+      expect(
+        timesSeen(
+          status,
+          dates.map((finishedOn) => ({ finishedOn })),
+        ),
+      ).toBe(times);
     });
   });
 
   it("refuses a stale edit and writes nothing", async () => {
-    const item = await create({ tags: "first", finishedOn: "2024" });
+    const item = await create({
+      tags: "first",
+      ...viewings({ finishedOn: "2024" }),
+    });
     await service.update(
       OWNER,
       item.id,
-      input({ title: "Newer", tags: "newer", finishedOn: "2025" }),
+      input({
+        title: "Newer",
+        tags: "newer",
+        ...viewings({ finishedOn: "2025" }),
+      }),
       item.updatedAt,
     );
     const before = await service.get(OWNER, item.id);
 
     for (const patch of [
-      { title: "Stale", tags: "stale", finishedOn: "2020" },
+      { title: "Stale", tags: "stale", ...viewings({ finishedOn: "2020" }) },
       { title: "Stale" },
     ]) {
       expect(

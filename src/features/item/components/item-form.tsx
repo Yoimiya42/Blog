@@ -3,7 +3,6 @@
 import {
   Ban,
   Bookmark,
-  CalendarCheck,
   Check,
   Clapperboard,
   LoaderCircle,
@@ -20,12 +19,10 @@ import {
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
   type ReactNode,
 } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { TagPicker } from "@/components/ui/tag-picker";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,7 +39,6 @@ import { useEarlyInput, useIsInteractive } from "@/lib/use-early-input";
 
 import { applyFill, untouchedFields, type ItemFill } from "../fill";
 import {
-  ITEM_CITY_MAX_LENGTH,
   ITEM_CREATOR_MAX_LENGTH,
   ITEM_RECOMMENDATION_MAX_LENGTH,
   ITEM_SCORES,
@@ -50,6 +46,7 @@ import {
   ITEM_STATUSES,
   ITEM_TITLE_MAX_LENGTH,
   ORIGINAL_LANGUAGES,
+  type ItemField,
   type ItemInput,
   type ItemStatus,
   type ItemWork,
@@ -60,7 +57,16 @@ import {
   type ItemFormState,
 } from "../server/item.actions";
 import type { PickResult } from "../server/item.service";
+import {
+  addRow,
+  rowsForStatus,
+  today,
+  toExperienceInputs,
+  toRows,
+} from "../viewing-rows";
 import { CoverField, type CoverChoice } from "./cover-field";
+import { Field, FieldError, TextField, type ControlProps } from "./fields";
+import { ViewingFields } from "./viewing-fields";
 import { WorkFinder } from "./work-finder";
 
 const INITIAL_STATE: ItemFormState = { fieldErrors: {} };
@@ -80,8 +86,6 @@ const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {
   DROPPED: Ban,
 };
 
-type DateField = "startedOn" | "finishedOn";
-
 const BLANK: ItemInput = {
   type: "FILM",
   title: "",
@@ -94,32 +98,12 @@ const BLANK: ItemInput = {
   score: "",
   recommendation: "",
   tags: "",
-  startedOn: "",
-  finishedOn: "",
-  city: "",
+  experiences: [],
 };
 
-/** The date a status asks for. A work still in progress has no finish. */
-function askedDate(status: string): DateField | null {
-  if (status === "WISHLIST") return null;
-  return status === "DOING" ? "startedOn" : "finishedOn";
-}
-
-/** The asked date, plus any date that holds a value: none is ever hidden. */
-function visibleDates(values: ItemInput): DateField[] {
-  const asked = askedDate(values.status);
-
-  return (["startedOn", "finishedOn"] as const).filter(
-    (field) => field === asked || values[field] !== "",
-  );
-}
-
-/** Today where the owner is, not in UTC. */
-function today(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+function createKeys(): () => string {
+  let next = 0;
+  return () => String(next++);
 }
 
 /**
@@ -146,10 +130,20 @@ export function ItemForm({
   tagLimit: number;
 }) {
   const action = item ? updateItemAction.bind(null, item.id) : createItemAction;
+  const [stored] = useState(item?.values ?? BLANK);
+  // A counter in state, never set: the keys must match the server's HTML.
+  const [newKey] = useState(createKeys);
+  const [storedRows] = useState(() =>
+    toRows(stored.experiences, stored.status, newKey),
+  );
+  const [rows, setRows] = useState(storedRows);
   const [cover, setCover] = useState<CoverChoice>({ kind: "keep" });
   const uploaded = useRef<{ file: File; mediaId: string } | null>(null);
+  // Errors name a viewing by its place in the save, and rows can move after it.
+  const submittedKeys = useRef<string[]>([]);
   const [state, formAction, pending] = useActionState(
     async (previous: ItemFormState, formData: FormData) => {
+      submittedKeys.current = rows.map((row) => row.key);
       if (cover.kind === "upload") {
         // Kept across a refused save, so the file is sent once.
         if (uploaded.current?.file !== cover.file) {
@@ -181,13 +175,7 @@ export function ItemForm({
     },
     INITIAL_STATE,
   );
-  const [stored] = useState(item?.values ?? BLANK);
   const [values, setValues] = useState(stored);
-  // Changes with the status only, so clearing a date does not remove its field.
-  const [dates, setDates] = useState(() => visibleDates(stored));
-  const [placeShown, setPlaceShown] = useState(
-    stored.status !== "WISHLIST" || stored.city !== "",
-  );
   const [work, setWork] = useState(item?.work ?? null);
   const [workChange, setWorkChange] = useState<"keep" | "pick" | "remove">(
     "keep",
@@ -200,24 +188,22 @@ export function ItemForm({
   const form = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors;
 
-  const set = (field: keyof ItemInput) => (value: string) =>
+  const set = (field: ItemField) => (value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
 
   function changeStatus(status: string) {
-    const next = { ...values, status };
-    setValues(next);
-    setDates(visibleDates(next));
-    setPlaceShown(status !== "WISHLIST" || next.city !== "");
+    set("status")(status);
+    setRows((current) => rowsForStatus(current, status, newKey));
   }
 
   // The answer to a pick arrives later; the owner may have typed meanwhile.
-  const latest = useRef(values);
+  const latest = useRef({ values, rows });
   useEffect(() => {
-    latest.current = values;
-  }, [values]);
+    latest.current = { values, rows };
+  }, [values, rows]);
 
   function pick(result: Extract<PickResult, { ok: true }>) {
-    const next = applyFill(latest.current, result.fill, filled);
+    const next = applyFill(latest.current.values, result.fill, filled);
     setValues(next.values);
     setFilled(next.filled);
     setWork(result.work);
@@ -248,7 +234,8 @@ export function ItemForm({
         isAnime={values.type === "ANIME"}
         isDirty={() =>
           cover.kind !== "keep" ||
-          JSON.stringify(latest.current) !== JSON.stringify(stored)
+          JSON.stringify(latest.current) !==
+            JSON.stringify({ values: stored, rows: storedRows })
         }
         isNew={!item}
         itemId={item?.id ?? null}
@@ -268,6 +255,11 @@ export function ItemForm({
         ) : null}
         <input name="work" type="hidden" value={workChange} />
         <input name="cover" type="hidden" value={cover.kind} />
+        <input
+          name="experiences"
+          type="hidden"
+          value={JSON.stringify(toExperienceInputs(rows))}
+        />
         {workChange === "pick" && work ? (
           <WorkFields
             filled={untouchedFields(values, filled).join(",")}
@@ -385,41 +377,30 @@ export function ItemForm({
             }))}
             value={values.score}
           />
-          {dates.map((field) => (
-            <div className="flex items-start gap-2" key={field}>
-              <div className="min-w-0 flex-1">
-                <TextField
-                  error={errors[field]}
-                  hint="2025, 2025-10, or 2025-10-03"
-                  inputMode="numeric"
-                  label={field === "startedOn" ? "Started" : "Finished"}
-                  maxLength={10}
-                  name={field}
-                  onText={set(field)}
-                  value={values[field]}
-                />
-              </div>
-              <Button
-                className="mt-5"
-                onClick={() => set(field)(today())}
-                type="button"
-                variant="outline"
-              >
-                <CalendarCheck aria-hidden />
-                Today
-              </Button>
-            </div>
-          ))}
-          {placeShown ? (
-            <TextField
-              error={errors.city}
-              label="City"
-              maxLength={ITEM_CITY_MAX_LENGTH}
-              name="city"
-              onText={set("city")}
-              value={values.city}
-            />
-          ) : null}
+          <ViewingFields
+            error={errors.experiences}
+            errorOf={(row, field) =>
+              errors[
+                `experiences.${submittedKeys.current.indexOf(row.key)}.${field}`
+              ]
+            }
+            onAdd={() =>
+              setRows((current) =>
+                addRow(current, values.status, today(), newKey),
+              )
+            }
+            onChange={(key, field, text) =>
+              setRows((current) =>
+                current.map((row) =>
+                  row.key === key ? { ...row, [field]: text } : row,
+                ),
+              )
+            }
+            onRemove={(key) =>
+              setRows((current) => current.filter((row) => row.key !== key))
+            }
+            rows={rows}
+          />
           <Field
             error={errors.recommendation}
             label="Recommendation"
@@ -513,96 +494,6 @@ function Card({ heading, children }: { heading: string; children: ReactNode }) {
   );
 }
 
-function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? (
-    <p className="mt-1.5 text-sm text-destructive" id={id}>
-      {message}
-    </p>
-  ) : null;
-}
-
-interface ControlProps {
-  id: string;
-  name: string;
-  "aria-invalid": true | undefined;
-  "aria-describedby": string | undefined;
-}
-
-/** Ties a label, a hint, and an error to one control. */
-function Field({
-  name,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  name: keyof ItemInput;
-  label: string;
-  hint?: string;
-  error?: string;
-  children: (props: ControlProps) => ReactNode;
-}) {
-  const id = `item-${name}`;
-
-  return (
-    <div>
-      <label
-        className="mb-1.5 block text-sm leading-none font-medium"
-        htmlFor={id}
-      >
-        {label}
-      </label>
-      {children({
-        id,
-        name,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": error
-          ? `${id}-error`
-          : hint
-            ? `${id}-hint`
-            : undefined,
-      })}
-      {hint && !error ? (
-        <p className="mt-1.5 text-xs text-muted-foreground" id={`${id}-hint`}>
-          {hint}
-        </p>
-      ) : null}
-      <FieldError id={`${id}-error`} message={error} />
-    </div>
-  );
-}
-
-function TextField({
-  name,
-  label,
-  hint,
-  error,
-  onText,
-  ...input
-}: {
-  name: keyof ItemInput;
-  label: string;
-  hint?: string;
-  error?: string;
-  onText: (value: string) => void;
-} & Pick<ComponentProps<"input">, "inputMode" | "maxLength" | "value">) {
-  const field = useEarlyInput<HTMLInputElement>(onText);
-
-  return (
-    <Field error={error} hint={hint} label={label} name={name}>
-      {(props) => (
-        <Input
-          {...props}
-          {...input}
-          onChange={(event) => onText(event.target.value)}
-          ref={field}
-          type="text"
-        />
-      )}
-    </Field>
-  );
-}
-
 function RecommendationInput({
   onText,
   ...props
@@ -634,7 +525,7 @@ function ChoiceField({
   value,
   onChange,
 }: {
-  name: keyof ItemInput;
+  name: ItemField;
   label: string;
   hint?: string;
   error?: string;
