@@ -194,13 +194,17 @@ export function createMomentService({
     /** Public feed (FR-MOMENT-01). Every live moment is public. */
     listPage,
 
-    /** Admin list; the same pages as the feed. */
+    /**
+     * Admin list; the same pages as the feed. A page past the end shows the
+     * last one, because a delete can empty the page the owner is on.
+     */
     async listForOwner(
       actor: MomentActor,
       page: number,
     ): Promise<MomentPage | null> {
       assertOwner(actor);
-      return listPage(page);
+      const lastPage = pageCount(await moments.count());
+      return listPage(Math.min(page, lastPage));
     },
 
     async get(actor: MomentActor, id: string): Promise<ResolvedMoment | null> {
