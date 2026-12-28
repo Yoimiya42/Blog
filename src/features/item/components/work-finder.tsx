@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   ChevronDown,
   Clapperboard,
   ExternalLink,
@@ -50,13 +51,10 @@ function failureText(
 }
 
 function factsLine(work: Work): string {
-  return [
-    contentTypes[work.type].adminLabel,
-    work.year,
-    work.creator,
-    work.originalTitle,
-  ]
-    .filter((fact) => fact !== null)
+  const kind = work.type === "BOOK" ? null : contentTypes[work.type].adminLabel;
+
+  return [kind, work.year, work.creator, work.edition, work.originalTitle]
+    .filter(Boolean)
     .join(" · ");
 }
 
@@ -69,8 +67,9 @@ export function WorkFinder({
   work,
   itemId,
   isNew,
-  isAnime,
+  kind,
   isDirty,
+  onKind,
   onPick,
   onRemove,
   onTypeByHand,
@@ -79,16 +78,16 @@ export function WorkFinder({
   work: ItemWork | null;
   itemId: string | null;
   isNew: boolean;
-  /** Decides where an existing entry is searched first. */
-  isAnime: boolean;
+  /** Decides which source is searched. */
+  kind: WorkKind;
   /** True while the form holds text that leaving the page would lose. */
   isDirty: () => boolean;
+  onKind: (kind: WorkKind) => void;
   onPick: (result: Extract<PickResult, { ok: true }>) => void;
   onRemove: () => void;
   onTypeByHand: (title: string) => void;
 }) {
   const router = useRouter();
-  const [kind, setKind] = useState<WorkKind>(isAnime ? "ANIME" : "SCREEN");
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<WorkSearch | null>(null);
   const [shown, setShown] = useState(RESULTS_SHOWN);
@@ -202,18 +201,22 @@ export function WorkFinder({
       <form className="mt-4 space-y-3" onSubmit={runSearch} role="search">
         <ToggleGroup
           aria-label="What to search"
-          className="grid-cols-2"
-          onValueChange={(value) => value && setKind(value as WorkKind)}
+          className="grid-cols-3"
+          onValueChange={(value) => value && onKind(value as WorkKind)}
           type="single"
           value={kind}
         >
           <ToggleGroupItem value="SCREEN">
             <Clapperboard aria-hidden />
-            Film or series
+            Film, TV
           </ToggleGroupItem>
           <ToggleGroupItem value="ANIME">
             <Sparkles aria-hidden />
             Anime
+          </ToggleGroupItem>
+          <ToggleGroupItem value="BOOK">
+            <BookOpen aria-hidden />
+            Book
           </ToggleGroupItem>
         </ToggleGroup>
         <div className="flex gap-2">

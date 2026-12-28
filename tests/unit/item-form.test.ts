@@ -209,6 +209,39 @@ describe("item form (FR-ADMIN-12)", () => {
     expect(field("title")!.value).toBe("花样年华");
   });
 
+  it("lets the type follow the search until a type is chosen", async () => {
+    respond({ data: [NEODB_FILM] });
+    vi.mocked(pickWorkAction).mockResolvedValue({
+      ok: false,
+      reason: "listed",
+      itemId: "abc123def456",
+    });
+    const pickType = (label: string) =>
+      act(async () => {
+        const [group] = [
+          ...container.querySelectorAll('[aria-labelledby="item-type-label"]'),
+        ];
+        [...group.querySelectorAll("button")]
+          .find((button) => button.textContent === label)!
+          .click();
+      });
+    await render();
+    await press("Book");
+    expect(field("type")!.value).toBe("BOOK");
+    expect(container.textContent).toContain("Add a reading today");
+    expect(container.textContent).toContain("First published");
+
+    // The type alone is no text to lose.
+    push.mockClear();
+    await search("活着");
+    await choose("花样年华");
+    expect(push).toHaveBeenCalledOnce();
+
+    await pickType("Series");
+    await press("Anime");
+    expect(field("type")!.value).toBe("SERIES");
+  });
+
   it("hides old results while a new search runs", async () => {
     respond({ data: [NEODB_FILM] });
     await render();

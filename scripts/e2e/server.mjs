@@ -49,7 +49,8 @@ VALUES ('e2e-category', 'Engineering', 1766000000000);
 INSERT INTO item (id, type, title, original_title, original_language, creator, year, status, score, recommendation, created_at)
 VALUES
   ('e2efilmfirst', 'FILM', '花样年华', 'In the Mood for Love', 'en', '王家卫', 2000, 'DONE', 9, '每一次擦肩都算数。', 1766000000000),
-  ('e2efilmsecon', 'FILM', '重庆森林', NULL, NULL, NULL, NULL, 'DONE', NULL, '', 1766000000000);
+  ('e2efilmsecon', 'FILM', '重庆森林', NULL, NULL, NULL, NULL, 'DONE', NULL, '', 1766000000000),
+  ('e2ebookfirst', 'BOOK', '雪国', NULL, NULL, '川端康成', 1948, 'DOING', NULL, '', 1766000000000);
 INSERT INTO item_experience (id, item_id, finished_on)
 VALUES ('e2e-1', 'e2efilmfirst', '2024-10'), ('e2e-2', 'e2efilmsecon', '2024-09');
 -- Enough for a second page. The oldest, number 1, is the last entry on it.

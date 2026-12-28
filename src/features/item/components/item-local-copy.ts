@@ -23,10 +23,12 @@ export interface ItemDraft {
 export function toDraft({
   values,
   rows,
+  cover,
   ...rest
-}: Omit<ItemDraft, "values" | "rows"> & {
+}: Omit<ItemDraft, "values" | "rows" | "cover"> & {
   values: ItemInput;
   rows: readonly ViewingRow[];
+  cover: CoverChoice;
 }): ItemDraft {
   return {
     values: Object.fromEntries(
@@ -37,6 +39,7 @@ export function toDraft({
       dates: row.dates,
       isOffered: row.isOffered,
     })),
+    cover: cover.kind,
     ...rest,
   };
 }
@@ -121,7 +124,10 @@ export function isDraftStored(
 
   return (
     Object.entries(draft.values).every(
-      ([field, text]) => stored.values[field as ItemField] === text,
+      ([field, text]) =>
+        stored.values[field as ItemField] === text ||
+        // A type that follows the search is no choice of the owner.
+        (field === "type" && text === draft.filled.type),
     ) &&
     viewingText(draft.rows) === viewingText(storedRows) &&
     sameWork &&

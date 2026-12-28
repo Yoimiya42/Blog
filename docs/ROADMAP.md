@@ -75,12 +75,20 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 8. Links between the blog, Moments, and the life list (#192).
 9. Ten real films, and the decision on public scores (#193). It waits for the first scheduled backup (#178).
 
+### Slices (M3)
+
+1. Books: search, entry, public list, and cards (#207). It tests the shared structure (ADR-0002), so it runs first.
+2. Collection tables and editor (#208).
+3. Public collections (#209).
+4. Real books and collections (#210). It waits for the first scheduled backup (#178).
+
 ### Scope notes
 
+- M3 started on 2026-12-28 while M2 waits for its owner check (#193) and the first scheduled backup (#178).
 - Films and series run through every layer first, from search to the public page. Books then test the shared structure (ADR-0002) while a change is still cheap.
 - Collections come before music, because a playlist is a collection of songs.
 - Film stills (FR-LIFE-17) are the first item to leave v2.
-- Collections of people, such as directors, are decided when M3 starts.
+- Collections hold works only. Collections of people, such as directors, are not planned.
 
 ### Release gates
 

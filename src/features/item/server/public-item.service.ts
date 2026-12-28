@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
 import {
-  contentTypes,
+  categoryOf,
   typesInCategory,
   type LifeCategory,
 } from "@/config/content-types";
@@ -51,6 +51,8 @@ export interface PublicItemPage {
   /** Entries that pass the filter, on all pages. */
   total: number;
   totalPages: number;
+  /** Every category that has an entry, for the way between them. */
+  categories: LifeCategory[];
   /** What the whole category can be filtered by. */
   filterValues: ItemFilterValues;
 }
@@ -58,7 +60,11 @@ export interface PublicItemPage {
 interface PublicItemServiceDependencies {
   items: Pick<
     ItemRepository,
-    "listByTypes" | "countByTypes" | "listFilterValues" | "findById"
+    | "listByTypes"
+    | "countByTypes"
+    | "listFilterValues"
+    | "listUsedTypes"
+    | "findById"
   >;
   /** Display data for live covers; unknown or deleted ids are absent. */
   resolveCovers: (ids: string[]) => Promise<Record<string, ItemCover>>;
@@ -128,7 +134,7 @@ export function createPublicItemService({
       const totalPages = Math.max(1, Math.ceil(total / PUBLIC_ITEMS_PER_PAGE));
       if (page > totalPages) return null;
 
-      const [list, filterValues] = await Promise.all([
+      const [list, filterValues, usedTypes] = await Promise.all([
         items.listByTypes(
           types,
           filter,
@@ -137,12 +143,14 @@ export function createPublicItemService({
           (page - 1) * PUBLIC_ITEMS_PER_PAGE,
         ),
         items.listFilterValues(types),
+        items.listUsedTypes(),
       ]);
       return {
         items: await toPublic(list),
         query,
         total,
         totalPages,
+        categories: [...new Set(usedTypes.map(categoryOf))],
         filterValues,
       };
     },
@@ -150,7 +158,7 @@ export function createPublicItemService({
     /** Null for a deleted entry and for one of another category. */
     async get(category: LifeCategory, id: string): Promise<PublicItem | null> {
       const item = await items.findById(id);
-      if (!item || contentTypes[item.type].category !== category) return null;
+      if (!item || categoryOf(item.type) !== category) return null;
 
       const [shown] = await toPublic([item]);
       return shown;

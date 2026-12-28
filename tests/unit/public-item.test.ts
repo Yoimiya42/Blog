@@ -123,6 +123,20 @@ describe("public life list", () => {
     ]);
   });
 
+  it("keeps the categories apart and names the ones with entries", async () => {
+    await insert("film");
+    const alone = await service.listPage("movies");
+    expect(alone!.categories).toEqual(["movies"]);
+
+    await insert("novel", { type: "BOOK" });
+    await insert("gone", { type: "BOOK", deleted_at: 1 });
+    const books = await service.listPage("books");
+    expect(books!.items.map((item) => item.title)).toEqual(["novel"]);
+    expect(books!.categories.toSorted()).toEqual(["books", "movies"]);
+    expect(await service.get("movies", id("novel"))).toBeNull();
+    expect(await service.get("books", id("novel"))).not.toBeNull();
+  });
+
   it("answers only for pages and entries of the category", async () => {
     await insert("film");
     await insert("deleted", { deleted_at: 1 });
@@ -187,6 +201,7 @@ const listOf = (
   query: DEFAULT_LIST_QUERY,
   total: items.length,
   totalPages: 1,
+  categories: ["movies"],
   filterValues: {
     statuses: ["DONE"],
     years: [],
@@ -383,6 +398,37 @@ describe("life list markup", () => {
     expect(html).toContain('<option value="done" selected="">看过</option>');
     // Clearing keeps the order.
     expect(html).toMatch(/href="\/life\/movies\?sort=score"[^>]*>.*清除筛选/);
+  });
+
+  it("links the categories only when there is a choice", () => {
+    expect(page([bare], {})).not.toContain('aria-label="分类"');
+    const html = page([bare], { categories: ["books", "movies"] });
+    expect(html).toMatch(
+      /<a aria-current="page" href="\/life\/movies">影视<\/a><a href="\/life\/books">书籍<\/a>/,
+    );
+    // An empty category that is open still leads to the others.
+    expect(page([], { categories: ["books"] })).toContain("/life/books");
+  });
+
+  it("speaks of reading on the book pages", () => {
+    const html = renderToStaticMarkup(
+      ItemGrid({
+        category: "books",
+        list: listOf([{ ...bare, status: "WISHLIST" }], {
+          query: { ...DEFAULT_LIST_QUERY, status: "WISHLIST" },
+          filterValues: {
+            statuses: ["DONE", "WISHLIST"],
+            years: [],
+            lacksYear: true,
+            tags: [],
+          },
+        }),
+      }),
+    );
+    for (const text of ["想读", "读过", "最近读完", "找到 1 本。"]) {
+      expect(html).toContain(text);
+    }
+    expect(html).not.toContain("看");
   });
 
   it("tells an empty result from an empty category", () => {

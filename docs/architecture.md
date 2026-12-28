@@ -70,9 +70,10 @@ src/
       login/
     (zh)/                     # Chinese root layout: /life only (ADR-0047)
       life/layout.tsx         #   Page and card slot; CardHost lets them know of each other
-      life/movies/page.tsx    #   ?page=N, 60 per page
-      life/movies/[id]/page.tsx # Entry opened directly: page 1 with the card open
-      life/@card/(.)movies/[id]/page.tsx # The same address opened from a page
+      life/_category/pages.tsx #  The three pages every category shares
+      life/<category>/page.tsx #  ?page=N, 60 per page
+      life/<category>/[id]/page.tsx # Entry opened directly: page 1 with the card open
+      life/@card/(.)<category>/[id]/page.tsx # The same address opened from a page
     api/
   features/                   # Self-contained business modules
     post/
@@ -173,7 +174,7 @@ export const contentTypes = {
 
 The file holds the fields in use: `adminLabel` and `category`. `lib/metadata/search.ts` chooses the source, because the owner searches before the type is known. The others arrive with the slice that reads them. `lifeCategories` in the same file holds the Chinese label and status names of each category.
 
-A new category needs three route files that pass its name to `ItemGrid` and `ItemCard`: the list, the entry, and the entry in the `@card` slot. The list goes inside `KeepBehindCard` with every query value that chose it; without that, a card opened over a filtered list shows the unfiltered one behind it. `parseListQuery` and `toListParams` in `src/features/item/list-query.ts` own those values: status, year, tag, order, and page.
+A new category needs an entry in `lifeCategories` and three route files that pass its name to `life/_category/pages.tsx`: the list, the entry, and the entry in the `@card` slot. A dynamic `[category]` is not possible: the card slot would take over `/life/lists/<id>`. The list goes inside `KeepBehindCard` with every query value that chose it; without that, a card opened over a filtered list shows the unfiltered one behind it. `parseListQuery` and `toListParams` in `src/features/item/list-query.ts` own those values: status, year, tag, order, and page.
 
 List pages, entry cards, and admin forms render from this config (ADR-0048). A new content type is one entry here, with no changes elsewhere.
 
@@ -242,7 +243,7 @@ An in-memory bus is sufficient. Replace it with a queue behind the same interfac
 
 | Scenario | Target |
 |---|---|
-| Add a life-list content type | Edit `config/content-types.ts`, optionally add a provider |
+| Add a life-list content type | Edit `config/content-types.ts`, optionally add a provider; a new category also needs its three route files |
 | Add an article node | Update the shared schema, both runtime registries, one migration, and focused tests |
 | Make a content type commentable | One enum value plus one config line |
 | Add a login method | One change in `lib/auth.ts` |

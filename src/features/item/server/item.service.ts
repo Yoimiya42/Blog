@@ -1,4 +1,9 @@
-import { contentTypes, type ContentType } from "@/config/content-types";
+import {
+  categoryOf,
+  contentTypes,
+  lifeCategories,
+  type ContentType,
+} from "@/config/content-types";
 import { parseTagNames } from "@/features/tag";
 import type { Work, WorkLookup, WorkSource } from "@/lib/metadata";
 
@@ -53,8 +58,6 @@ export type PickResult =
 
 const ID_LENGTH = 12;
 const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
-/** The first films. A later category may need earlier years. */
-const YEAR_MIN = 1870;
 /** Announced works may be on the wishlist. */
 const YEARS_AHEAD = 10;
 
@@ -186,11 +189,14 @@ function parse(input: ItemInput, now: Date): Parsed {
   const rawYear = input.year.trim();
   const year = rawYear === "" ? null : Number(rawYear);
   const lastYear = now.getUTCFullYear() + YEARS_AHEAD;
+  const firstYear = Object.hasOwn(contentTypes, input.type)
+    ? lifeCategories[categoryOf(input.type as ContentType)].firstYear
+    : 0;
   if (
     year !== null &&
-    (!/^\d{4}$/.test(rawYear) || year < YEAR_MIN || year > lastYear)
+    (!/^\d{4}$/.test(rawYear) || year < firstYear || year > lastYear)
   ) {
-    fieldErrors.year = `Enter a year from ${YEAR_MIN} to ${lastYear}`;
+    fieldErrors.year = `Enter a year from ${firstYear} to ${lastYear}`;
   }
 
   const rawScore = input.score.trim();
@@ -208,7 +214,7 @@ function parse(input: ItemInput, now: Date): Parsed {
   if (!tags.ok) fieldErrors.tags = tags.message;
 
   if (input.experiences.length > ITEM_EXPERIENCES_MAX) {
-    fieldErrors.experiences = `Max ${ITEM_EXPERIENCES_MAX} viewings`;
+    fieldErrors.experiences = `Max ${ITEM_EXPERIENCES_MAX}`;
   }
   const experiences = input.experiences.map(readExperience);
 

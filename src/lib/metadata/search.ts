@@ -3,13 +3,18 @@ import {
   bangumiSearchRequest,
   readBangumiResults,
 } from "./bangumi";
-import { NEODB_HEADERS, neodbSearchUrl, readNeodbResults } from "./neodb";
+import {
+  NEODB_HEADERS,
+  neodbSearchUrl,
+  readNeodbResults,
+  type NeodbCategory,
+} from "./neodb";
 import type { Work, WorkSearch, WorkSource } from "./types";
 
 const TIMEOUT_MS = 10_000;
 
 /** What the owner looks for, which decides the source (ADR-0046). */
-export type WorkKind = "SCREEN" | "ANIME";
+export type WorkKind = "SCREEN" | "ANIME" | "BOOK";
 
 /** Runs in the browser. Never rejects, unless `signal` stopped it. */
 async function search(
@@ -46,15 +51,16 @@ export async function searchWorks(
   query: string,
   signal: AbortSignal,
 ): Promise<WorkSearch> {
-  const searchNeodb = () =>
+  const searchNeodb = (category: NeodbCategory) =>
     search(
       "NEODB",
-      neodbSearchUrl(query),
+      neodbSearchUrl(query, category),
       { headers: NEODB_HEADERS },
       readNeodbResults,
       signal,
     );
-  if (kind === "SCREEN") return searchNeodb();
+  if (kind === "BOOK") return searchNeodb("book");
+  if (kind === "SCREEN") return searchNeodb("movie,tv");
 
   const bangumi = await search(
     "BANGUMI",
@@ -65,7 +71,7 @@ export async function searchWorks(
   );
   if (bangumi.ok && bangumi.works.length > 0) return bangumi;
 
-  const fallback = await searchNeodb();
+  const fallback = await searchNeodb("movie,tv");
   if (!fallback.ok) return bangumi;
   const works = fallback.works.filter((work) => work.type === "ANIME");
   // Nothing in either: the answer of the first source stands.
