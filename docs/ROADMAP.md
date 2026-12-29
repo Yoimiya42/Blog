@@ -1,6 +1,6 @@
 # Release Roadmap
 
-> v6.0 · 2026-12-28
+> v6.0 · 2026-12-29
 > Product scope: [PRD.md](PRD.md). Live status, Issue order, and dependencies: [Personal Site Delivery](https://github.com/users/Yoimiya42/projects/1).
 
 ## Planning rules
@@ -54,7 +54,7 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 | M4 — Games | The owner's games are public with their scores; a long-running game shows its own status and dates | FR-LIFE-15 |
 | M5 — Music | One song playlist and one classical playlist are public; every classical track names its work | FR-LIFE-12, FR-LIFE-16 |
 | M6 — Home and release | Every category is at most two clicks from any personal page; visitors see the numbers of the list | FR-LIFE-07, FR-LIFE-18 |
-| M7 — Displays and release | Every public life list page has its own display; the release gates pass | FR-LIFE-08, FR-LIFE-17, PRD 2.3 |
+| M7 — Displays and release | Every public life list page has its own display; the release gates pass | FR-LIFE-08, PRD 2.3 |
 
 ### Slices (M1)
 
@@ -120,7 +120,7 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 - M3 started on 2026-12-28 while M2 waits for its owner check (#193) and the first scheduled backup (#178).
 - Films and series run through every layer first, from search to the public page. Books then test the shared structure (ADR-0002) while a change is still cheap.
 - Collections come before music, because a playlist is a collection of songs.
-- Film stills (FR-LIFE-17) are the first item to leave v2.
+- Film stills (FR-LIFE-17) moved to v3 on 2026-12-29, at the owner's request.
 - Collections hold works only. Collections of people, such as directors, are not planned.
 
 ### Release gates
@@ -138,7 +138,7 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 Order only. Scope is defined in PRD section 2. Each release is planned when the previous one ships.
 
 1. v2.5 — Gallery, travel map, dark mode, visitor accounts, comments, visitor ratings, whispers, subscriptions.
-2. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page outside the life list (#68). The owner writes the final homepage copy and supplies the site icon (#130). Traffic analytics is decided (OQ-13, #141).
+2. v3 — Visual identity: approve a direction (#66, OQ-02) and apply it to every public page outside the life list (#68). Films can show stills (FR-LIFE-17). The owner writes the final homepage copy and supplies the site icon (#130). Traffic analytics is decided (OQ-13, #141).
 
 Items outside every release: PRD section 2.7. The personal site moves to its own domain when the owner buys one (FR-SITE-04); the move may start between any two milestones.
 

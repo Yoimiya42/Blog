@@ -1,6 +1,6 @@
 # Personal Site — Product Requirements
 
-> v0.79 · 2026-12-28 · Draft
+> v0.80 · 2026-12-29 · Draft
 > History: `git log -- docs/PRD.md`.
 > Open requirements and standing rules. No feature ships without an entry here.
 > Shipped requirements: [shipped-requirements.md](shipped-requirements.md). Tables: [data-model.md](data-model.md).
@@ -65,7 +65,7 @@ Gallery, browsed by place · travel map · dark mode · visitor registration and
 
 ### 2.5 v3 — Visual identity
 
-One approved visual direction (OQ-02) applied to the homepage, blog, Moments, and gallery. The life list has its own displays since v2 (section 2.3). It follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029). The owner writes the final homepage copy at this point (FR-HOME-11).
+One approved visual direction (OQ-02) applied to the homepage, blog, Moments, and gallery. The life list has its own displays since v2 (section 2.3); v3 adds film stills to it (FR-LIFE-17). v3 follows v2.5 so the direction is set once, against every content type. Until then public pages use the current restrained tokens and layout shells (ADR-0029). The owner writes the final homepage copy at this point (FR-HOME-11).
 
 ### 2.6 Out of scope, all versions
 
@@ -219,11 +219,11 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-10 | Travel map view | v2.5 | Visited places highlighted, taken from the gallery |
 | FR-LIFE-11 | Visitor ratings and short reviews | v2.5 | See 4.6 and OQ-12 |
 | FR-LIFE-12 | Music | v2 | Songs, classical works, and playlists. The owner adds songs by search, or pastes several Apple Music song links at once. Playlist pages are not read (ADR-0046). Songs show as rows of text, and a playlist as a silent record with every song listed beside it; Apple covers wait for the owner's decision on Apple's badge |
-| FR-LIFE-13 | Collections | v2 | Ranked or unranked sets, such as five favourite Japanese novels. A set is laid out in the open; visitors never page from tenth to first. All its works come from one category, whose page links to it. A set without works is not public A set of films or games is one poster: with ranks, a better work is never smaller than the next. A set of books is a shelf |
+| FR-LIFE-13 | Collections | v2 | Ranked or unranked sets, such as five favourite Japanese novels. A set is laid out in the open; visitors never page from tenth to first. All its works come from one category, whose page links to it. A set without works is not public. A set of films or games is one poster: with ranks, a better work is never smaller than the next. A set of books is a shelf |
 | FR-LIFE-14 | Repeat experiences | v2 | Each viewing, reading, or playthrough keeps its own date and city. Adding one takes a single action and never overwrites an earlier date |
 | FR-LIFE-15 | Games | v2 | The owner's score alone ranks a game; hours are extra data. A long-running game has its own status and its own joined and left dates. Leaving one does not change its score |
 | FR-LIFE-16 | Classical works | v2 | A track shows the composer, the work's Chinese name, its familiar name, catalogue numbers, year, and country. A value the owner typed is never overwritten. Works stand on strings, one per composer, at the year they were written |
-| FR-LIFE-17 | Film stills | v2 | The owner uploads stills for a film and orders them. Moves to v3 if it would delay the release |
+| FR-LIFE-17 | Film stills | v3 | The owner uploads stills for a film and orders them. Moved from v2 by the owner on 2026-12-29, so v2 ships first |
 | FR-LIFE-18 | Life list home | v2 | `/life` shows what is in progress, the latest finished entries, every category with its number of entries, also an empty one, and the latest year |
 | FR-LIFE-19 | Entry address | v2 | Each entry has one permanent address that opens its card. Opened from a page, the card appears over it, and Back returns to the same scroll position and filters. Opened directly, the category list stands behind the card. See ADR-0047 |
 
