@@ -43,6 +43,7 @@ const OWNER_MARKS = [
 
 const film: PublicItem = {
   id: "abc123def456",
+  type: "FILM",
   title: "活着",
   original: { title: "To Live", language: "en" },
   creator: "张艺谋",

@@ -36,6 +36,7 @@ export interface ItemCover {
 /** What a visitor may read. Every live entry is public (FR-ADMIN-12). */
 export interface PublicItem {
   id: string;
+  type: ContentType;
   category: LifeCategory;
   title: string;
   /** Null when it only repeats the title. */
@@ -213,6 +214,7 @@ export function createPublicItemService({
 
       return {
         id: item.id,
+        type: item.type,
         category: categoryOf(item.type),
         title: item.title,
         original:
@@ -359,9 +361,9 @@ export function createPublicItemService({
       const { category, title, description, ranked } = collection;
       const [entries, siblings] = await Promise.all([
         items.listByIds(collection.entries.map(({ itemId }) => itemId)),
-        lifeCategories[category].collectionLayout === "poster"
-          ? collections.listPublic(category)
-          : [],
+        lifeCategories[category].collectionLayout === "shelf"
+          ? []
+          : collections.listPublic(category),
       ]);
       const found = await toPublic(entries);
       const byId = new Map(found.map((item) => [item.id, item]));

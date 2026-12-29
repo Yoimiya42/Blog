@@ -34,47 +34,8 @@ html:has(.poster-page) {
   background: var(--tone);
 }
 
-/* ---- the way back and to the other collections ---- */
-
-.formal .poster-page__ways {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin: -1rem 0 1rem;
-}
-
-.formal .poster-page__ways .life-set__back {
-  flex: none;
-  margin: 0;
-}
-
-.formal .poster-page__ways nav {
-  display: flex;
-  gap: 0.25rem;
-  overflow: auto hidden;
-  scrollbar-width: none;
-}
-
-.formal .poster-page__ways nav a {
-  display: flex;
-  flex: none;
-  align-items: center;
-  min-height: 2.75rem;
-  padding-inline: 0.875rem;
-  border-radius: var(--radius-control);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.formal .poster-page__ways nav a:hover {
-  background: color-mix(in oklab, var(--print) 8%, transparent);
-}
-
-.formal .poster-page__ways nav a[aria-current] {
-  /* Where it is known, the row starts with this one in view. */
-  scroll-initial-target: nearest;
-  font-weight: 600;
-  background: color-mix(in oklab, var(--print) 16%, transparent);
+.formal .poster-page .life-set__ways {
+  margin-top: -1rem;
 }
 
 /* ---- the sheet: every size follows its width ---- */

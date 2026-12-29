@@ -1,0 +1,639 @@
+/* A quiet room with a record and strings, after the owner's prototype
+   (Issue #234). */
+
+html:has(.record, .music) {
+  --wall: #d5d6cf;
+
+  background: var(--wall);
+}
+
+.formal:has(.record, .music) {
+  --background: #d5d6cf;
+  --foreground: #25231f;
+  --muted-foreground: #4a4740;
+  --faint: #7d796e;
+  --border: #b3b2a8;
+  --muted: #c6c7bf;
+  --ring: #7b2331;
+  --page: 90rem;
+  --wine: #7b2331;
+  --wall-from: #cbccc5;
+  --wall-to: #e2e2dc;
+  --window: rgb(251 251 244 / 0.45);
+
+  position: relative;
+  isolation: isolate;
+  /* Unlike `hidden`, this keeps the header and the record sticky. */
+  overflow-x: clip;
+  background: linear-gradient(
+    112deg,
+    var(--wall-from),
+    var(--background) 46%,
+    var(--wall-to)
+  );
+}
+
+/* Light from a window of six panes falls on the wall. */
+.formal:has(.record, .music)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 3%;
+  z-index: -1;
+  width: 46%;
+  min-width: 18rem;
+  height: 46rem;
+  max-height: 100%;
+  background: linear-gradient(var(--window) 0 0) 0 0 / 47.5% 31% space;
+  filter: blur(10px);
+  transform: skewX(-17deg);
+  pointer-events: none;
+  mask-image: linear-gradient(205deg, black 20%, transparent 88%);
+}
+
+.formal:has(.record, .music)
+  :is(.blog-page__title, .life-tile__title, .life-lists, .life-categories) {
+  font-family: var(--font-serif);
+}
+
+.formal:has(.music) .blog-page__title {
+  font-size: clamp(2.25rem, 4vw, 3rem);
+}
+
+/* ---- record ---- */
+
+.formal .record {
+  --disc: min(80vw, 58vh);
+  --vinyl: #141414;
+  --band: #242423;
+  --band-on: #4a4440;
+  --groove: rgb(0 0 0 / 0.5);
+  --paper: #e4dcc8;
+  --pin: #d5d5ce;
+  --metal: #b9b3a5;
+  --metal-light: #ece7da;
+  --metal-dark: #8d877a;
+  --cast: rgb(37 35 31 / 0.5);
+  --cast-near: rgb(37 35 31 / 0.35);
+  --light: rgb(255 255 255 / 0.17);
+  --light-dim: rgb(255 255 255 / 0.05);
+  --dim: rgb(0 0 0 / 0.1);
+  --ripple: rgb(37 35 31 / 0.16);
+  --turn: 2.4s;
+  --flip: 0.4s;
+
+  display: grid;
+  gap: 2.5rem;
+  font-family: var(--font-serif);
+}
+
+.formal .record__stand {
+  position: relative;
+  justify-self: start;
+}
+
+.formal .record__deck {
+  position: relative;
+  width: var(--disc);
+  height: var(--disc);
+  margin-top: 1.5rem;
+  perspective: 100rem;
+}
+
+/* Rings around the record, as of a sound that has just gone. */
+.formal .record__deck::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: repeating-radial-gradient(
+    circle closest-side,
+    transparent 0 2.6%,
+    var(--ripple) 2.7% 2.8%,
+    transparent 2.9% 3%
+  );
+  border-radius: 50%;
+  mask-image: radial-gradient(
+    circle closest-side,
+    transparent 72%,
+    black 73%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.formal .record__disc,
+.formal .record__disc > * {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.formal .record__disc {
+  background: var(--vinyl);
+  box-shadow:
+    0 2px 3px var(--cast),
+    18px 34px 60px -14px var(--cast);
+}
+
+.formal .record__disc > span {
+  pointer-events: none;
+}
+
+.formal .record__disc circle {
+  fill: none;
+  stroke: var(--band);
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.formal .record__disc circle[data-on] {
+  stroke: var(--band-on);
+}
+
+.formal .record__grooves {
+  background: repeating-radial-gradient(
+    circle,
+    var(--groove) 0 0.8px,
+    transparent 1.3px 3px
+  );
+  opacity: 0.8;
+}
+
+.formal .record__turning {
+  background: conic-gradient(
+    var(--light-dim),
+    transparent 9%,
+    var(--dim) 22%,
+    transparent 31%,
+    var(--light-dim) 47%,
+    transparent 55%,
+    var(--dim) 71%,
+    transparent 83%,
+    var(--light-dim)
+  );
+  transform: rotate(var(--turns));
+}
+
+.formal .record__label {
+  position: absolute;
+  inset: 32.8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  /* A percentage would count from the whole disc. */
+  padding: calc(var(--disc) * 0.06) calc(var(--disc) * 0.045);
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: calc(var(--disc) * 0.034);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--wine);
+  background: var(--paper);
+}
+
+.formal .record__label strong {
+  display: -webkit-box;
+  max-height: 2.5em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.formal .record__label img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The light of the room does not turn with the disc. */
+.formal .record__shine {
+  background: conic-gradient(
+    from 22deg,
+    transparent,
+    var(--light) 6%,
+    transparent 13%,
+    transparent 49%,
+    var(--light) 56%,
+    transparent 64%,
+    transparent
+  );
+  mask-image: radial-gradient(
+    circle closest-side,
+    transparent 34.4%,
+    black 34.6%
+  );
+}
+
+.formal .record__disc > .record__pin {
+  inset: 49.1%;
+  background: var(--pin);
+}
+
+.formal .record__arm {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 0;
+  height: var(--long);
+  transform: rotate(var(--angle));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.formal .record__arm svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* 740 units of drawing for an arm of 610, hung from its joint. */
+  height: 121.31%;
+  max-width: none;
+  overflow: visible;
+  transform: translate(-50%, -14.865%);
+  filter: drop-shadow(7px 12px 7px var(--cast-near));
+}
+
+.formal .record__joint {
+  fill: var(--metal);
+  stroke: var(--metal-dark);
+}
+
+.formal .record__cap {
+  fill: var(--metal-light);
+  stroke: var(--metal-dark);
+}
+
+.formal .record__tube {
+  fill: var(--metal-light);
+  stroke: var(--metal-dark);
+}
+
+.formal .record__head {
+  fill: var(--foreground);
+}
+
+.formal .record .record__flip {
+  margin-top: 1.5rem;
+  min-height: 2.75rem;
+  font-family: var(--font-sans);
+}
+
+@media (scripting: none) {
+  .formal .record .record__flip {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .formal .record__disc {
+    animation: record-flip var(--flip) var(--ease-enter);
+  }
+
+  .formal .record__turning {
+    transition: transform var(--turn) var(--ease-enter);
+  }
+
+  .formal .record__disc circle {
+    transition: stroke var(--duration-slower);
+  }
+
+  .formal .record__arm {
+    transition: transform var(--duration-slower) var(--ease-enter);
+  }
+
+  @keyframes record-flip {
+    from {
+      transform: rotateY(-90deg);
+    }
+  }
+}
+
+@media (min-width: 62.5rem) {
+  .formal .record {
+    --disc: min(44vw, 100vh - 13rem, 40rem);
+
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 9vw;
+  }
+
+  .formal .record__stand {
+    position: sticky;
+    top: calc(var(--head-height) + 1rem);
+    align-self: start;
+  }
+}
+
+/* ---- the songs ---- */
+
+.formal .record__sleeve h1 {
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.formal .record__about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-top: 0.5rem;
+  font-size: var(--text-lg);
+}
+
+.formal .record__sleeve section {
+  margin-top: 2rem;
+  scroll-margin-top: calc(var(--head-height) + 1rem);
+}
+
+.formal .record__sleeve h2 {
+  font-size: var(--text-lg);
+  color: var(--muted-foreground);
+}
+
+/* One side needs no name. */
+.formal .record__sleeve section:only-of-type h2 {
+  display: none;
+}
+
+.formal .song {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  column-gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  margin-inline: -0.75rem;
+  border-radius: var(--radius-control);
+}
+
+.formal .song[data-cued],
+.formal .song[data-cued] :is(.song__facts, .song__number, .song__length) {
+  color: var(--wine);
+}
+
+.formal .song__number,
+.formal .song__length {
+  font-size: var(--text-lg);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.formal .song__length {
+  font-size: var(--text-base);
+}
+
+.formal .song h3 {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.formal .song h3 a {
+  text-decoration: none;
+}
+
+/* The row opens the card; the headphones lie above it. */
+.formal .song h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.formal .song [data-slot="button"] {
+  position: relative;
+  align-self: start;
+}
+
+.formal .song__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.formal .song__note {
+  margin-top: 0.125rem;
+}
+
+/* ---- strings ---- */
+
+.formal .strings {
+  --edge: rgb(37 35 31 / 0.16);
+
+  margin-top: 1rem;
+  font-family: var(--font-serif);
+}
+
+.formal .strings > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+}
+
+.formal .strings > header h2,
+.formal .music__heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.formal .music__heading {
+  margin: 3rem 0 0.75rem;
+}
+
+@media (min-width: 62.5rem) {
+  .formal .music .life-rows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 3rem;
+    border-bottom: 0;
+  }
+}
+
+.formal .strings__plot {
+  position: relative;
+  padding-top: 3.25rem;
+  margin-top: 1rem;
+}
+
+.formal .strings__axis {
+  position: absolute;
+  inset: 0;
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+.formal .strings__era,
+.formal .strings__year {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.formal .strings__year {
+  top: 1.5rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.formal .strings__edge {
+  position: absolute;
+  top: 3.25rem;
+  bottom: 0;
+  border-left: 1px solid var(--edge);
+}
+
+.formal .strand {
+  position: relative;
+  padding-bottom: 1rem;
+}
+
+.formal .strand h3 {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.formal .strand h3 span {
+  margin-left: 0.625rem;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.formal .strand__string {
+  display: block;
+  width: var(--long);
+  height: 1.25rem;
+  margin-left: var(--from);
+  overflow: visible;
+}
+
+.formal .strand__string path {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: var(--thick);
+  vector-effect: non-scaling-stroke;
+}
+
+.formal .strand ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+/* The dot of a work lies on the string of its composer. */
+.formal .note::before {
+  content: "";
+  position: absolute;
+  top: 2.425rem;
+  left: var(--at);
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px solid var(--foreground);
+  border-radius: 50%;
+  background: var(--foreground);
+  transform: translate(-50%, -50%);
+}
+
+.formal .note[data-undated]::before {
+  background: var(--background);
+}
+
+.formal .note:is(:hover, :focus-within)::before {
+  z-index: 1;
+  border-color: var(--wine);
+  background: var(--wine);
+  transform: translate(-50%, -50%) scale(1.5);
+}
+
+.formal .note a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5em;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.formal .note a:hover {
+  color: var(--wine);
+}
+
+.formal .note a span:not(.sr-only) {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 62.49rem) {
+  .formal .strings__year[data-half],
+  .formal .strings__edge {
+    display: none;
+  }
+}
+
+/* Room enough to write every title at its year. */
+@media (min-width: 62.5rem) {
+  .formal .strings__plot {
+    margin-left: 8rem;
+  }
+
+  .formal .strand {
+    height: calc(3.5rem + var(--lanes) * 1.75rem);
+    padding: 0;
+  }
+
+  .formal .strand h3 {
+    position: absolute;
+    top: 0.5rem;
+    right: calc(100% - var(--from) + 0.875rem);
+    font-size: var(--text-xl);
+    line-height: 1.3;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .formal .strand h3 span {
+    display: block;
+    margin: 0;
+  }
+
+  .formal .strand__string {
+    position: absolute;
+    top: 0.625rem;
+    left: var(--from);
+    margin: 0;
+  }
+
+  .formal .note::before {
+    top: 1.25rem;
+  }
+
+  .formal .note a {
+    position: absolute;
+    top: calc(1.625rem + var(--lane) * 1.75rem);
+    left: min(var(--at) - 0.375rem, 100% - var(--ems) * 1em);
+    flex-wrap: nowrap;
+    min-height: 1.75rem;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 62.5rem) and (pointer: coarse) {
+  .formal .strand {
+    height: calc(3.5rem + var(--lanes) * 2.75rem);
+  }
+
+  .formal .note a {
+    top: calc(1.625rem + var(--lane) * 2.75rem);
+    min-height: 2.75rem;
+  }
+}

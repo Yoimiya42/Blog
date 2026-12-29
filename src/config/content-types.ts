@@ -44,9 +44,9 @@ interface CategoryText {
   /** Heading of its page; the label names it everywhere else. */
   heading: string;
   /** Its display (PRD 2.3). */
-  layout: "tickets" | "axis" | "love" | "rows";
+  layout: "tickets" | "axis" | "love" | "strings";
   /** The display of one collection. */
-  collectionLayout: "poster" | "shelf" | "rows";
+  collectionLayout: "poster" | "shelf" | "record";
 }
 
 /** Public categories, in the order visitors see them, in Chinese (ADR-0047). */
@@ -101,8 +101,8 @@ export const lifeCategories = {
     admin: { time: "listening", again: "Heard again today" },
     firstYear: 1000,
     heading: "音乐",
-    layout: "rows",
-    collectionLayout: "rows",
+    layout: "strings",
+    collectionLayout: "record",
   },
 } as const satisfies Record<
   (typeof contentTypes)[ContentType]["category"],

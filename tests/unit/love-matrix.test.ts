@@ -16,6 +16,7 @@ import { BLANK_FACTS } from "@/features/item/schema";
 const NOW = new Date("2026-12-28T12:00:00Z");
 const game = (id: string, patch: Partial<PublicItem> = {}): PublicItem => ({
   id: id.padEnd(12, "0"),
+  type: "GAME",
   category: "games",
   title: id,
   original: null,
