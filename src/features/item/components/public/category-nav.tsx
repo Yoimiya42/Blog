@@ -1,30 +1,24 @@
 import Link from "next/link";
 
-import {
-  LIFE_CATEGORIES,
-  lifeCategories,
-  type LifeCategory,
-} from "@/config/content-types";
+import { lifeCategories, type LifeCategory } from "@/config/content-types";
 
 import { listPath } from "../../list-query";
+import type { CategorySize } from "../../server/public-item.service";
 
-/** Moves between the categories that have entries. One needs no choice. */
+/**
+ * The way to every category with its number of entries. An empty one stays, so
+ * a visitor sees what the list holds.
+ */
 export function CategoryNav({
   current,
-  filled,
+  sizes,
 }: {
-  current: LifeCategory;
-  /** Categories with at least one entry. */
-  filled: readonly LifeCategory[];
+  current?: LifeCategory;
+  sizes: readonly CategorySize[];
 }) {
-  const shown = LIFE_CATEGORIES.filter(
-    (category) => category === current || filled.includes(category),
-  );
-  if (shown.length < 2) return null;
-
   return (
     <nav aria-label="分类" className="life-categories">
-      {shown.map((category) => (
+      {sizes.map(({ category, size }) => (
         <Link
           aria-current={category === current ? "page" : undefined}
           href={listPath(category)}
@@ -32,6 +26,7 @@ export function CategoryNav({
           prefetch={false}
         >
           {lifeCategories[category].label}
+          <span className="life-categories__size">{size}</span>
         </Link>
       ))}
     </nav>

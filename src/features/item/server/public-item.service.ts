@@ -64,7 +64,7 @@ export interface PublicHome {
   current: PublicItem[];
   /** Finished on a known date, latest first. */
   finished: PublicItem[];
-  /** Every category that has entries. */
+  /** Every category, also an empty one. */
   sizes: CategorySize[];
   numbers: LifeNumbers;
 }
@@ -105,7 +105,9 @@ function toNumbers(
   const years = [...new Set(counts.map(({ year }) => year))]
     .sort((one, other) => other - one)
     .map((year) => {
-      const sizes = toSizes(counts.filter((count) => count.year === year));
+      const sizes = toSizes(
+        counts.filter((count) => count.year === year),
+      ).filter(({ size }) => size > 0);
       return {
         year,
         total: sizes.reduce((sum, { size }) => sum + size, 0),
@@ -145,7 +147,7 @@ function toSizes(
     size: types
       .filter(({ type }) => categoryOf(type) === category)
       .reduce((sum, { total }) => sum + total, 0),
-  })).filter(({ size }) => size > 0);
+  }));
 }
 
 export interface PublicItemPage {
@@ -155,8 +157,8 @@ export interface PublicItemPage {
   /** Entries that pass the filter, on all pages. */
   total: number;
   totalPages: number;
-  /** Every category that has an entry, for the way between them. */
-  categories: LifeCategory[];
+  /** Every category, also an empty one, for the way between them. */
+  sizes: CategorySize[];
   /** Collections of the category. */
   collections: { id: string; title: string }[];
   /** What the whole category can be filtered by. */
@@ -286,7 +288,7 @@ export function createPublicItemService({
         query,
         total,
         totalPages,
-        categories: toSizes(typeCounts).map(({ category }) => category),
+        sizes: toSizes(typeCounts),
         collections: sets,
         filterValues,
       };

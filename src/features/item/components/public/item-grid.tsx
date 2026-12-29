@@ -105,7 +105,7 @@ export function ItemGrid({
   return (
     <div className="life-page">
       <h1 className="blog-page__title">{lifeCategories[category].heading}</h1>
-      <CategoryNav current={category} filled={list.categories} />
+      <CategoryNav current={category} sizes={list.sizes} />
       {list.collections.length > 0 ? (
         <nav
           aria-label={lifeCategories[category].collection}
