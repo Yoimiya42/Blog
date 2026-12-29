@@ -15,6 +15,7 @@ import "@/styles/reading.css";
 import "@/styles/games.css";
 import "@/styles/home.css";
 import "@/styles/poster.css";
+import "@/styles/music.css";
 
 export const metadata: Metadata = {
   title: siteConfig.name,

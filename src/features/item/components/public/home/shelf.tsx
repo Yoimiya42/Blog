@@ -36,9 +36,10 @@ function Thing({ item, order }: { item: PublicItem; order: number }) {
       }
     >
       <Link data-entry={href} href={href} prefetch={false} scroll={false}>
+        {/* Not eager: every page prefetches the home, and the framework loads
+            the eager images of a prefetched page as well. */}
         <ItemCover
           category={item.category}
-          eager
           framed
           item={item}
           sizes="(min-width: 48rem) 20rem, 14rem"

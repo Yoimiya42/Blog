@@ -13,6 +13,7 @@ import { CategoryNav } from "./category-nav";
 import { filterControls } from "./filter-controls";
 import { ItemFilterBar } from "./item-filter-bar";
 import { LoveMatrix } from "./games/love-matrix";
+import { Strings } from "./music/strings";
 import { ReadingAxis } from "./reading/reading-axis";
 import { TicketList } from "./tickets/ticket-list";
 import {
@@ -31,7 +32,7 @@ interface ItemsProps {
 /** Songs (FR-LIFE-12): the title, who sings it, and the owner's line. */
 function ItemRows({ category, items }: ItemsProps) {
   return (
-    <ul className="life-rows">
+    <ul className="life-rows" role="list">
       {items.map((item) => {
         const href = itemPath(category, item.id);
         const facts = [
@@ -42,7 +43,7 @@ function ItemRows({ category, items }: ItemsProps) {
         return (
           <li className="life-row" key={item.id}>
             <div className="life-row__head">
-              <h2 className="life-tile__title">
+              <h3 className="life-tile__title">
                 <Link
                   data-entry={href}
                   href={href}
@@ -51,7 +52,7 @@ function ItemRows({ category, items }: ItemsProps) {
                 >
                   {titleOf(item)}
                 </Link>
-              </h2>
+              </h3>
               <ItemScore score={item.score} />
             </div>
             <OriginalTitle className="life-tile__original" item={item} />
@@ -68,6 +69,38 @@ function ItemRows({ category, items }: ItemsProps) {
   );
 }
 
+/**
+ * Classical works on strings, and the songs below them (FR-LIFE-16). Strings
+ * have an order of their own, so a chosen order shows every entry in rows.
+ */
+function Music({
+  category,
+  items,
+  hasStrings,
+}: ItemsProps & { hasStrings: boolean }) {
+  const works = hasStrings
+    ? items.filter(({ type }) => type === "CLASSICAL")
+    : [];
+  const songs = items.filter((item) => !works.includes(item));
+
+  return (
+    <div className="music">
+      {works.length > 0 ? <Strings items={works} now={new Date()} /> : null}
+      {songs.length > 0 ? (
+        <section aria-labelledby="songs">
+          <h2
+            className={works.length > 0 ? "music__heading" : "sr-only"}
+            id="songs"
+          >
+            歌
+          </h2>
+          <ItemRows category={category} items={songs} />
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
 /** Each category has a display of its own (PRD 2.3). */
 function Display({
   category,
@@ -81,8 +114,8 @@ function Display({
       return <ReadingAxis hasAxis={isByDate} items={items} />;
     case "love":
       return <LoveMatrix items={items} />;
-    case "rows":
-      return <ItemRows category={category} items={items} />;
+    case "strings":
+      return <Music category={category} hasStrings={isByDate} items={items} />;
   }
 }
 

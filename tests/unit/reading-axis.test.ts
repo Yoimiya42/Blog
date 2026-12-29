@@ -19,6 +19,7 @@ const book = (
   patch: Partial<PublicItem> = {},
 ): PublicItem => ({
   id: id.padEnd(12, "0"),
+  type: "BOOK",
   category: "books",
   title: id,
   original: null,

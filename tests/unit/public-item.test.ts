@@ -189,6 +189,7 @@ describe("public life list", () => {
       hours: null,
       facts: BLANK_FACTS,
       tags: [],
+      type: "FILM",
       category: "movies",
       recommendation: "",
       timesSeen: 0,
@@ -332,6 +333,26 @@ describe("life list home (FR-LIFE-18)", () => {
     expect(current).toHaveLength(10);
     expect(current[0].title).toBe("novel");
     expect(current.every(({ pace }) => pace !== "CASUAL")).toBe(true);
+  });
+
+  it("loads no cover before it is seen, as every page prefetches it", async () => {
+    await insert("film", { status: "DOING" });
+    await insert("seen", {}, ["2026-05-03"]);
+    const home = await service.getHome();
+    const covered = (items: PublicItem[]) =>
+      items.map((item) => ({ ...item, cover: COVER }));
+
+    const html = renderToStaticMarkup(
+      LifeHome({
+        home: {
+          ...home,
+          current: covered(home.current),
+          finished: covered(home.finished),
+        },
+      }),
+    );
+    expect(html.match(/loading="lazy"/g)).toHaveLength(2);
+    expect(html).not.toContain('loading="eager"');
   });
 
   it("shows a song without a cover by its title", async () => {
@@ -631,6 +652,7 @@ describe("filters and order (FR-LIFE-06)", () => {
 describe("life list markup", () => {
   const bare: PublicItem = {
     id: "abc123def456",
+    type: "FILM",
     title: "活着",
     original: null,
     creator: null,
