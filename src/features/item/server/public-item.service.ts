@@ -171,6 +171,8 @@ export interface PublicCollection {
   description: string;
   ranked: boolean;
   works: { item: PublicItem; note: string }[];
+  /** Every collection of the category, for a display that links them. */
+  siblings: { id: string; title: string }[];
 }
 
 /** A handful each: the home is a way in, not a list. */
@@ -352,11 +354,15 @@ export function createPublicItemService({
       const collection = await collections.findById(id);
       if (!collection || collection.entries.length === 0) return null;
 
-      const found = await toPublic(
-        await items.listByIds(collection.entries.map(({ itemId }) => itemId)),
-      );
-      const byId = new Map(found.map((item) => [item.id, item]));
       const { category, title, description, ranked } = collection;
+      const [entries, siblings] = await Promise.all([
+        items.listByIds(collection.entries.map(({ itemId }) => itemId)),
+        lifeCategories[category].collectionLayout === "poster"
+          ? collections.listPublic(category)
+          : [],
+      ]);
+      const found = await toPublic(entries);
+      const byId = new Map(found.map((item) => [item.id, item]));
 
       return {
         id: collection.id,
@@ -368,6 +374,7 @@ export function createPublicItemService({
           const item = byId.get(itemId);
           return item ? [{ item, note }] : [];
         }),
+        siblings,
       };
     },
 

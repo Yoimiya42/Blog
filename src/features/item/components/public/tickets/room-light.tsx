@@ -21,7 +21,7 @@ export function RoomLight() {
         target instanceof Element
           ? target.closest(".ticket")?.querySelector("img")
           : null;
-      const colour = image && colourOf(image);
+      const colour = image && colourOf(image)?.colour;
       // On the root: the room is painted behind the header as well.
       if (colour) {
         document.documentElement.style.setProperty("--room-light", colour);

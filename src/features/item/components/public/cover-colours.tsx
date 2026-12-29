@@ -6,7 +6,7 @@ import { colourOf } from "./cover-colour";
 
 /**
  * Gives every `of` element beside it the colour of the cover inside, as
- * `--cover`. The styles have a plain colour for the time before, and for an
+ * `--cover`, and a readable ink on it as `--cover-ink`. The styles have a plain colour for the time before, and for an
  * entry without a cover.
  */
 export function CoverColours({ of }: { of: string }) {
@@ -18,8 +18,10 @@ export function CoverColours({ of }: { of: string }) {
     for (const element of elements ?? []) {
       const image = element.querySelector("img");
       const paint = () => {
-        const colour = image && colourOf(image);
-        if (colour) element.style.setProperty("--cover", colour);
+        const found = image && colourOf(image);
+        if (!found) return;
+        element.style.setProperty("--cover", found.colour);
+        element.style.setProperty("--cover-ink", found.ink);
       };
       paint();
       image?.addEventListener("load", paint, { once: true });

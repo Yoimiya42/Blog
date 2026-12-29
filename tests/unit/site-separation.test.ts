@@ -106,6 +106,10 @@ const personalPages = {
         description: "只选十部。",
         ranked: true,
         works: [{ item: film, note: "第一名。" }],
+        siblings: [
+          { id: "abc123def456", title: "十佳" },
+          { id: "def456abc123", title: "想再看一遍" },
+        ],
       },
     }),
   "life card": () => ItemCard({ category: "movies", item: film, over: false }),

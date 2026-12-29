@@ -109,7 +109,7 @@ Scope: PRD section 2.3. Milestones run in order. Each is a GitHub Milestone with
 4. Games by how much they are loved (#233).
 5. The home on a shelf, and one year by day (#236).
 6. A playlist as a record (#234). It waits for the owner's decision on previews, which ADR-0046 forbids.
-7. A film collection as a poster (#235). It waits for the owner's choice between the poster and the roll call.
+7. A film or game collection as a poster (#235). The owner chose it over the roll call on 2026-12-28.
 
 ### Scope notes
 

@@ -45,6 +45,8 @@ interface CategoryText {
   heading: string;
   /** Its display (PRD 2.3). */
   layout: "tickets" | "axis" | "love" | "rows";
+  /** The display of one collection. */
+  collectionLayout: "poster" | "shelf" | "rows";
 }
 
 /** Public categories, in the order visitors see them, in Chinese (ADR-0047). */
@@ -60,6 +62,7 @@ export const lifeCategories = {
     firstYear: 1870,
     heading: "票根",
     layout: "tickets",
+    collectionLayout: "poster",
   },
   books: {
     label: "书籍",
@@ -72,6 +75,7 @@ export const lifeCategories = {
     firstYear: 1000,
     heading: "读书的时间",
     layout: "axis",
+    collectionLayout: "shelf",
   },
   games: {
     label: "游戏",
@@ -84,6 +88,7 @@ export const lifeCategories = {
     firstYear: 1950,
     heading: "越喜欢，越大",
     layout: "love",
+    collectionLayout: "poster",
   },
   music: {
     label: "音乐",
@@ -97,6 +102,7 @@ export const lifeCategories = {
     firstYear: 1000,
     heading: "音乐",
     layout: "rows",
+    collectionLayout: "rows",
   },
 } as const satisfies Record<
   (typeof contentTypes)[ContentType]["category"],

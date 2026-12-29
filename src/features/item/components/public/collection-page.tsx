@@ -1,10 +1,11 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { lifeCategories } from "@/config/content-types";
 
 import { listPath } from "../../list-query";
-import { itemPath } from "../../schema";
+import { collectionPath, itemPath } from "../../schema";
 import type { PublicCollection } from "../../server/public-item.service";
 import { ItemCover } from "./item-cover";
 import {
@@ -14,6 +15,8 @@ import {
   statusLabel,
   titleOf,
 } from "./item-facts";
+import { CoverColours } from "./cover-colours";
+import { Poster } from "./poster/poster";
 import { BookShelf } from "./reading/book-shelf";
 
 /** The first rows of the widest layout. */
@@ -78,6 +81,45 @@ function WorkRows({
   );
 }
 
+/** A poster hangs on a wall in the colour of its first cover (Issue #235). */
+function PosterPage({
+  back,
+  collection: { id, siblings },
+  kind,
+  children,
+}: {
+  back: ReactNode;
+  collection: PublicCollection;
+  kind: string;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <CoverColours of=".poster-page" />
+      <div className="life-page poster-page">
+        <div className="poster-page__ways">
+          {back}
+          {siblings.length > 1 ? (
+            <nav aria-label={kind}>
+              {siblings.map((sibling) => (
+                <Link
+                  aria-current={sibling.id === id ? "page" : undefined}
+                  href={collectionPath(sibling.id)}
+                  key={sibling.id}
+                  prefetch={false}
+                >
+                  {sibling.title}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}
+
 /**
  * A whole collection at once (FR-LIFE-13). Small rows instead of large
  * covers: a visitor sees ten works together and never pages through them.
@@ -88,16 +130,31 @@ export function CollectionPage({
   collection: PublicCollection;
 }) {
   const { category, title, description, ranked, works } = collection;
-  const { label, unit, collection: kind } = lifeCategories[category];
+  const {
+    label,
+    unit,
+    collection: kind,
+    collectionLayout,
+  } = lifeCategories[category];
+  const back = (
+    <p className="life-set__back">
+      <Link href={listPath(category)} prefetch={false}>
+        <ChevronLeft aria-hidden="true" />
+        {label}
+      </Link>
+    </p>
+  );
+  if (collectionLayout === "poster") {
+    return (
+      <PosterPage back={back} collection={collection} kind={kind}>
+        <Poster collection={collection} />
+      </PosterPage>
+    );
+  }
 
   return (
     <div className="life-page">
-      <p className="life-set__back">
-        <Link href={listPath(category)} prefetch={false}>
-          <ChevronLeft aria-hidden="true" />
-          {label}
-        </Link>
-      </p>
+      {back}
       <h1 className="blog-page__title">{title}</h1>
       <p className="life-set__about">
         {description ? <span>{description}</span> : null}
@@ -105,7 +162,7 @@ export function CollectionPage({
           {kind} · {works.length} {unit}
         </span>
       </p>
-      {category === "books" ? (
+      {collectionLayout === "shelf" ? (
         <BookShelf ranked={ranked} works={works} />
       ) : (
         <WorkRows ranked={ranked} works={works} />
