@@ -224,7 +224,7 @@ The Chinese title leads, and the original title follows when it differs. Empty v
 | FR-LIFE-15 | Games | v2 | The owner's score alone ranks a game; hours are extra data. A long-running game has its own status and its own joined and left dates. Leaving one does not change its score |
 | FR-LIFE-16 | Classical works | v2 | A track shows the composer, the work's Chinese name, its familiar name, catalogue numbers, year, and country. A value the owner typed is never overwritten |
 | FR-LIFE-17 | Film stills | v2 | The owner uploads stills for a film and orders them. Moves to v3 if it would delay the release |
-| FR-LIFE-18 | Life list home | v2 | `/life` shows what is in progress, the latest finished entries, and every category that has entries |
+| FR-LIFE-18 | Life list home | v2 | `/life` shows what is in progress, the latest finished entries, every category with its number of entries, also an empty one, and the latest year |
 | FR-LIFE-19 | Entry address | v2 | Each entry has one permanent address that opens its card. Opened from a page, the card appears over it, and Back returns to the same scroll position and filters. Opened directly, the category list stands behind the card. See ADR-0047 |
 
 Sources, their fallbacks, and the credit each one needs: ADR-0046. Fetched covers MUST be stored locally, never hotlinked: external links expire and are unreliable from mainland China. Douban has no public API.

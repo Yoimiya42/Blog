@@ -1,12 +1,14 @@
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 
-import { lifeCategories } from "@/config/content-types";
+import { Button } from "@/components/ui/button";
 
-import { listPath } from "../../../list-query";
+import { yearPath } from "../../../schema";
 import type {
   PublicHome,
   PublicItem,
 } from "../../../server/public-item.service";
+import { CategoryNav } from "../category-nav";
 import { lastFinished, statusLabel } from "../item-facts";
 import { toChineseDate } from "../item-viewings";
 import { LifeNumbers } from "./life-numbers";
@@ -29,23 +31,25 @@ const lastFinish = (item: PublicItem) => lastFinished(item)?.finishedOn ?? "";
 export function LifeHome({ home }: { home: PublicHome }) {
   const { current, finished, sizes, numbers } = home;
   const oldest = finished.at(-1);
+  const latestYear = numbers.years[0]?.year;
 
   return (
     <div className="life-page life-home">
       <h1 className="blog-page__title">
         {current.length > 0 ? "最近在看这些" : "生活"}
       </h1>
-      {sizes.length === 0 ? <p>还没有内容。</p> : null}
-      {sizes.length > 0 ? (
-        <nav aria-label="分类" className="life-categories">
-          {sizes.map(({ category, size }) => (
-            <Link href={listPath(category)} key={category} prefetch={false}>
-              {lifeCategories[category].label}
-              <span className="life-home__size">{size}</span>
+      <div className="life-home__ways">
+        <CategoryNav sizes={sizes} />
+        {latestYear ? (
+          <Button asChild variant="outline">
+            <Link href={yearPath(latestYear)} prefetch={false}>
+              <CalendarDays aria-hidden="true" />
+              {latestYear} 年
             </Link>
-          ))}
-        </nav>
-      ) : null}
+          </Button>
+        ) : null}
+      </div>
+      {sizes.every(({ size }) => size === 0) ? <p>还没有内容。</p> : null}
 
       {current.length > 0 ? (
         <section aria-label="此刻">

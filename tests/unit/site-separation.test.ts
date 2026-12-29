@@ -86,7 +86,7 @@ const personalPages = {
         },
         total: 1,
         totalPages: 1,
-        categories: ["movies", "books"],
+        sizes: [{ category: "movies", size: 1 }],
         collections: [{ id: "abc123def456", title: "十佳" }],
         filterValues: {
           types: ["FILM"],

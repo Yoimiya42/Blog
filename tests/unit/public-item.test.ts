@@ -135,16 +135,21 @@ describe("public life list", () => {
     ]);
   });
 
-  it("keeps the categories apart and names the ones with entries", async () => {
+  it("keeps the categories apart and counts each, also an empty one", async () => {
     await insert("film");
     const alone = await service.listPage("movies");
-    expect(alone!.categories).toEqual(["movies"]);
+    expect(alone!.sizes).toEqual([
+      { category: "movies", size: 1 },
+      { category: "books", size: 0 },
+      { category: "games", size: 0 },
+      { category: "music", size: 0 },
+    ]);
 
     await insert("novel", { type: "BOOK" });
     await insert("gone", { type: "BOOK", deleted_at: 1 });
     const books = await service.listPage("books");
     expect(books!.items.map((item) => item.title)).toEqual(["novel"]);
-    expect(books!.categories.toSorted()).toEqual(["books", "movies"]);
+    expect(books!.sizes.map(({ size }) => size)).toEqual([1, 1, 0, 0]);
     expect(await service.get("movies", id("novel"))).toBeNull();
     expect(await service.get("books", id("novel"))).not.toBeNull();
   });
@@ -218,7 +223,10 @@ const listOf = (
   query: DEFAULT_LIST_QUERY,
   total: items.length,
   totalPages: 1,
-  categories: ["movies"],
+  sizes: [
+    { category: "movies", size: 1 },
+    { category: "books", size: 0 },
+  ],
   collections: [],
   filterValues: {
     types: ["FILM"],
@@ -263,6 +271,7 @@ describe("life list home (FR-LIFE-18)", () => {
     const html = renderToStaticMarkup(LifeHome({ home }));
     expect(html).toContain(`href="/life/games/${id("game")}"`);
     expect(html).toContain('href="/life/music"');
+    expect(html).toMatch(/href="\/life\/years\/2026"[^>]*><svg.*?2026 年/);
     expect(html.indexOf("此刻")).toBeLessThan(html.indexOf("刚放回架上的"));
   });
 
@@ -367,12 +376,12 @@ describe("life list home (FR-LIFE-18)", () => {
     expect(html.match(/<li>/g)!.length).toBe(365 + year.sizes.length);
   });
 
-  it("leaves out what is empty", async () => {
+  it("leaves out what is empty, but no category", async () => {
     const empty = renderToStaticMarkup(
       LifeHome({ home: await service.getHome() }),
     );
     expect(empty).toContain("还没有内容。");
-    expect(empty).not.toMatch(/此刻|架上|分类|每年|评分/);
+    expect(empty).not.toMatch(/此刻|架上|每年|评分|years/);
   });
 });
 
@@ -707,14 +716,11 @@ describe("life list markup", () => {
     expect(html).toMatch(/href="\/life\/movies\?sort=score"[^>]*>.*清除筛选/);
   });
 
-  it("links the categories only when there is a choice", () => {
-    expect(page([bare], {})).not.toContain('aria-label="分类"');
-    const html = page([bare], { categories: ["books", "movies"] });
+  it("links every category with its number of entries", () => {
+    const html = page([bare], {});
     expect(html).toMatch(
-      /<a aria-current="page" href="\/life\/movies">影视<\/a><a href="\/life\/books">书籍<\/a>/,
+      /<a aria-current="page" href="\/life\/movies">影视<span[^>]*>1<\/span><\/a><a href="\/life\/books">书籍<span[^>]*>0</,
     );
-    // An empty category that is open still leads to the others.
-    expect(page([], { categories: ["books"] })).toContain("/life/books");
   });
 
   it("speaks of reading on the book pages", () => {
