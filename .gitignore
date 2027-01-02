@@ -48,3 +48,6 @@ test-results/
 
 # local-only reference material, never committed
 local/
+
+# generated knowledge graph
+graphify-out/
