@@ -41,11 +41,13 @@ Repository layer              The only code that touches the database
         Cloudflare D1 binding
 ```
 
-Enforced by ESLint `no-restricted-imports`:
+Enforced by the ESLint rule `architecture/import-boundaries` in `scripts/eslint/`:
 
 1. `app/` MUST NOT import the database client.
-2. Only `*.repository.ts` may import database access.
+2. Only `*.repository.ts` may import database access. The Worker entry is the exception: it runs the retention purge (ADR-0043).
 3. Cross-module imports MUST target the other module's `index.ts`.
+
+The rule resolves each target, so it covers static, dynamic, type, and relative imports and re-exports in `src/` and `worker/`. `tests/unit/import-boundaries.test.ts` runs it through the project configuration.
 
 Rule 3 is the foundation: while the exported signature holds, internals can be restructured freely.
 
@@ -65,7 +67,7 @@ src/
           blog/tags/[slug]/page.tsx
           blog/privacy/page.tsx # Personal site privacy notice; `privacy` is a reserved slug
           moments/page.tsx    #   Blog shell until OQ-02 (ADR-0036)
-        gallery/page.tsx
+        gallery/page.tsx      # Planned for v2.5
       (admin)/admin/          # Admin group, separate layout
       login/
     (zh)/                     # Chinese root layout: /life only (ADR-0047)
@@ -88,21 +90,24 @@ src/
         post.repository.ts    #   Only database consumer
       schema.ts               #   zod schemas and inferred types
       index.ts                #   Sole public export
-    moment/  item/  photo/  comment/  auth/  media/  tag/
+    moment/  item/  auth/  media/  tag/  category/
+    home/                     # Professional homepage content and sections
     backup/                   # Weekly database export and its status line (ADR-0049)
+    photo/  comment/          # Planned for v2.5
   components/
-    ui/                       # Admin primitives; public pages may use custom components
+    ui/                       # Shared controls, admin and public (ADR-0034)
     layout/
   lib/
     db/
       client.ts               #   D1 binding access behind the repository boundary
       types.ts                #   Shared database value and row types
+      retention.ts            #   Daily purge, called by the Worker entry (ADR-0043)
     storage/                  # * Storage adapter
     mail/                     # * Mail adapter
     metadata/                 # * Metadata adapters
-    events.ts                 # * Event bus
+    events.ts                 # * Event bus; planned, see 3.5
     auth.ts                   # Better Auth server configuration
-    env.ts                    #   Centralised env validation
+    env.ts                    #   Validates NODE_ENV only; bindings come from cloudflare:workers
     local-copy.ts             #   Unsent admin text kept in the browser (ADR-0045)
     use-local-copy.ts         #   The same for a whole form: restore, choose, or discard
     use-early-input.ts        #   For fields that are visible before React takes over
@@ -119,7 +124,7 @@ tests/
   unit/  e2e/
 ```
 
-The six `*` entries are the project's only extension points.
+The six `*` entries are the project's only extension points. Entries marked planned do not exist yet.
 
 ### Public presentation boundary
 
@@ -159,27 +164,23 @@ Adding a type (podcast, exhibition, album) must not duplicate the film module.
 
 ```ts
 export const contentTypes = {
-  FILM: {
-    adminLabel: 'Film',
-    category: 'movies',              // /life/movies
-    icon: FilmIcon,
-    coverAspect: '2/3',
-    metadataProvider: 'neodb',
-    meta: filmMetaSchema,            // zod: runtime, public score
-  },
-  SERIES: { /* category: 'movies', provider: 'neodb'   */ },
-  ANIME:  { /* category: 'movies', provider: 'bangumi' */ },
-  BOOK:   { /* category: 'books',  provider: 'neodb'   */ },
-  GAME:   { /* category: 'games',  provider: 'bangumi' */ },
-  SONG:   { /* category: 'music',  provider: 'apple'   */ },
-} satisfies Record<string, ContentTypeConfig>
+  FILM: { adminLabel: "Film", label: "电影", category: "movies" }, // /life/movies
+  BOOK: { adminLabel: "Book", label: "书", category: "books" },
+  // SERIES, DOCUMENTARY, ANIME, GAME, SONG, CLASSICAL
+} as const satisfies Record<string, { adminLabel: string; label: string; category: string }>;
 ```
 
-The file holds the fields in use: `adminLabel` and `category`. `lib/metadata/classical/` turns a track name into the programme of its work from a hand-written vocabulary. `lib/metadata/search.ts` chooses the source, because the owner searches before the type is known. The others arrive with the slice that reads them. `lifeCategories` in the same file holds the Chinese label and status names of each category.
+The file holds the names and the category of each type. `lib/metadata/classical/` turns a track name into the programme of its work from a hand-written vocabulary. `lib/metadata/search.ts` chooses the source, because the owner searches before the type is known. `lifeCategories` in the same file holds the Chinese label and status names of each category.
 
 `layout` names its display: tickets, a reading axis, the love matrix, or strings with rows of songs. `collectionLayout` does the same for one collection: a poster, a book shelf, or a record. Each display has its own folder in `components/public/` and its own stylesheet, which overrides tokens on the shell. A new category needs an entry in `lifeCategories` and three route files that pass its name to `life/_category/pages.tsx`: the list, the entry, and the entry in the `@card` slot. A dynamic `[category]` is not possible: the card slot would take over `/life/lists/<id>`. The list goes inside `KeepBehindCard` with every query value that chose it; without that, a card opened over a filtered list shows the unfiltered one behind it. `parseListQuery` and `toListParams` in `src/features/item/list-query.ts` own those values: status, year, tag, order, and page.
 
-List pages, entry cards, and admin forms render from this config (ADR-0048). A new content type is one entry here, with no changes elsewhere.
+List pages, entry cards, and admin forms render from this config (ADR-0048). A new content type needs:
+
+- an entry in `contentTypes`;
+- its facts in `FACTS_BY_TYPE` (`src/features/item/facts.ts`) and its icon in `TYPE_ICONS` (`item-form.tsx`). The compiler reports both when they are missing;
+- its search source, which the compiler does not report: `kindOf` in `item-form.tsx` falls back to the film search. A new kind of search also changes `WorkKind` and `searchWorks` in `lib/metadata/search.ts` and the choices in `work-finder.tsx`.
+
+No migration is needed: `item.type` has no database check.
 
 ### 3.2 Article content — `features/post/content`
 
@@ -210,11 +211,13 @@ Swapping a provider changes one line in `index.ts`. Mail and metadata follow the
 
 ### 3.4 Polymorphic interactions
 
-Comments use `targetType` + `targetId` (`data-model.md`); the pattern extends to a future `Reaction` table. Making a type commentable is one enum value plus `features.comment: true`.
+The `reaction` table uses `target_type` + `target_id` and holds post likes (ADR-0037). Comments, planned for v2.5, use the same pattern (`data-model.md`). Making a type commentable is to be one enum value plus `features.comment: true`.
 
 Cost: no foreign keys. Referential integrity is enforced in the application layer — deleting a post must delete its comments. See ADR-0002.
 
 ### 3.5 Event bus — `lib/events.ts`
+
+**Not built.** Publishing has one side effect today, a cache refresh. The Server Action calls `revalidatePath` itself.
 
 Publishing triggers a growing set of side effects. Hardcoding them into `publishPost()` means editing it for every addition.
 
@@ -226,7 +229,7 @@ events.on('post.published', notifySubscribers)
 events.on('post.published', revalidateSitemap)
 ```
 
-An in-memory bus is sufficient. Replace it with a queue behind the same interface if reliable delivery is needed.
+Build it with the first side effect beyond a cache refresh. An in-memory bus reaches only the Worker isolate that handled the write, so it suits work that finishes within that request. Use a queue behind the same interface if reliable delivery is needed.
 
 ### 3.6 Database evolution
 
@@ -246,12 +249,12 @@ An in-memory bus is sufficient. Replace it with a queue behind the same interfac
 
 | Scenario | Target |
 |---|---|
-| Add a life-list content type | Edit `config/content-types.ts`, optionally add a provider; a new category also needs its three route files |
+| Add a life-list content type | The edits listed in 3.1, optionally a provider; a new category also needs its three route files |
 | Add an article node | Update the shared schema, both runtime registries, one migration, and focused tests |
 | Make a content type commentable | One enum value plus one config line |
 | Add a login method | One change in `lib/auth.ts` |
 | Swap image host or mail provider | One change in the adapter's `index.ts` |
-| Add a post-publish side effect | One event listener |
+| Add a post-publish side effect | One event listener, once 3.5 is built |
 | Add a static page | No existing file changes |
 | Add a field to one content type | One migration, schema, and form change |
 

@@ -3,15 +3,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const featureInternalsPattern = {
-  group: ["@/features/*/**"],
-  message: "Import feature modules through their public index.",
-};
-
-const databasePattern = {
-  group: ["@/lib/db", "@/lib/db/**"],
-  message: "Only repository files may import database access.",
-};
+import { importBoundaries } from "./scripts/eslint/import-boundaries.mjs";
 
 const editorRuntimePattern = {
   group: ["@tiptap/*", "@tiptap/*/**"],
@@ -23,58 +15,17 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["src/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [featureInternalsPattern],
-        },
-      ],
+    files: ["src/**/*.{ts,tsx}", "worker/**/*.ts"],
+    plugins: {
+      architecture: { rules: { "import-boundaries": importBoundaries } },
     },
+    rules: { "architecture/import-boundaries": "error" },
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/db/**"],
+    ignores: ["src/features/post/content/editor/**"],
     rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [featureInternalsPattern],
-        },
-      ],
-    },
-  },
-  {
-    files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/db/**", "src/features/**/server/*.repository.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [featureInternalsPattern, databasePattern],
-        },
-      ],
-    },
-  },
-  {
-    files: ["src/**/*.{ts,tsx}"],
-    ignores: [
-      "src/lib/db/**",
-      "src/features/**/server/*.repository.ts",
-      "src/features/post/content/editor/**",
-    ],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            featureInternalsPattern,
-            databasePattern,
-            editorRuntimePattern,
-          ],
-        },
-      ],
+      "no-restricted-imports": ["error", { patterns: [editorRuntimePattern] }],
     },
   },
   eslintConfigPrettier,
