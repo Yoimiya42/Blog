@@ -12,6 +12,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Newer Node versions define their own localStorage, which hides happy-dom's.
+    execArgv: ["--no-experimental-webstorage"],
     include: ["tests/unit/**/*.test.ts"],
     clearMocks: true,
     restoreMocks: true,
